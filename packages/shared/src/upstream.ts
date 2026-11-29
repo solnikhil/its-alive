@@ -6,11 +6,12 @@
 /**
  * Where an upstream API maintainer can reach the project (R4.1).
  *
- * PLACEHOLDER: update to the real GitHub repository URL once the repo exists
- * (creating it needs the user's go-ahead). Every sender picks the change up
- * from here.
+ * The project's GitHub repository (created at checkpoint task 8). It is
+ * private until the user makes it public for judging; the URL is stable, so
+ * it becomes reachable for maintainers at that point with no code change.
+ * Every sender picks it up from here.
  */
-export const CONTACT_URL = "https://github.com/its-alive-kiroween/its-alive";
+export const CONTACT_URL = "https://github.com/solnikhil/its-alive";
 
 /**
  * The User-Agent header sent with every upstream request (R4.1): a product
