@@ -18,6 +18,7 @@ import {
   FOSSIL_DIR_FROM_ROOT,
   WORKED_EXAMPLES,
   validateCatalog,
+  formatCatalogError,
   type CatalogEntry,
   type CatalogFile,
   type CatalogValidationError,
@@ -105,6 +106,32 @@ describe("the real catalog", () => {
 });
 
 describe("entry checks", () => {
+  // Every R1.1 field, each removed in turn from a different kind of entry.
+  it.each([
+    ["id", "usgs-earthquakes"],
+    ["name", "noaa-kp-index"],
+    ["description", "noaa-tides"],
+    ["url", "open-meteo"],
+    ["fields", "sunrise-sunset"],
+    ["secondUrl", "frankfurter"],
+    ["allowedImageHosts", "cat-facts"],
+    ["creditLine", "poetrydb"],
+    ["dataTypeTags", "jokeapi"],
+    ["moodTags", "cleveland-art"],
+    ["joinTags", "met-museum"],
+    ["alive", "spacex"],
+  ] as const)("names the entry missing %s, also in the printed line (R1.6)", (field, id) => {
+    const input = withEntry(id, (entry) => {
+      Reflect.deleteProperty(entry, field);
+    });
+    const index = CATALOG.findIndex((entry) => entry.id === id);
+    // An entry without an id is named by its position instead.
+    const subject = field === "id" ? `entry #${String(index)}` : id;
+    const [error] = expectOnly(input, "missing-field", subject);
+    expect(error?.message).toBe(`is missing ${field}`);
+    if (error !== undefined) expect(formatCatalogError(error)).toBe(`${subject}: is missing ${field} [missing-field]`);
+  });
+
   it("names the entry missing a required field (R1.6)", () => {
     const [error] = expectOnly(
       withEntry("frankfurter", (entry) => {

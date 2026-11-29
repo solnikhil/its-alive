@@ -108,7 +108,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 3.10 Implement build-time catalog validation in `packages/shared/catalog/validate.ts`
     - Fail `npm run build` naming the entry or Pair when a field is missing, a Live_Card lacks a Fossil or Second_Sample, a Second_Sample equals its Fossil, a sample exceeds 1,536 bytes, an id repeats, or a live Pair lacks a Worked_Example
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 6.3_
-  - [ ]* 3.11 Write unit tests for catalog validation and contents
+  - [x]* 3.11 Write unit tests for catalog validation and contents
     - Each failure message names the offender; exactly 12 Live_Cards and 3 Dead_Cards; excluded APIs absent; JokeAPI URLs use safe-mode; Cleveland URLs carry cc0=1
     - _Requirements: 1.6, 2.1, 2.7, 2.8, 3.1, 3.4, 6.3_
 
