@@ -147,7 +147,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x]* 4.11 Write property test for chunk-boundary invariance
     - **Property 7: Stream splitting is invariant to chunk boundaries**
     - **Validates: Requirements 14.7**
-  - [ ]* 4.12 Write unit tests for the Stream_Splitter
+  - [x]* 4.12 Write unit tests for the Stream_Splitter
     - Marker split across chunks, marker inside a line ignored, out-of-order markers, missing `@@END@@`
     - _Requirements: 14.2, 14.4_
   - [x] 4.13 Implement the Parse_Check in `packages/shared/parse-check.ts` using acorn

@@ -177,3 +177,128 @@ describe("Stream_Splitter (R14.1–R14.4)", () => {
     expect(() => splitter.finish()).toThrow();
   });
 });
+
+describe("Stream_Splitter edge cases (task 4.12)", () => {
+  const text = formatGenerationText(sections);
+  const nonAppend = (events: readonly SplitEvent[]) => events.filter((e) => e.type !== "append");
+
+  describe("a marker split across chunks (R14.2)", () => {
+    it("gives the whole-text result for a cut at every position", () => {
+      const whole = stream([text]);
+      for (let cut = 0; cut <= text.length; cut++) {
+        const split = stream([text.slice(0, cut), text.slice(cut)]);
+        expect(split.result, `cut at ${String(cut)}`).toEqual(whole.result);
+        expect(appended(split.events), `cut at ${String(cut)}`).toEqual(appended(whole.events));
+        expect(nonAppend(split.events), `cut at ${String(cut)}`).toEqual(nonAppend(whole.events));
+      }
+    });
+
+    it("gives the whole-text result when every marker is cut into three pieces", () => {
+      const chunks = ["@@", "REQUIREMENTS", "@@\nr\n@", "@DESIGN@", "@\nd\n@@C", "OD", "E@@\nc\n@@E", "ND", "@@\n"];
+      expect(ok(stream(chunks).result)).toEqual({ requirements: "r", design: "d", code: "c" });
+    });
+
+    it("announces a section only once the marker's line has ended", () => {
+      const splitter = new StreamSplitter();
+      expect(splitter.push("@@REQUIREMENTS@@")).toEqual([]);
+      expect(splitter.push("\n")).toEqual([{ type: "section", section: "requirements" }]);
+      expect(splitter.push("r\n@@DESIGN")).toEqual([{ type: "append", section: "requirements", text: "r" }]);
+      expect(splitter.push("@@")).toEqual([]);
+      // The line break before a marker belongs to no panel.
+      expect(splitter.push("\n")).toEqual([{ type: "section", section: "design" }]);
+    });
+
+    it("judges a held marker at the end of the stream as a marker", () => {
+      const { events, result } = stream(["@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@EN", "D@@"]);
+      expect(ok(result)).toEqual({ requirements: "r", design: "d", code: "c" });
+      expect(events.at(-1)).toEqual({ type: "end" });
+    });
+  });
+
+  describe("a marker inside a line (R14.2)", () => {
+    it.each([
+      ["with text after it", "@@DESIGN@@ is next"],
+      ["with text before it", "next is @@DESIGN@@"],
+      ["twice on one line", "@@DESIGN@@@@DESIGN@@"],
+      ["inside a string literal", 'const s = "@@END@@";'],
+      ["in lower case", "@@design@@"],
+      ["after a non-breaking space", "\u00a0@@DESIGN@@"],
+    ])("is ordinary text %s", (_name, line) => {
+      const input = `@@REQUIREMENTS@@\n${line}\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@END@@\n`;
+      expect(ok(splitGenerationText(input)).requirements).toBe(line);
+    });
+
+    it("is ordinary text when the line arrives across chunks", () => {
+      const { events, result } = stream(["@@REQUIREMENTS@@\nsee ", "@@DES", "IGN@@", " below\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@END@@\n"]);
+      expect(ok(result).requirements).toBe("see @@DESIGN@@ below");
+      expect(nonAppend(events)).toEqual([
+        { type: "section", section: "requirements" },
+        { type: "section", section: "design" },
+        { type: "section", section: "code" },
+        { type: "end" },
+      ]);
+    });
+
+    it("streams a line that starts like a marker as text once it stops matching", () => {
+      const splitter = new StreamSplitter();
+      splitter.push("@@REQUIREMENTS@@\n");
+      expect(splitter.push("@@DESIGN@@")).toEqual([]);
+      expect(splitter.push("!")).toEqual([{ type: "append", section: "requirements", text: "@@DESIGN@@!" }]);
+    });
+  });
+
+  describe("out-of-order markers (R14.4)", () => {
+    it.each([
+      ["@@REQUIREMENTS@@ after @@DESIGN@@", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@REQUIREMENTS@@\n", "@@REQUIREMENTS@@", 5],
+      ["@@DESIGN@@ after @@CODE@@", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@DESIGN@@\n@@END@@\n", "@@DESIGN@@", 7],
+      ["@@CODE@@ twice", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@CODE@@\n@@END@@\n", "@@CODE@@", 7],
+    ])("names %s as out of order, with its line", (_name, input, marker, line) => {
+      const f = failure(splitGenerationText(input));
+      expect(f).toMatchObject({ kind: "format", marker, problem: "out-of-order", line });
+      expect(f.message).toContain(marker);
+    });
+
+    it.each([
+      ["@@END@@ straight after @@REQUIREMENTS@@", "@@REQUIREMENTS@@\nr\n@@END@@\n", "@@DESIGN@@", "@@END@@", 3],
+      ["@@CODE@@ first", "@@CODE@@\nc\n@@END@@\n", "@@REQUIREMENTS@@", "@@CODE@@", 1],
+      ["@@END@@ before @@CODE@@", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@END@@\n", "@@CODE@@", "@@END@@", 5],
+    ])("names the skipped marker as missing for %s", (_name, input, marker, found, line) => {
+      expect(failure(splitGenerationText(input))).toMatchObject({ kind: "format", marker, problem: "missing", found, line });
+    });
+
+    it("reports the same failure, once, whatever the chunking", () => {
+      const input = "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@DESIGN@@\nlater\n";
+      const whole = failure(splitGenerationText(input));
+      const units = stream(Array.from({ length: input.length }, (_, i) => input.charAt(i)));
+      expect(failure(units.result)).toEqual(whole);
+      expect(units.events.filter((e) => e.type === "failure")).toEqual([{ type: "failure", failure: whole }]);
+      expect(units.result.sections).toEqual({ requirements: "r", design: "d", code: "c" });
+    });
+  });
+
+  describe("a missing @@END@@ (R14.4)", () => {
+    it.each([
+      ["the code ends without a newline", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc", "c", 6],
+      ["the code ends with a newline", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n", "c", 7],
+      ["the stream stops inside the marker", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@EN", "c\n@@EN", 7],
+      ["the marker has text after it", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@END@@ done\n", "c\n@@END@@ done", 8],
+      ["the marker is in lower case", "@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@end@@", "c\n@@end@@", 7],
+    ])("is reported when %s, keeping the code received", (_name, input, code, line) => {
+      const { events, result } = stream([input]);
+      const f = failure(result);
+      expect(f).toMatchObject({ kind: "format", marker: "@@END@@", problem: "missing", line });
+      expect(f.message).toBe(`The output ended on line ${String(line)} before the @@END@@ marker line.`);
+      expect(result.sections).toEqual({ requirements: "r", design: "d", code });
+      expect(events.some((e) => e.type === "end")).toBe(false);
+      expect(events.at(-1)).toEqual({ type: "failure", failure: f });
+    });
+
+    it("is not reported for @@END@@ cut off before its CRLF's line feed", () => {
+      expect(ok(splitGenerationText("@@REQUIREMENTS@@\nr\n@@DESIGN@@\nd\n@@CODE@@\nc\n@@END@@\r"))).toEqual({
+        requirements: "r",
+        design: "d",
+        code: "c",
+      });
+    });
+  });
+});
