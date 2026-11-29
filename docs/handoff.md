@@ -125,7 +125,10 @@ Set the id in `config/model.json`, keeping the `$comment`:
 `scripts/lib/model-config.ts` validates the file. Once `modelId` is set, the
 File Save hook on `creature-codegen.md` runs
 `npm run phase0 -- --seed-pairs --model <id> --cap 0.25` on each save. The
-same id becomes the Worker's `MODEL_ID` setting (design.md, `wrangler.toml`).
+same id becomes the Worker's `MODEL_ID` setting (design.md, `wrangler.toml`):
+set `MODEL_ID = "<chosen model id>"` under `[vars]` in the root
+`wrangler.toml` in the same commit; `scripts/wrangler-config.test.ts` fails
+while the two differ.
 To check the chosen model by hand:
 
 ```
@@ -135,3 +138,46 @@ npm run phase0 -- --seed-pairs --model <chosen model id> --cap 0.25
 Then add an evidence-log entry with the result (ALIVE counts, chosen model,
 total cost, commit hash), commit `docs/phase0/`, `config/model.json` and the
 log, and tick task 7 in `tasks.md`.
+
+## Workers-runtime tests and local Worker (task 10)
+
+**Status: written, not yet run.** The agent sandbox denies `listen()` on
+every socket, including 127.0.0.1 and Unix sockets (`listen EPERM: operation
+not permitted 127.0.0.1`). workerd needs a loopback socket, so the
+`worker-runtime` Vitest project, `wrangler dev` and
+`wrangler d1 migrations apply --local` all stop at that error there. Wrangler
+did read the config: `wrangler dev --local` listed the bindings `env.DB
+(its-alive)`, `env.ASSETS` and `env.MODEL_ID ("")` before it failed to bind
+localhost:8787. Everything that does not need workerd is tested in Node: the
+budget and guards, validation, the router's error paths, Visitor_Key, the
+migration against the design in Node's SQLite, and `wrangler.toml` through
+Wrangler's own reader. None of these steps needs a key, a login or a deploy.
+
+On your machine, from `/Users/nikhil/its-alive`:
+
+```
+npm run test:worker-runtime
+```
+
+This runs `packages/worker/src/*.runtime.test.ts` inside workerd against a
+local D1 with `migrations/` applied: the 50-query budget, batch counting, the
+`writes_day` counter and the 95,000 write guard on `/api/run`, Visitor_Key
+rows holding no raw IP, unknown routes, validation errors, the assets
+fall-through and the scheduled handler. It uses a test-only `IP_SALT` and no
+OpenRouter key. `npm test` runs it together with every other project. If a
+test fails, report the output; do not change the test to make it pass.
+
+Then check the local database and the dev server:
+
+```
+npm run db:migrate:local
+npm run worker:dev
+```
+
+`db:migrate:local` must print that `0001_init.sql` was applied (the data lives
+in `.wrangler/state`, git-ignored). `worker:dev` builds, then serves on
+http://localhost:8787: `curl -i http://localhost:8787/api/nope` must answer
+404 with `{"error":{"code":"not-found",...}}`, and `/` must serve the Page.
+Without local secrets Wrangler warns `Missing required secrets:
+OPENROUTER_API_KEY, IP_SALT`; that is expected until you add them through
+Wrangler's local secret loading. Stop the server with Ctrl-C.

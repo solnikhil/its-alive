@@ -224,22 +224,23 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Tool list, unknown-id error, `score_pair` parity with the Deck's scorer, `inspect_api` fields
     - _Requirements: 8.1, 8.2, 8.3, 8.5, 8.6_
 
-- [ ] 10. Build the Worker skeleton and the D1 schema
-  - [~] 10.1 Write `wrangler.toml`
+- [x] 10. Build the Worker skeleton and the D1 schema
+  - [x] 10.1 Write `wrangler.toml`
     - `compatibility_date` 2026-11-17 or later; static-assets binding for the built Page and Locked_Frame; D1 binding; `MODEL_ID` as a var; `OPENROUTER_API_KEY` and `IP_SALT` declared as secrets only (never given values in the file); cron trigger for the abandoned-run sweep; custom-domain route placeholder
     - _Requirements: 13.8, 29.1, 29.3, 41.1_
-  - [~] 10.2 Write D1 migration `migrations/0001_init.sql`
+  - [x] 10.2 Write D1 migration `migrations/0001_init.sql`
     - Tables and indexes from the design, plus a `host_last_request` table (host, last request time, JokeAPI per-minute counter) for upstream politeness across isolates
     - Add the `host_last_request` table and the `OPENROUTER_API_KEY` binding name to design.md's Data Models and Platform sections, and log both as spec changes
     - _Requirements: 4.2, 4.5, 27.1, 27.2_
-  - [~] 10.3 Implement `packages/worker/src/db.ts`
+  - [x] 10.3 Implement `packages/worker/src/db.ts`
     - Typed query helpers; a per-request budget object that counts D1 queries and subrequests and throws a typed error before exceeding 50 of either; `db.batch` for multi-row writes; row-size guard at 2 MB; `writes_day` counter with the 95,000 stop
     - _Requirements: 27.2, 27.3, 27.5_
-  - [~] 10.4 Implement the router `packages/worker/src/index.ts`
+  - [x] 10.4 Implement the router `packages/worker/src/index.ts`
     - Routes from the design's HTTP table; schema validation of every browser value; stable error codes the Page maps to lab-voice messages; Visitor_Key as HMAC-SHA256 of the IP with `IP_SALT`; errors never include secrets or provider headers
     - _Requirements: 25.1, 28.6, 29.2, 40.1_
-  - [ ]* 10.5 Write Worker unit tests with `@cloudflare/vitest-plugin`
+  - [x]* 10.5 Write Worker unit tests with `@cloudflare/vitest-plugin`
     - Query budget enforcement, write-guard cutoff at 95,000, Visitor_Key never stores the raw IP, unknown route handling
+    - Written as the `worker-runtime` Vitest project (`*.runtime.test.ts`, part of `npm test`). The agent sandbox denies loopback `listen()`, so workerd could not start there; the first run is handed to the user (`npm run test:worker-runtime`, `docs/handoff.md`)
     - _Requirements: 27.3, 27.5, 28.6_
 
 - [ ] 11. Build the Fetcher and `/api/run`
