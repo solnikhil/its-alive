@@ -29,7 +29,8 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 
 | Script | Does |
 | --- | --- |
-| `build` | builds every workspace that has a build script |
+| `build` | runs `validate:catalog`, then builds every workspace that has a build script |
+| `validate:catalog` | build-time catalog validation (`scripts/validate-catalog.ts` → `validateCatalog` in `packages/shared/src/catalog/validate.ts`); lists every problem by entry, Pair or file and exits 1 |
 | `typecheck` | `tsc` at the root and in every workspace |
 | `test` | `vitest --run` over all projects |
 | `test:props` | `vitest --run` on `*.prop.test.ts` only (run by the PostTaskExec hook) |

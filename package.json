@@ -15,7 +15,8 @@
     "tools"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run validate:catalog && npm run build --workspaces --if-present",
+    "validate:catalog": "node scripts/validate-catalog.ts",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "vitest --run --passWithNoTests",
     "test:props": "vitest --run --passWithNoTests .prop.test.ts",

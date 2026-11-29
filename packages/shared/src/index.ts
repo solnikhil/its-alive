@@ -2,6 +2,7 @@
 // they are written (catalog, block-checker, pair-score, markers, trim, bundle).
 export * from "./catalog/entries.ts";
 export * from "./catalog/fossil-files.ts";
+export * from "./catalog/validate.ts";
 export * from "./catalog/worked-examples.ts";
 export * from "./creature-contract.ts";
 export * from "./trim.ts";
