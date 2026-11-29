@@ -1,10 +1,18 @@
-// Public entry point of @its-alive/shared. Modules are re-exported here as
-// they are written (catalog, block-checker, pair-score, markers, trim, bundle).
+// Public entry point of @its-alive/shared. Every module that runs in more
+// than one runtime is re-exported here.
+//
+// parse-check.ts is deliberately NOT re-exported: it depends on acorn, and
+// the Worker imports this root entry. The Page imports it from the
+// `@its-alive/shared/parse-check` subpath instead, so acorn stays out of the
+// Worker bundle.
+export * from "./block-checker.ts";
 export * from "./catalog/entries.ts";
 export * from "./catalog/fossil-files.ts";
 export * from "./catalog/validate.ts";
 export * from "./catalog/worked-examples.ts";
 export * from "./creature-contract.ts";
+export * from "./markers.ts";
+export * from "./pair-score.ts";
 export * from "./trim.ts";
 export * from "./types.ts";
 export * from "./upstream.ts";

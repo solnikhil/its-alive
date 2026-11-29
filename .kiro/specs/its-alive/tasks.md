@@ -73,7 +73,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 2.5 Commit the steering files and add an evidence-log entry
     - _Requirements: 43.2_
 
-- [ ] 3. Build shared types, the catalog and its saved samples
+- [x] 3. Build shared types, the catalog and its saved samples
   - [x] 3.1 Write `packages/shared/types.ts` and `packages/shared/creature-contract.ts`
     - Types from the design's Data Models (`CatalogEntry`, `TrimmedSample`, `InputRecord`, `Block`, `Bundle`, `Mood`)
     - Fixed lists used across Page and Server: Block kinds, moods, Marker_Lines, ALIVE check numbers and names, Stages, error types, report reasons
@@ -81,7 +81,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 3.2 Implement `packages/shared/trim.ts`
     - Keep only named fields; drop trailing array items until the UTF-8 JSON size is at most 1,536 bytes; support per-entry trimming rules such as PoetryDB's 12-line cap
     - _Requirements: 1.5, 2.6, 10.3, 10.4_
-  - [~]* 3.3 Write property test for the Trimmed_Sample builder
+  - [x]* 3.3 Write property test for the Trimmed_Sample builder
     - **Property 8: Trimmed_Sample stays within budget and only drops trailing items**
     - **Validates: Requirements 10.3, 10.4, 1.5**
   - [x] 3.4 Write the 15 Catalog_Entries in `packages/shared/catalog/entries.ts`
@@ -95,62 +95,62 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [ ]* 3.6 Write unit tests for the Resurrect_Script with a mocked fetch
     - Files untouched on failure, timeout and missing field; report fields; unknown id exit status; alive flag unchanged without the flag
     - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6_
-  - [-] 3.7 Capture a Fossil and a Second_Sample for every Live_Card
+  - [x] 3.7 Capture a Fossil and a Second_Sample for every Live_Card
     - Run the Resurrect_Script for all twelve Live_Cards; for the three Dead_Cards record the last-tested fixed URL and the real error observed, with no Fossil
     - If a Live_Card is dead today, stop, log it in the evidence log and ask the user before changing the catalog
     - _Requirements: 1.3, 1.4, 3.2, 3.3_
-  - [~] 3.8 Create the File Save hook that re-tests a saved catalog API
+  - [x] 3.8 Create the File Save hook that re-tests a saved catalog API
     - `.kiro/hooks/resurrect-on-catalog-save.json`: trigger `PostFileSave`, matcher on `packages/shared/src/catalog/(entries\.ts|fossils/[^/]+\.json)$`, timeout about 180 s, command reads the saved path from stdin JSON and runs `npm run resurrect -- --from-path <path>`
     - _Requirements: 7.1, 7.2, 7.6_
-  - [~] 3.9 Write the 66 Worked_Examples in `packages/shared/catalog/worked-examples.ts`
+  - [x] 3.9 Write the 66 Worked_Examples in `packages/shared/catalog/worked-examples.ts`
     - Keyed by the sorted id pair; each describes a value computed from one API's data that changes how the other's is shown
     - _Requirements: 6.1, 6.2_
-  - [~] 3.10 Implement build-time catalog validation in `packages/shared/catalog/validate.ts`
+  - [x] 3.10 Implement build-time catalog validation in `packages/shared/catalog/validate.ts`
     - Fail `npm run build` naming the entry or Pair when a field is missing, a Live_Card lacks a Fossil or Second_Sample, a Second_Sample equals its Fossil, a sample exceeds 1,536 bytes, an id repeats, or a live Pair lacks a Worked_Example
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 6.3_
   - [ ]* 3.11 Write unit tests for catalog validation and contents
     - Each failure message names the offender; exactly 12 Live_Cards and 3 Dead_Cards; excluded APIs absent; JokeAPI URLs use safe-mode; Cleveland URLs carry cc0=1
     - _Requirements: 1.6, 2.1, 2.7, 2.8, 3.1, 3.4, 6.3_
 
-- [ ] 4. Build the shared pure logic used by the Phase 0 harness, the Page and the Server
-  - [~] 4.1 Implement the Pair_Scorer in `packages/shared/pair-score.ts`
+- [x] 4. Build the shared pure logic used by the Phase 0 harness, the Page and the Server
+  - [x] 4.1 Implement the Pair_Scorer in `packages/shared/pair-score.ts`
     - Sort by id first; score from data-type and mood tags only; join-tag bonus, mood-contrast bonus, both-plain-text penalty; clamp and round to an integer in [0, 100]; one-sentence reason naming the dominant term
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7_
-  - [~]* 4.2 Write property test for pair score symmetry
+  - [x]* 4.2 Write property test for pair score symmetry
     - **Property 1: Pair score is symmetric**
     - **Validates: Requirements 5.2**
-  - [~]* 4.3 Write property test for pair score bounds and totality
+  - [x]* 4.3 Write property test for pair score bounds and totality
     - **Property 2: Pair score is a bounded integer and total**
     - **Validates: Requirements 5.3**
-  - [~]* 4.4 Write property test for pair score monotonicity
+  - [x]* 4.4 Write property test for pair score monotonicity
     - **Property 3: Pair score responds monotonically to each scoring factor**
     - **Validates: Requirements 5.4, 5.5, 5.6**
-  - [~] 4.5 Implement the Block_Checker in `packages/shared/block-checker.ts`
+  - [x] 4.5 Implement the Block_Checker in `packages/shared/block-checker.ts`
     - All rules of R20; returns acceptance or the path of the first invalid field; wraps every property access so no input (proxies, getters that throw, cyclic objects, symbols) can make it throw; image `src` must equal a URL string present in the Run's Trimmed_Samples
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9_
-  - [~]* 4.6 Write property test that the Block_Checker never throws
+  - [x]* 4.6 Write property test that the Block_Checker never throws
     - **Property 4: Block_Checker is total**
     - Generators include `fc.anything()`, throwing getters and Proxies
     - **Validates: Requirements 20.8**
-  - [~]* 4.7 Write property test that the Block_Checker accepts exactly the valid lists
+  - [x]* 4.7 Write property test that the Block_Checker accepts exactly the valid lists
     - **Property 5: Block_Checker accepts exactly the valid block lists**
     - **Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7**
   - [ ]* 4.8 Write unit tests for Block_Checker edge cases
     - Empty list, 9 Blocks, two titles, no button, `value: NaN`, meter 1.01, list of 7 items, image src not in samples
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.6, 20.7_
-  - [~] 4.9 Implement the Marker_Formatter and Stream_Splitter in `packages/shared/markers.ts`
+  - [x] 4.9 Implement the Marker_Formatter and Stream_Splitter in `packages/shared/markers.ts`
     - Incremental splitter that buffers partial lines across chunks, recognises a marker only alone on its line, omits marker lines, emits per-panel append events, and reports a `format` failure naming the first missing or out-of-order marker
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5_
-  - [~]* 4.10 Write property test for the marker round-trip
+  - [x]* 4.10 Write property test for the marker round-trip
     - **Property 6: Marker format/split round-trip**
     - **Validates: Requirements 14.6**
-  - [~]* 4.11 Write property test for chunk-boundary invariance
+  - [x]* 4.11 Write property test for chunk-boundary invariance
     - **Property 7: Stream splitting is invariant to chunk boundaries**
     - **Validates: Requirements 14.7**
   - [ ]* 4.12 Write unit tests for the Stream_Splitter
     - Marker split across chunks, marker inside a line ignored, out-of-order markers, missing `@@END@@`
     - _Requirements: 14.2, 14.4_
-  - [~] 4.13 Implement the Parse_Check in `packages/shared/parse-check.ts` using acorn
+  - [x] 4.13 Implement the Parse_Check in `packages/shared/parse-check.ts` using acorn
     - Lives in shared code so the Phase 0 harness and the Page run the same check; the Page's `parse-check/` module re-exports it
     - Parse without executing; exactly the four top-level declarations; `setup` the only async function; `meta` an object literal with string `name` and valid `mood`; failures carry the broken rule or the parser's message, line and column
     - _Requirements: 18.3, 18.4, 19.2, 19.3, 19.4, 19.5_
@@ -158,7 +158,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Syntax error with line/column; extra top-level statement; second async function; bad mood; `meta` not a literal
     - _Requirements: 18.4, 19.2, 19.3, 19.4, 19.5_
 
-- [~] 5. Checkpoint - Ensure all shared-code tests pass
+- [-] 5. Checkpoint - Ensure all shared-code tests pass
   - Ensure all tests pass, ask the user if questions arise. Commit, and log any property counterexamples found in tasks 3–4.
 
 - [ ] 6. Build the Phase 0 terminal generation harness
