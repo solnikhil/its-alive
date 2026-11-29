@@ -47,7 +47,7 @@ export type TrimResult =
       readonly sample: TrimmedSample;
       /** UTF-8 byte length of `JSON.stringify(sample)`; at most TRIMMED_SAMPLE_MAX_BYTES. */
       readonly bytes: number;
-      /** Array items removed to meet the byte limit (not counting `maxItems` caps). */
+      /** Array items removed to meet the byte limit (not counting `maxItems` or `lastItems` caps). */
       readonly droppedItems: number;
     }
   | { readonly ok: false; readonly error: TrimError };
@@ -55,14 +55,34 @@ export type TrimResult =
 // ---------------------------------------------------------------------------
 // Compiled spec
 
+/**
+ * A per-entry array cap: keep only `count` items, taken from the start
+ * (`trimRules.maxItems`) or from the end (`trimRules.lastItems`).
+ */
+export interface TrimCap {
+  readonly count: number;
+  readonly from: "start" | "end";
+}
+
+/** One kept key of an object node. */
+export interface TrimSpecKey {
+  /**
+   * The upstream keys to read, in order of preference; the first one present
+   * is used. The value is written under the first name (`names[0]`), so a
+   * field written `Kp|kp` always comes out as `Kp`.
+   */
+  readonly names: readonly string[];
+  readonly node: TrimSpecNode;
+}
+
 /** One node of a compiled field tree. */
 export type TrimSpecNode =
-  /** Keep the value here whole. `cap` keeps only the first `cap` items of an array value. */
-  | { readonly kind: "leaf"; readonly cap: number | undefined }
-  /** An object; keep these keys, in this order. */
-  | { readonly kind: "keys"; readonly children: ReadonlyMap<string, TrimSpecNode> }
-  /** An array; project every item (the first `cap` items when capped). */
-  | { readonly kind: "each"; readonly child: TrimSpecNode; readonly cap: number | undefined }
+  /** Keep the value here whole. With a `cap`, the value must be an array and only the capped items are kept. */
+  | { readonly kind: "leaf"; readonly cap: TrimCap | undefined }
+  /** An object; keep these keys (map key: the output name), in this order. */
+  | { readonly kind: "keys"; readonly children: ReadonlyMap<string, TrimSpecKey> }
+  /** An array; project every item (only the capped items when capped). */
+  | { readonly kind: "each"; readonly child: TrimSpecNode; readonly cap: TrimCap | undefined }
   /** An array; keep these indices, ascending, as a new compact array. */
   | { readonly kind: "indices"; readonly children: readonly (readonly [number, TrimSpecNode])[] };
 
@@ -80,16 +100,26 @@ export type TrimSource = Pick<CatalogEntry, "fields" | "trimRules">;
 // Field-path grammar
 
 type Step =
-  | { readonly t: "key"; readonly key: string }
+  | { readonly t: "key"; readonly names: readonly string[] }
   | { readonly t: "each" }
   | { readonly t: "index"; readonly index: number };
 
-const KEY = /^[^.[\]{},\s]+$/;
+const NAME = /^[^.[\]{},|\s]+$/;
 const SEGMENT = /^([^.[\]{},\s]*)((?:\[[^\]]*\])*)$/;
 const BRACKET = /\[([^\]]*)\]/g;
 const INDEX = /^(?:0|[1-9][0-9]*)$/;
 
 type ParseResult = { readonly ok: true; readonly paths: readonly (readonly Step[])[] } | { readonly ok: false; readonly message: string };
+
+/** Splits `a|b|c` into its names, or returns the first invalid name. */
+function parseKey(token: string, allowAlternatives: boolean): { readonly names: readonly string[] } | { readonly bad: string } {
+  const names = token.split("|");
+  if (names.length > 1 && !allowAlternatives) return { bad: token };
+  const bad = names.find((name) => !NAME.test(name));
+  if (bad !== undefined) return { bad };
+  if (new Set(names).size !== names.length) return { bad: token };
+  return { names };
+}
 
 /**
  * Parses one FieldPath into the step lists it stands for (more than one when
@@ -98,31 +128,49 @@ type ParseResult = { readonly ok: true; readonly paths: readonly (readonly Step[
  *     path    := segment ("." segment)*
  *     segment := key bracket* | bracket+   (bracket-only: first segment only)
  *              | "{" key ("," key)* "}"     (last segment only, when allowed)
+ *     key     := name ("|" name)*           (alternatives, only when allowed)
  *     bracket := "[]" | "[" index "]"       (index: 0 or a number without leading zeros)
- *     key     := one or more characters other than . [ ] { } , and whitespace
+ *     name    := one or more characters other than . [ ] { } , | and whitespace
+ *
+ * `fields` paths allow `{...}` groups and `|` alternatives; cap paths in
+ * `trimRules` allow neither, and name keys by their output (first) name.
  */
-function parsePath(text: string, allowGroup: boolean): ParseResult {
+function parsePath(text: string, inFields: boolean): ParseResult {
   if (text === "") return { ok: false, message: "empty field path" };
   const segments = text.split(".");
   const prefix: Step[] = [];
   for (const [n, segment] of segments.entries()) {
     const last = n === segments.length - 1;
     if (segment.startsWith("{")) {
-      if (!allowGroup) return { ok: false, message: `"${text}": a {…} group is not allowed here` };
+      if (!inFields) return { ok: false, message: `"${text}": a {…} group is not allowed here` };
       if (!last) return { ok: false, message: `"${text}": a {…} group must be the last step` };
       if (!segment.endsWith("}")) return { ok: false, message: `"${text}": unclosed {…} group` };
-      const keys = segment.slice(1, -1).split(",");
-      const bad = keys.find((k) => !KEY.test(k));
-      if (bad !== undefined) return { ok: false, message: `"${text}": invalid key "${bad}" in {…} group` };
-      return { ok: true, paths: keys.map((key) => [...prefix, { t: "key", key }]) };
+      const paths: Step[][] = [];
+      for (const token of segment.slice(1, -1).split(",")) {
+        const key = parseKey(token, inFields);
+        if ("bad" in key) return { ok: false, message: `"${text}": invalid key "${key.bad}" in {…} group` };
+        paths.push([...prefix, { t: "key", names: key.names }]);
+      }
+      return { ok: true, paths };
     }
     const match = SEGMENT.exec(segment);
     if (match === null) return { ok: false, message: `"${text}": invalid step "${segment}"` };
-    const key = match[1] ?? "";
+    const token = match[1] ?? "";
     const brackets = match[2] ?? "";
-    if (key === "" && brackets === "") return { ok: false, message: `"${text}": empty step` };
-    if (key === "" && n > 0) return { ok: false, message: `"${text}": write "a[]" rather than "a.[]"` };
-    if (key !== "") prefix.push({ t: "key", key });
+    if (token === "" && brackets === "") return { ok: false, message: `"${text}": empty step` };
+    if (token === "" && n > 0) return { ok: false, message: `"${text}": write "a[]" rather than "a.[]"` };
+    if (token !== "") {
+      const key = parseKey(token, inFields);
+      if ("bad" in key) {
+        return {
+          ok: false,
+          message: inFields || !token.includes("|")
+            ? `"${text}": invalid key "${key.bad}"`
+            : `"${text}": "|" alternatives are not allowed here; name the key by its first name`,
+        };
+      }
+      prefix.push({ t: "key", names: key.names });
+    }
     for (const [, inner = ""] of brackets.matchAll(BRACKET)) {
       if (inner === "") {
         prefix.push({ t: "each" });
@@ -138,12 +186,14 @@ function parsePath(text: string, allowGroup: boolean): ParseResult {
   return { ok: true, paths: [prefix] };
 }
 
-/** Writes steps back as FieldPath text, for error messages. */
+/** Writes steps back as FieldPath text using output names, for error messages. */
 function formatSteps(steps: readonly Step[]): string {
   let out = "";
   for (const step of steps) {
-    if (step.t === "key") out = out === "" ? step.key : `${out}.${step.key}`;
-    else if (step.t === "each") out += "[]";
+    if (step.t === "key") {
+      const name = step.names[0] ?? "";
+      out = out === "" ? name : `${out}.${name}`;
+    } else if (step.t === "each") out += "[]";
     else out += `[${step.index}]`;
   }
   return out;
@@ -153,9 +203,9 @@ function formatSteps(steps: readonly Step[]): string {
 // Compiling
 
 type MutableNode =
-  | { kind: "leaf"; cap: number | undefined }
-  | { kind: "keys"; children: Map<string, MutableNode> }
-  | { kind: "each"; child: MutableNode; cap: number | undefined }
+  | { kind: "leaf"; cap: TrimCap | undefined }
+  | { kind: "keys"; children: Map<string, { names: readonly string[]; node: MutableNode }> }
+  | { kind: "each"; child: MutableNode; cap: TrimCap | undefined }
   | { kind: "indices"; children: Map<number, MutableNode> };
 
 function specError(message: string): { readonly ok: false; readonly error: TrimError } {
@@ -174,11 +224,25 @@ function insert(existing: MutableNode | undefined, steps: readonly Step[], i: nu
   const clash = `field paths disagree about the shape at "${here()}"`;
   switch (step.t) {
     case "key": {
-      const node = existing ?? { kind: "keys", children: new Map<string, MutableNode>() };
+      const node = existing ?? { kind: "keys", children: new Map<string, { names: readonly string[]; node: MutableNode }>() };
       if (node.kind !== "keys") return clash;
-      const child = insert(node.children.get(step.key), steps, i + 1);
+      const output = step.names[0] ?? "";
+      const where = formatSteps([...steps.slice(0, i), step]);
+      const previous = node.children.get(output);
+      if (previous !== undefined && previous.names.join("|") !== step.names.join("|")) {
+        return `field paths give different alternatives for "${where}" (${previous.names.join("|")} and ${step.names.join("|")})`;
+      }
+      if (previous === undefined) {
+        // Every upstream name may feed only one kept key, or the sample
+        // would depend on which alternative a response happens to carry.
+        for (const [other, sibling] of node.children) {
+          const shared = step.names.find((name) => sibling.names.includes(name));
+          if (shared !== undefined) return `"${shared}" is read for two kept keys, "${other}" and "${output}", at "${where}"`;
+        }
+      }
+      const child = insert(previous?.node, steps, i + 1);
       if (typeof child === "string") return child;
-      node.children.set(step.key, child);
+      node.children.set(output, { names: step.names, node: child });
       return node;
     }
     case "each": {
@@ -206,7 +270,7 @@ function findNode(root: MutableNode, steps: readonly Step[]): MutableNode | stri
   for (const step of steps) {
     if (node.kind === "leaf") return "names a value inside a field that is kept whole";
     let next: MutableNode | undefined;
-    if (step.t === "key") next = node.kind === "keys" ? node.children.get(step.key) : undefined;
+    if (step.t === "key") next = node.kind === "keys" ? node.children.get(step.names[0] ?? "")?.node : undefined;
     else if (step.t === "each") next = node.kind === "each" ? node.child : undefined;
     else next = node.kind === "indices" ? node.children.get(step.index) : undefined;
     if (next === undefined) return "is not one of the kept fields";
@@ -222,13 +286,40 @@ function freeze(node: MutableNode): TrimSpecNode {
     case "each":
       return { kind: "each", child: freeze(node.child), cap: node.cap };
     case "keys":
-      return { kind: "keys", children: new Map([...node.children].map(([k, c]) => [k, freeze(c)])) };
+      return {
+        kind: "keys",
+        children: new Map([...node.children].map(([k, c]) => [k, { names: [...c.names], node: freeze(c.node) }])),
+      };
     case "indices":
       return {
         kind: "indices",
         children: [...node.children].sort(([a], [b]) => a - b).map(([i, c]) => [i, freeze(c)] as const),
       };
   }
+}
+
+/** Attaches one `maxItems` or `lastItems` cap to the node it names, or explains why it cannot. */
+function applyCap(root: MutableNode, rule: string, path: string, cap: TrimCap): string | undefined {
+  if (!Number.isSafeInteger(cap.count) || cap.count < 1) {
+    return `${rule} "${path}": ${String(cap.count)} is not a whole number of at least 1`;
+  }
+  const parsed = parsePath(path, false);
+  if (!parsed.ok) return `${rule} ${parsed.message}`;
+  const [parsedSteps] = parsed.paths;
+  if (parsedSteps === undefined) return `${rule} "${path}": empty path`;
+  // A cap names an array, so a final `[]` is optional: `features` and
+  // `features[]` are the same cap, and the root array is written `[]`.
+  const steps = parsedSteps.at(-1)?.t === "each" ? parsedSteps.slice(0, -1) : parsedSteps;
+  const node = findNode(root, steps);
+  if (typeof node === "string") return `${rule} "${path}" ${node}`;
+  if (node.kind !== "leaf" && node.kind !== "each") {
+    return `${rule} "${path}" names ${node.kind === "keys" ? "an object" : "indexed items"}, not an array`;
+  }
+  // One cap per array: two caps on one array (from maxItems and lastItems,
+  // or `a` and `a[]` in one rule) would leave the kept items ambiguous.
+  if (node.cap !== undefined) return `${rule} "${path}" caps an array that already has a cap`;
+  node.cap = cap;
+  return undefined;
 }
 
 /**
@@ -251,23 +342,15 @@ export function compileTrimSpec(source: TrimSource): CompileResult {
   }
   if (root === undefined) return specError("no fields to keep");
 
-  for (const [path, max] of Object.entries(source.trimRules?.maxItems ?? {})) {
-    if (!Number.isSafeInteger(max) || max < 1) {
-      return specError(`maxItems "${path}": ${String(max)} is not a whole number of at least 1`);
+  const rules: readonly (readonly [string, TrimCap["from"], Readonly<Record<string, number>> | undefined])[] = [
+    ["maxItems", "start", source.trimRules?.maxItems],
+    ["lastItems", "end", source.trimRules?.lastItems],
+  ];
+  for (const [rule, from, caps] of rules) {
+    for (const [path, count] of Object.entries(caps ?? {})) {
+      const error = applyCap(root, rule, path, { count, from });
+      if (error !== undefined) return specError(error);
     }
-    const parsed = parsePath(path, false);
-    if (!parsed.ok) return specError(`maxItems ${parsed.message}`);
-    const [parsedSteps] = parsed.paths;
-    if (parsedSteps === undefined) return specError(`maxItems "${path}": empty path`);
-    // A cap names an array, so a final `[]` is optional: `features` and
-    // `features[]` are the same cap, and the root array is written `[]`.
-    const steps = parsedSteps.at(-1)?.t === "each" ? parsedSteps.slice(0, -1) : parsedSteps;
-    const node = findNode(root, steps);
-    if (typeof node === "string") return specError(`maxItems "${path}" ${node}`);
-    if (node.kind !== "leaf" && node.kind !== "each") {
-      return specError(`maxItems "${path}" names ${node.kind === "keys" ? "an object" : "indexed items"}, not an array`);
-    }
-    node.cap = max;
   }
   return { ok: true, spec: { root: freeze(root) } };
 }
@@ -337,13 +420,20 @@ function copyJson(value: unknown, ancestors: Set<object>): Json | undefined {
   return Object.fromEntries(entries);
 }
 
+/** The `[start, end)` index range a cap keeps from an array of `length` items. */
+function capRange(cap: TrimCap | undefined, length: number): readonly [number, number] {
+  if (cap === undefined || cap.count >= length) return [0, length];
+  return cap.from === "start" ? [0, cap.count] : [length - cap.count, length];
+}
+
 function project(node: TrimSpecNode, value: unknown, at: string): Projected {
   switch (node.kind) {
     case "leaf": {
       let kept = value;
       if (node.cap !== undefined) {
         if (!Array.isArray(value)) return fail("wrong-shape", at, `expected an array at ${shown(at)} but found ${describe(value)}`);
-        kept = value.slice(0, node.cap);
+        const [start, end] = capRange(node.cap, value.length);
+        kept = value.slice(start, end);
       }
       const copy = copyJson(kept, new Set());
       if (copy === undefined) return fail("not-json", at, `${shown(at)} is not a JSON value`);
@@ -352,10 +442,15 @@ function project(node: TrimSpecNode, value: unknown, at: string): Projected {
     case "keys": {
       if (!isRecord(value)) return fail("wrong-shape", at, `expected an object at ${shown(at)} but found ${describe(value)}`);
       const entries: [string, Json][] = [];
-      for (const [key, child] of node.children) {
+      for (const [key, { names, node: child }] of node.children) {
         const path = keyPath(at, key);
-        if (!Object.hasOwn(value, key)) return fail("missing-field", path, `missing field "${path}"`);
-        const projected = project(child, value[key], path);
+        // The first alternative present wins; the value is written under `key`.
+        const found = names.find((name) => Object.hasOwn(value, name));
+        if (found === undefined) {
+          const also = names.slice(1).map((name) => `"${name}"`).join(", ");
+          return fail("missing-field", path, `missing field "${path}"${also === "" ? "" : ` (also looked for ${also})`}`);
+        }
+        const projected = project(child, value[found], path);
         if (!projected.ok) return projected;
         entries.push([key, projected.value]);
       }
@@ -364,9 +459,10 @@ function project(node: TrimSpecNode, value: unknown, at: string): Projected {
     case "each": {
       if (!Array.isArray(value)) return fail("wrong-shape", at, `expected an array at ${shown(at)} but found ${describe(value)}`);
       const items: readonly unknown[] = value;
-      const count = node.cap === undefined ? items.length : Math.min(node.cap, items.length);
+      const [start, end] = capRange(node.cap, items.length);
       const out: Json[] = [];
-      for (let i = 0; i < count; i++) {
+      // Paths in errors use the item's index in the upstream array.
+      for (let i = start; i < end; i++) {
         const projected = project(node.child, items[i], `${at}[${i}]`);
         if (!projected.ok) return projected;
         out.push(projected.value);
@@ -561,8 +657,9 @@ export function applyTrimSpec(spec: TrimSpec, response: unknown): TrimResult {
  *    nesting. Object keys come out in the order the fields list first names
  *    them. A missing key or index is a `missing-field` failure; a value of the
  *    wrong JSON type on a path is a `wrong-shape` failure (R10.5).
- * 2. Apply `trimRules.maxItems` caps by keeping each capped array's first
- *    items. Items past a cap are never read, so they cannot cause a failure.
+ * 2. Apply `trimRules` caps: `maxItems` keeps a capped array's first items,
+ *    `lastItems` its last items (for oldest-first feeds). Items outside a cap
+ *    are never read, so they cannot cause a failure.
  * 3. While `JSON.stringify(sample)` exceeds 1,536 UTF-8 bytes, drop the last
  *    item of the longest array (ties: first in document order). If the sample
  *    is still too large with every array empty, return `too-large`.
@@ -570,20 +667,23 @@ export function applyTrimSpec(spec: TrimSpec, response: unknown): TrimResult {
  * Field-path syntax (`FieldPath` in types.ts): dotted keys; `[]` for every
  * item of an array; `[n]` for index n (several indices of one array come out
  * as a compact array in ascending index order); a final `{a,b}` group for
- * sibling keys. Two paths may not overlap (one a prefix of the other) or
- * disagree about the shape at a step. Examples for the catalog:
+ * sibling keys; `a|b` for a key that upstream sources spell differently,
+ * read from the first name present and always written as `a`. Two paths may
+ * not overlap (one a prefix of the other), disagree about the shape at a
+ * step, or read one upstream name for two kept keys. Examples for the
+ * catalog:
  *
  * - USGS all_day GeoJSON:
  *   `fields: ["features[].properties.{mag,place,time}"]`
  *   gives `{ features: [{ properties: { mag, place, time } }, …] }`, with
  *   trailing earthquakes dropped to fit. Add
  *   `trimRules: { maxItems: { features: 10 } }` to keep only the first ten.
- * - NOAA planetary K-index as an array of objects:
- *   `fields: ["[].{time_tag,Kp}"]`. As an array of arrays whose first row is
- *   the header: `fields: ["[][0]", "[][1]"]` keeps columns 0 and 1 of every
- *   row, header included. Both keep the oldest rows first, because only
- *   trailing items are dropped; prefer a URL whose leading rows are the ones
- *   worth keeping.
+ * - NOAA planetary K-index (an oldest-first array of objects) and its
+ *   forecast product, which spells the value `kp`:
+ *   `fields: ["[].{time_tag,Kp|kp}"]`, `trimRules: { lastItems: { "[]": 8 } }`
+ *   keeps the newest eight rows of either, each as `{ time_tag, Kp }`. For an
+ *   array of arrays whose first row is the header, `fields: ["[][0]", "[][1]"]`
+ *   keeps columns 0 and 1 of every row, header included.
  * - NOAA Tides (`datagetter`, JSON): `fields: ["data[].{t,v}"]`; add
  *   `"metadata.name"` to keep the station name.
  * - PoetryDB title search (an array of poems):

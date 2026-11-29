@@ -47,6 +47,10 @@ export interface CreditLine {
  * - `[n]`: the item at index n of an array, e.g. `[][1]` (column 1 of every row).
  * - `{x,y,z}`: as the last step only, shorthand for several sibling keys,
  *   e.g. `features[].properties.{mag,place,time}`.
+ * - `x|y`: a key spelled differently by different upstream URLs; the first
+ *   name present is read and the value is always written as `x`, e.g.
+ *   `[].{time_tag,Kp|kp}`. Not allowed in `trimRules` paths, which name keys
+ *   by their first name.
  */
 export type FieldPath = string;
 
@@ -64,6 +68,12 @@ export interface TrimRules {
    * `{ "[]": 1, "[].lines": 12 }` keeps the first poem and its first 12 lines.
    */
   readonly maxItems?: Readonly<Record<FieldPath, number>>;
+  /**
+   * Caps arrays at a maximum length by keeping their last items, for feeds
+   * that list oldest first (NOAA's K-index products). Same path rules as
+   * `maxItems`; an array may have only one cap. Example: `{ "[]": 8 }`.
+   */
+  readonly lastItems?: Readonly<Record<FieldPath, number>>;
 }
 
 /**

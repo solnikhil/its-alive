@@ -101,6 +101,21 @@ describe("trimSample: keeping named fields (R10.3)", () => {
     });
   });
 
+  it("reads the first key alternative present and writes it under the first name", () => {
+    const kp: TrimSource = { fields: ["[].{time_tag,Kp|kp}"] };
+    const observed = [{ time_tag: "a", Kp: 1.67, a_running: 6 }];
+    const forecast = [{ time_tag: "b", kp: 2.33, observed: "predicted" }];
+    expect(expectOk(trimSample(kp, observed)).sample).toEqual([{ time_tag: "a", Kp: 1.67 }]);
+    expect(expectOk(trimSample(kp, forecast)).sample).toEqual([{ time_tag: "b", Kp: 2.33 }]);
+    expect(expectOk(trimSample(kp, [{ time_tag: "c", kp: 0, Kp: 9 }])).sample).toEqual([{ time_tag: "c", Kp: 9 }]);
+    expect(expectError(trimSample(kp, [{ time_tag: "d" }]))).toEqual({
+      kind: "missing-field",
+      path: "[0].Kp",
+      message: 'missing field "[0].Kp" (also looked for "kp")',
+    });
+    expect(expectOk(trimSample({ fields: ["data|items.x"] }, { items: { x: 1 } })).sample).toEqual({ data: { x: 1 } });
+  });
+
   it("keeps a __proto__ key as an ordinary own key", () => {
     const response: unknown = JSON.parse('{"__proto__":{"x":1},"y":2}');
     const { sample } = expectOk(trimSample({ fields: ["__proto__.x"] }, response));
@@ -145,6 +160,28 @@ describe("trimSample: per-entry caps (R2.6)", () => {
     expect((sample as { features: unknown[] }).features).toHaveLength(2);
     const same = expectOk(trimSample({ ...usgs, trimRules: { maxItems: { "features[]": 2 } } }, response));
     expect(same.sample).toEqual(sample);
+  });
+
+  it("keeps the last items of an oldest-first feed with lastItems", () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({ time_tag: `t${i}`, Kp: i, a_running: 0 }));
+    const kp: TrimSource = { fields: ["[].{time_tag,Kp}"], trimRules: { lastItems: { "[]": 3 } } };
+    expect(expectOk(trimSample(kp, rows)).sample).toEqual([
+      { time_tag: "t7", Kp: 7 },
+      { time_tag: "t8", Kp: 8 },
+      { time_tag: "t9", Kp: 9 },
+    ]);
+    expect(expectOk(trimSample(kp, rows.slice(0, 2))).sample).toHaveLength(2);
+    const lines: TrimSource = { fields: ["lines"], trimRules: { lastItems: { lines: 2 } } };
+    expect(expectOk(trimSample(lines, { lines: ["a", "b", "c"] })).sample).toEqual({ lines: ["b", "c"] });
+  });
+
+  it("never reads items before a lastItems cap, and names failures by upstream index", () => {
+    const kp: TrimSource = { fields: ["[].Kp"], trimRules: { lastItems: { "[]": 2 } } };
+    expect(expectOk(trimSample(kp, [{ broken: true }, { Kp: 1 }, { Kp: 2 }])).sample).toEqual([{ Kp: 1 }, { Kp: 2 }]);
+    expect(expectError(trimSample(kp, [{ Kp: 0 }, { Kp: 1 }, { broken: true }]))).toMatchObject({
+      kind: "missing-field",
+      path: "[2].Kp",
+    });
   });
 
   it("reports a capped leaf that is not an array as wrong-shape", () => {
@@ -264,6 +301,7 @@ describe("compileTrimSpec: catalog spec errors", () => {
       { fields: ["metadata.name", "data[].{t,v}"] },
       { fields: ["[].{title,author,lines}"], trimRules: { maxItems: { "[]": 1, "[].lines": 12 } } },
       { fields: ["rates.{EUR,GBP,JPY,INR}", "base", "date"] },
+      { fields: ["[].{time_tag,Kp|kp}"], trimRules: { lastItems: { "[]": 8 } } },
     ]) {
       expect(compileTrimSpec(source).ok).toBe(true);
     }
@@ -298,6 +336,26 @@ describe("compileTrimSpec: catalog spec errors", () => {
     expect(invalid({ fields, trimRules: { maxItems: { c: 1 } } })).toContain("an object, not an array");
     expect(invalid({ fields, trimRules: { maxItems: { "c.d.e": 1 } } })).toContain("kept whole");
     expect(invalid({ fields, trimRules: { maxItems: { "a.{b}": 1 } } })).toContain("not allowed here");
+  });
+
+  it("rejects malformed or ambiguous key alternatives", () => {
+    expect(invalid({ fields: ["a|"] })).toContain('invalid key ""');
+    expect(invalid({ fields: ["a|a"] })).toContain('invalid key "a|a"');
+    expect(invalid({ fields: ["x.{a|b,c|}"] })).toContain("invalid key");
+    expect(invalid({ fields: ["a|b.x", "a|c.y"] })).toContain("different alternatives");
+    expect(invalid({ fields: ["{a|b,b}"] })).toContain('"b" is read for two kept keys');
+    expect(invalid({ fields: ["{a,b|a}"] })).toContain('"a" is read for two kept keys');
+    expect(compileTrimSpec({ fields: ["a|b.x", "a|b.y"] }).ok).toBe(true);
+  });
+
+  it("names keys by their first name in caps, and allows one cap per array", () => {
+    const fields = ["rows|items[].v"];
+    expect(compileTrimSpec({ fields, trimRules: { lastItems: { rows: 2 } } }).ok).toBe(true);
+    expect(invalid({ fields, trimRules: { lastItems: { items: 2 } } })).toContain("not one of the kept fields");
+    expect(invalid({ fields, trimRules: { lastItems: { "rows|items": 2 } } })).toContain("not allowed here");
+    expect(invalid({ fields, trimRules: { lastItems: { rows: 0 } } })).toMatch(/^lastItems "rows": 0 .*at least 1/);
+    expect(invalid({ fields, trimRules: { maxItems: { rows: 2 }, lastItems: { rows: 2 } } })).toContain("already has a cap");
+    expect(invalid({ fields, trimRules: { maxItems: { rows: 2, "rows[]": 3 } } })).toContain("already has a cap");
   });
 
   it("reports spec errors from trimSample without reading the response", () => {
