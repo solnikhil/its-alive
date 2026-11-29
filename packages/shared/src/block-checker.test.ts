@@ -52,6 +52,21 @@ describe("accepts valid block lists", () => {
     expect(checkBlocks(blocks, context)).toEqual({ ok: true });
   });
 
+  it("accepts words that merely contain a placeholder token, other cases, and any action", () => {
+    for (const text of ["nullable", "Undefined", "nan", "NaNa", "infinity", "undefined_x", "x2null", "[object object]", "{object Object}"]) {
+      expect(checkBlocks(withBlock(3, { kind: "text", text }), context), text).toEqual({ ok: true });
+    }
+    expect(checkBlocks(withBlock(4, { kind: "button", label: "Go", action: "undefined" }), context)).toEqual({ ok: true });
+  });
+
+  it("accepts a placeholder token the samples themselves contain", () => {
+    const poem = createBlockCheckContext([{ lines: ["Hold Infinity in the palm of your hand"] }, { note: null }]);
+    expect(checkBlocks(withBlock(3, { kind: "text", text: "Hold Infinity" }), poem)).toEqual({ ok: true });
+    // A JSON null in a sample is not text, so "null" stays a leftover.
+    expect(rejection(checkBlocks(withBlock(3, { kind: "text", text: "null" }), poem))).toEqual({ path: "$[3].text", rule: "placeholder-text" });
+    expect(rejection(checkBlocks(withBlock(3, { kind: "text", text: "Infinity and NaN" }), poem))).toEqual({ path: "$[3].text", rule: "placeholder-text" });
+  });
+
   it("accepts null-prototype blocks", () => {
     const title = Object.assign(Object.create(null) as object, { kind: "title", text: "Bare" });
     expect(checkBlocks(withBlock(0, title), context)).toEqual({ ok: true });
@@ -91,6 +106,13 @@ describe("rejects each rule with the path of the first invalid field", () => {
     ["an image src not in the samples", withBlock(3, { kind: "image", src: "https://example.com/a.jpg", alt: "x" }), { path: "$[3].src", rule: "image-src-unknown" }],
     ["an image src that differs in case", withBlock(3, { kind: "image", src: IMAGE_URL.toUpperCase(), alt: "x" }), { path: "$[3].src", rule: "image-src-unknown" }],
     ["a non-string action", withBlock(4, { kind: "button", label: "Go", action: 1 }), { path: "$[4].action", rule: "wrong-type" }],
+    ["a quote by undefined", withBlock(3, { kind: "quote", text: "Look on my works", by: "by undefined" }), { path: "$[3].by", rule: "placeholder-text" }],
+    ["a stat value of NaN km", withBlock(1, { kind: "stat", label: "Depth", value: "NaN km" }), { path: "$[1].value", rule: "placeholder-text" }],
+    ["a stat unit of null", withBlock(1, { kind: "stat", label: "Depth", value: 3, unit: "null" }), { path: "$[1].unit", rule: "placeholder-text" }],
+    ["text holding [object Object]", withBlock(3, { kind: "text", text: "Quake: [object Object]" }), { path: "$[3].text", rule: "placeholder-text" }],
+    ["text holding [object Array]", withBlock(3, { kind: "text", text: "[object Array]" }), { path: "$[3].text", rule: "placeholder-text" }],
+    ["a list item of -Infinity%", withBlock(2, { kind: "list", items: ["a", "-Infinity%"] }), { path: "$[2].items[1]", rule: "placeholder-text" }],
+    ["a button label of undefined", withBlock(4, { kind: "button", label: "Go (undefined)", action: "next" }), { path: "$[4].label", rule: "placeholder-text" }],
     [
       "no button",
       [{ kind: "title", text: "T" }, { kind: "text", text: "a" }, { kind: "text", text: "b" }],
@@ -203,6 +225,14 @@ describe("createBlockCheckContext", () => {
       { a: [{ b: { c: "HTTP://Example.org/x.png" } }], d: "ftp://nope", e: "not a url", f: 3 },
     ]);
     expect([...sampleUrls].sort()).toEqual(["HTTP://Example.org/x.png", "https://images.dog.ceo/breeds/beagle/n02088364_1.jpg"]);
+  });
+
+  it("collects the placeholder tokens written in sample strings, not JSON nulls or keys", () => {
+    const { sampleTokens } = createBlockCheckContext([
+      { lines: ["To see a World", "Hold Infinity in the palm"], null: null, undefined: 1 },
+      [{ note: "a [object Object] in the wild, and nullable" }],
+    ]);
+    expect([...sampleTokens].sort()).toEqual(["Infinity", "[object Object]"]);
   });
 
   it("survives cycles, getters and hostile Proxies in samples", () => {

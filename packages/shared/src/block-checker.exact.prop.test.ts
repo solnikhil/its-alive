@@ -26,6 +26,17 @@
 // set `String.prototype.trim` strips), and a "URL string" is one starting
 // with http:// or https:// in any case. Paths use the checker's `$`, `.key`,
 // `["key"]`, `[Symbol(x)]` format.
+//
+// A third convention is R20.6 as clarified on 29 Nov 2026 (docs/kiro-log.md,
+// task 6.8): shown text must not carry a stringified non-text value. The
+// tokens are `undefined`, `null`, `NaN` and `Infinity` standing alone (no
+// ASCII letter, digit or `_` on either side, case-sensitive) and the
+// `[object Tag]` form of a default object-to-string. A token that occurs in
+// one of the Run's sample strings is the API's own word and is accepted.
+// Valid shown text is generated free of tokens, plus decoys that only look
+// like them ("nullable", "Undefined", "NaNa") and, for Runs whose samples
+// contain a token, text quoting it; the mutation family plants a token the
+// samples lack, between non-word characters.
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -95,12 +106,40 @@ const visibleChar = fc
   )
   .filter((s) => s.trim() !== "");
 
-/** Shown text: non-empty and not whitespace only. */
-const shownText = fc.oneof(
-  fc.string({ maxLength: 40 }).filter((s) => s.trim() !== ""),
-  fc.string({ unit: "grapheme", maxLength: 20 }).filter((s) => s.trim() !== ""),
-  fc.tuple(blankString, visibleChar, fc.string({ maxLength: 20 }), blankString).map((parts) => parts.join("")),
-);
+/** Coercion leftovers (R20.6, clarified): restated from the contract, not imported. */
+const PLACEHOLDER_TOKENS = ["undefined", "null", "NaN", "Infinity", "[object Object]", "[object Array]", "[object Map]"] as const;
+const PLACEHOLDER = /(?<![A-Za-z0-9_])(?:undefined|null|NaN|Infinity)(?![A-Za-z0-9_])|\[object [A-Z][A-Za-z]*\]/g;
+const placeholderTokensIn = (text: string): string[] => [...text.matchAll(PLACEHOLDER)].map((m) => m[0]);
+const hasPlaceholder = (text: string): boolean => placeholderTokensIn(text).length > 0;
+
+/** Text that only looks like a leftover: a token inside a word, or in another case. */
+const decoyText = fc.constantFrom("nullable", "Undefined", "nan", "NaNa", "infinity", "undefined_x", "x2null", "[object object]", "Nullius in verba");
+
+/** Shown text: non-empty, not whitespace only, and free of coercion leftovers. */
+const shownText = fc
+  .oneof(
+    fc.string({ maxLength: 40 }).filter((s) => s.trim() !== ""),
+    fc.string({ unit: "grapheme", maxLength: 20 }).filter((s) => s.trim() !== ""),
+    fc.tuple(blankString, visibleChar, fc.string({ maxLength: 20 }), blankString).map((parts) => parts.join("")),
+    decoyText,
+  )
+  .filter((s) => !hasPlaceholder(s));
+
+/** What may sit just before a planted token: nothing, or text ending in a non-word character. */
+const leftEdge = fc.constantFrom("", " ", "-", "(", ": ", "km ", "\u00e9");
+/** What may sit just after a planted token: nothing, or text starting with a non-word character. */
+const rightEdge = fc.constantFrom("", " ", "-", ")", ".", "%", " km", "\u00e9");
+
+/** Shown text holding `token` as a whole word. */
+const textWithToken = (token: fc.Arbitrary<string>): fc.Arbitrary<string> =>
+  fc
+    .tuple(fc.constantFrom("", "by", "Depth", "Quake"), leftEdge, token, rightEdge, fc.constantFrom("", "km", "left"))
+    .map(([before, left, t, right, after]) => {
+      // Keep the token's edges non-word even when the edge piece is empty.
+      const l = before !== "" && left === "" ? " " : left;
+      const r = after !== "" && right === "" ? " " : right;
+      return `${before}${l}${t}${r}${after}`;
+    });
 
 const finiteNumber = fc.oneof(
   fc.double({ noNaN: true, noDefaultInfinity: true }),
@@ -162,6 +201,8 @@ interface Run {
   readonly urls: readonly string[];
   /** Plain-text leaves planted in the samples. */
   readonly texts: readonly string[];
+  /** The placeholder tokens those texts contain: shown text may quote them. */
+  readonly tokens: readonly string[];
   readonly context: BlockCheckContext;
 }
 
@@ -169,7 +210,11 @@ const urlString = fc.oneof(
   fc.webUrl({ withQueryParameters: true, withFragments: true }),
   fc.webUrl().map((u) => u.replace(/^https?/, (scheme) => scheme.toUpperCase())),
 );
-const plainText = fc.string({ minLength: 1, maxLength: 24 }).filter((s) => !URL_START.test(s));
+const plainText = fc.oneof(
+  fc.string({ minLength: 1, maxLength: 24 }).filter((s) => !URL_START.test(s) && !hasPlaceholder(s)),
+  // Now and then the API's own text holds a token, as a PoetryDB line can.
+  fc.constantFrom("Hold Infinity in the palm", "null and void", "NaN the goat"),
+);
 
 /** Wraps a leaf in up to three arrays or single-key objects. `null` stands for an array. */
 const wrapSteps = fc.array(fc.option(fc.string({ maxLength: 8 }), { nil: null }), { maxLength: 3 });
@@ -189,7 +234,8 @@ const runArb: fc.Arbitrary<Run> = fc
         const a = { entries: placed.filter((p) => !p.inB).map((p) => p.value), count: placed.length };
         const b = placed.filter((p) => p.inB).map((p) => p.value);
         const samples = [a, b] as const;
-        return { samples, urls, texts, context: createBlockCheckContext(samples) };
+        const tokens = [...new Set(texts.flatMap(placeholderTokensIn))];
+        return { samples, urls, texts, tokens, context: createBlockCheckContext(samples) };
       }),
   );
 
@@ -203,22 +249,27 @@ const ABSENT: unique symbol = Symbol("absent");
 function validValue(spec: Spec, run: Run): fc.Arbitrary<unknown> {
   switch (spec) {
     case "text":
-      return shownText;
+      return runText(run);
     case "action":
       return fc.string({ maxLength: 20 });
     case "stat-value":
-      return fc.oneof(shownText, finiteNumber);
+      return fc.oneof(runText(run), finiteNumber);
     case "unit":
       return unitValue;
     case "items":
       return fc.oneof(
-        fc.array(shownText, { minLength: 1, maxLength: 1 }),
-        fc.array(shownText, { minLength: 6, maxLength: 6 }),
-        fc.array(shownText, { minLength: 1, maxLength: 6 }),
+        fc.array(runText(run), { minLength: 1, maxLength: 1 }),
+        fc.array(runText(run), { minLength: 6, maxLength: 6 }),
+        fc.array(runText(run), { minLength: 1, maxLength: 6 }),
       );
     case "src":
       return fc.constantFrom(...run.urls);
   }
+}
+
+/** Valid shown text for this Run: token-free, or quoting a token the Run's samples contain. */
+function runText(run: Run): fc.Arbitrary<string> {
+  return run.tokens.length === 0 ? shownText : fc.oneof(shownText, textWithToken(fc.constantFrom(...run.tokens)));
 }
 
 /** A valid block of the given kind: required fields, optional fields and effects each present or absent. */
@@ -610,6 +661,18 @@ const FAMILIES: readonly Family[] = [
     mutate: (c) => listItemMutation(c, notString),
   },
   {
+    label: "R20.6 a text field or string stat value showing undefined, null, NaN, Infinity or [object …]",
+    rule: "placeholder-text",
+    mutate: (c) =>
+      fc.tuple(pickTarget(c.blocks, ["text", "stat-value"]), textWithToken(leftoverToken(c))).map(([t, v]) => setField(c, t, v)),
+  },
+  {
+    label: "R20.6 a list item showing undefined, null, NaN, Infinity or [object …]",
+    rule: "placeholder-text",
+    needs: "list",
+    mutate: (c) => listItemMutation(c, textWithToken(leftoverToken(c))),
+  },
+  {
     label: "R20.6 a list item that is empty or whitespace only",
     rule: "blank-text",
     needs: "list",
@@ -653,6 +716,12 @@ const FAMILIES: readonly Family[] = [
   },
 ];
 
+/** A token the Run's samples do not contain, so showing it is a leftover. */
+function leftoverToken(c: ValidCase): fc.Arbitrary<string> {
+  const lacking = PLACEHOLDER_TOKENS.filter((t) => !c.run.tokens.includes(t));
+  return fc.constantFrom(...lacking);
+}
+
 function listItemMutation(c: ValidCase, bad: fc.Arbitrary<unknown>): fc.Arbitrary<Mutation> {
   const index = listIndex(c);
   const items = at(c.blocks, index).items as readonly unknown[];
@@ -675,6 +744,16 @@ describe("Property 5: Block_Checker accepts exactly the valid block lists", () =
     fc.assert(
       fc.property(runArb, (run) => {
         expect([...run.context.sampleUrls].sort()).toEqual([...run.urls].sort());
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it("generates valid text free of leftovers except the tokens the samples hold", () => {
+    fc.assert(
+      fc.property(runArb.chain((run) => runText(run).map((text) => ({ run, text }))), ({ run, text }) => {
+        for (const token of placeholderTokensIn(text)) expect(run.tokens).toContain(token);
+        expect([...run.context.sampleTokens].sort()).toEqual([...run.tokens].sort());
       }),
       { numRuns: 100 },
     );

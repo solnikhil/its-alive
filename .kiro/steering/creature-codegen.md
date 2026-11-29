@@ -45,7 +45,7 @@ The state is plain JSON (objects, arrays, strings, finite numbers, booleans) tha
 - `{ kind: "image", src, alt }`: src is a URL copied exactly from a sample
 - `{ kind: "button", label, action }`: action is a string passed to `on`
 
-Any block may add `shake` or `glow`, a number from 0 to 1. Text fields are non-empty strings. Nothing shown may be undefined, null, NaN, Infinity, an object or an array where a string or number belongs. Read every field defensively, check its type, and fall back to a fixed value when missing. Clamp meter, shake and glow to 0..1.
+Any block may add `shake` or `glow`, a number from 0 to 1. Text fields are non-empty strings. Nothing shown may be undefined, null, NaN, Infinity, an object or an array where a string or number belongs, and no shown text may contain one turned into text, such as "by undefined", "NaN km" or "[object Object]". Read every field defensively, check its type, and fall back to a fixed value when missing. Clamp meter, shake and glow to 0..1.
 
 ## The lab's checks
 

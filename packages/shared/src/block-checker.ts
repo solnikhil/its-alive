@@ -19,6 +19,16 @@
 //   value) are non-empty and not whitespace only, because the prompt says
 //   "text fields are non-empty strings". `action` is never shown, so any
 //   string is accepted; `src` must match a sample URL exactly (R20.7);
+// - shown strings also carry no coercion leftovers (R20.6, as interpreted in
+//   docs/kiro-log.md on 29 Nov 2026): a standalone `undefined`, `null`,
+//   `NaN` or `Infinity`, or an `[object Object]`-style tag, means a missing
+//   or non-text value was turned into text ("by undefined", "NaN km") and is
+//   what R20.6 forbids, only stringified. Tokens are case-sensitive and
+//   whole-word, where a word character is an ASCII letter, digit or `_`, so
+//   "nullable", "Undefined" or "nan" are ordinary text. A token that occurs
+//   in a string of the Run's samples is real data, not a leftover, and is
+//   accepted (PoetryDB lines such as "Hold Infinity in the palm of your
+//   hand"). `action` is exempt because it is never shown;
 // - numbers are finite; meter `value`, `shake` and `glow` lie in [0, 1]
 //   (R20.4–R20.6);
 // - `undefined`, `null`, NaN, ±Infinity, objects and arrays are rejected
@@ -76,6 +86,7 @@ export const BLOCK_RULES = [
   "wrong-type", // a value has the wrong type, e.g. a list that is not an array, a block that is not a plain object (R20.1, R20.4, R20.6)
   "not-finite", // NaN or ±Infinity where a number is shown (R20.4, R20.6)
   "blank-text", // an empty or whitespace-only string where text is shown (creature-codegen.md)
+  "placeholder-text", // shown text holding a stringified undefined, null, NaN, Infinity or [object …] (R20.6)
   "out-of-range", // meter value, shake or glow outside [0, 1] (R20.4, R20.5)
   "block-count", // fewer than 3 or more than 8 blocks (R20.1)
   "list-length", // a list block with fewer than 1 or more than 6 items (R20.4)
@@ -113,6 +124,11 @@ export type BlockCheckResult = BlockCheckSuccess | BlockCheckFailure;
  */
 export interface BlockCheckContext {
   readonly sampleUrls: ReadonlySet<string>;
+  /**
+   * The PLACEHOLDER_TEXT tokens that occur in the samples' strings. Shown
+   * text may carry these, because then they are the API's own words.
+   */
+  readonly sampleTokens: ReadonlySet<string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -129,6 +145,29 @@ const SAMPLE_URL = /^https?:\/\//i;
 const SAMPLE_WALK_LIMITS = { maxDepth: 64, maxNodes: 10_000 } as const;
 
 /**
+ * What a non-text value becomes when JavaScript turns it into text: the
+ * words `undefined`, `null`, `NaN` and `Infinity` standing alone (no ASCII
+ * letter, digit or `_` on either side; case-sensitive), and the default
+ * object tag `[object Object]` or its kin (`[object Array]`, `[object Map]`).
+ * Exported so the Prompt_Builder and tests can name the same tokens.
+ */
+export const PLACEHOLDER_TEXT = /(?<![A-Za-z0-9_])(?:undefined|null|NaN|Infinity)(?![A-Za-z0-9_])|\[object [A-Z][A-Za-z]*\]/;
+
+const PLACEHOLDER_TEXT_ALL = new RegExp(PLACEHOLDER_TEXT.source, "g");
+
+/**
+ * The first coercion leftover in shown text that is not one of `allowed`
+ * (the tokens the samples themselves contain), or undefined when there is none.
+ */
+export function findPlaceholderText(text: string, allowed: ReadonlySet<string> = new Set()): string | undefined {
+  for (const match of text.matchAll(PLACEHOLDER_TEXT_ALL)) {
+    if (!allowed.has(match[0])) return match[0];
+  }
+  return undefined;
+}
+
+
+/**
  * Collects every URL string in the given Trimmed_Samples. Pass the samples
  * the Execution being checked could read: the Run's two Input_Record samples,
  * or for an ALIVE check 3 Execution the samples with the Second_Sample
@@ -137,6 +176,7 @@ const SAMPLE_WALK_LIMITS = { maxDepth: 64, maxNodes: 10_000 } as const;
  */
 export function createBlockCheckContext(samples: readonly unknown[]): BlockCheckContext {
   const urls = new Set<string>();
+  const tokens = new Set<string>();
   const visited = new Set<object>();
   let nodes = 0;
 
@@ -145,6 +185,7 @@ export function createBlockCheckContext(samples: readonly unknown[]): BlockCheck
     if (nodes > SAMPLE_WALK_LIMITS.maxNodes) return;
     if (typeof value === "string") {
       if (SAMPLE_URL.test(value)) urls.add(value);
+      for (const match of value.matchAll(PLACEHOLDER_TEXT_ALL)) tokens.add(match[0]);
       return;
     }
     if (typeof value !== "object" || value === null) return;
@@ -176,7 +217,7 @@ export function createBlockCheckContext(samples: readonly unknown[]): BlockCheck
   } catch {
     // Unreachable by construction; the URLs found so far still stand.
   }
-  return { sampleUrls: urls };
+  return { sampleUrls: urls, sampleTokens: tokens };
 }
 
 // ---------------------------------------------------------------------------
@@ -373,11 +414,11 @@ function checkField(
 ): BlockCheckFailure | undefined {
   switch (spec) {
     case "text":
-      return checkText(value, path);
+      return checkText(value, path, context);
     case "action":
       return typeof value === "string" ? undefined : wrongType(path, "a string", value);
     case "stat-value":
-      if (typeof value === "string") return checkText(value, path);
+      if (typeof value === "string") return checkText(value, path, context);
       if (typeof value === "number") return checkFinite(value, path);
       return wrongType(path, "a string or a finite number", value);
     case "unit-interval": {
@@ -390,7 +431,7 @@ function checkField(
       return undefined;
     }
     case "items":
-      return checkItems(value, path);
+      return checkItems(value, path, context);
     case "image-src":
       if (typeof value !== "string") return wrongType(path, "a URL string copied from a sample", value);
       if (!context.sampleUrls.has(value)) {
@@ -406,9 +447,18 @@ function checkField(
 
 const BLANK = /^\s*$/u;
 
-function checkText(value: unknown, path: string): BlockCheckFailure | undefined {
+function checkText(value: unknown, path: string, context: BlockCheckContext): BlockCheckFailure | undefined {
   if (typeof value !== "string") return wrongType(path, "a non-empty string", value);
   if (BLANK.test(value)) return fail(path, "blank-text", `${path} is ${describe(value)}; shown text must not be empty`);
+  const token = findPlaceholderText(value, context.sampleTokens);
+  if (token !== undefined) {
+    return fail(
+      path,
+      "placeholder-text",
+      `${path} is ${describe(value)}, which shows "${token}"; a missing or non-text value was turned into text. ` +
+        "Check the field's type and show a fixed fallback instead",
+    );
+  }
   return undefined;
 }
 
@@ -418,7 +468,7 @@ function checkFinite(value: number, path: string): BlockCheckFailure | undefined
     : fail(path, "not-finite", `${path} is ${describe(value)}; it must be a finite number`);
 }
 
-function checkItems(value: unknown, path: string): BlockCheckFailure | undefined {
+function checkItems(value: unknown, path: string, context: BlockCheckContext): BlockCheckFailure | undefined {
   const list = readArray(value, path, {
     min: BLOCK_LIMITS.minListItems,
     max: BLOCK_LIMITS.maxListItems,
@@ -431,7 +481,7 @@ function checkItems(value: unknown, path: string): BlockCheckFailure | undefined
     const itemPath = `${path}[${String(index)}]`;
     const present = presentValue(item, itemPath, "a non-empty string");
     if (!present.ok) return present.failure;
-    const failure = checkText(present.value, itemPath);
+    const failure = checkText(present.value, itemPath, context);
     if (failure !== undefined) return failure;
   }
   return undefined;

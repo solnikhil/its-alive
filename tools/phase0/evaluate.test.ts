@@ -189,6 +189,7 @@ const CHECK_FAILURES: readonly CheckFailureCase[] = [
   { name: "never-fetches-b", check: 1, errorType: "check-failed", mentions: ["fetched A once and B 0 times", "requests in order: A"], independent: [1, 3] },
   { name: "shows-undefined", check: 2, errorType: "invalid-blocks", mentions: ["the first call", "$[1].value", "(wrong-type)", "got undefined"], independent: [2] },
   { name: "shows-nan", check: 2, errorType: "invalid-blocks", mentions: ["$[1].value", "(not-finite)", "NaN"], independent: [2] },
+  { name: "shows-undefined-text", check: 2, errorType: "invalid-blocks", mentions: ["$[1].by", "(placeholder-text)", '"by undefined"'], independent: [2] },
   { name: "image-not-from-data", check: 2, errorType: "invalid-blocks", mentions: ["$[1].src", "(image-src-unknown)"], independent: [2] },
   { name: "two-titles", check: 2, errorType: "invalid-blocks", mentions: ["$[1]", "(single-title)"], independent: [2] },
   { name: "ignores-input", check: 3, errorType: "check-failed", mentions: ["sample B replaced", "must depend on values read from B"], independent: [3] },
