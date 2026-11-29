@@ -188,12 +188,15 @@ const charArb = fc.oneof(
 
 const jsonArb: fc.Arbitrary<unknown> = fc.jsonValue({ maxDepth: 2, stringUnit: charArb });
 
-// A whole kept value: small JSON, a longer string, or (rarely) a string that
-// alone exceeds the budget, which must end as `too-large`.
+// A whole kept value: small JSON, a longer string, or (now and then) a string
+// that alone exceeds the budget, which must end as `too-large`. At weight 1
+// in 17 the 500-run property reached no `too-large` case in about one run in
+// 20 and the coverage guard failed (docs/kiro-log.md, 30 Nov 2026); weight 3
+// makes that vanishingly rare without changing what is checked.
 const leafValueArb: fc.Arbitrary<unknown> = fc.oneof(
   { weight: 10, arbitrary: jsonArb },
   { weight: 6, arbitrary: fc.string({ unit: charArb, maxLength: 80 }) },
-  { weight: 1, arbitrary: fc.string({ unit: "grapheme-ascii", minLength: 1540, maxLength: 1700 }) },
+  { weight: 3, arbitrary: fc.string({ unit: "grapheme-ascii", minLength: 1540, maxLength: 1700 }) },
 );
 
 /** Present (as `{ v }`) nine times in ten, else absent. */
