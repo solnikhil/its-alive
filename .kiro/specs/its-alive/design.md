@@ -68,7 +68,7 @@ graph TB
 - **Locked_Frame** — one static HTML document, byte-identical for every creature, embedded as `sandbox="allow-scripts" referrerpolicy="no-referrer"` and served with the Frame_Policy CSP header (R15.1–15.3). It starts the Creature_Worker from a Blob, holds the Renderer, and relays only data over the Port (R16.1, R17).
 - **Creature_Worker** — a dedicated web worker built from `Harness source + Creature_Code`; the only place creature code runs (R16.1–16.2).
 - **Server** — one Worker on the free plan behind a custom domain. Serves `/api/*`, fetches upstreams, proxies media, streams generation, and owns all provenance and publishing (Requirements 9–13, 25–28).
-- **Database** — one D1 database holding Runs, Input_Records, Generation_Texts, image bytes, Bundles, Tombstones, Fossils, quota counters and reports (R27.1).
+- **Database** — one D1 database holding Runs, Input_Records, Generation_Texts, image bytes, Bundles, Tombstones, Fossils, quota counters, reports and per-host politeness state (R27.1, R4.2).
 - **Static assets + `_headers`** — the built Page and Locked_Frame plus the `_headers` file carrying the Frame_Policy, delivered through Cloudflare static assets (R15.3, R41.1).
 
 ### Repo tooling (shared code, run off the edge)
@@ -94,6 +94,7 @@ graph TB
 │  │  ├─ trim.ts              # Trimmed_Sample builder, 1536-byte cap (R10.3–10.4)
 │  │  ├─ bundle.ts            # Bundle schema + serialise/parse (R30.6)
 │  │  ├─ creature-contract.ts # parse-check rules + block kinds (R19, R20)
+│  │  ├─ api-errors.ts      # stable /api error codes the Page maps (R25.1, R40.1)
 │  │  └─ types.ts
 │  ├─ frame/                  # Locked_Frame static document + Harness + Renderer
 │  │  ├─ frame.html           # inline script + inline style only (R15.4)
@@ -103,10 +104,14 @@ graph TB
 │  │  ├─ deck/ panels/ run/ gallery/ graveyard/ verdict/ parse-check/
 │  │  └─ main.tsx
 │  └─ worker/                 # the Server
-│     ├─ index.ts             # router
+│     ├─ index.ts             # entry: /api/* to the router, the rest to ASSETS; scheduled sweep
+│     ├─ router.ts routes.ts  # route table, per-request Budget/Db, error mapping
+│     ├─ requests.ts validate.ts http.ts # browser-value validation, JSON errors (R25.1)
+│     ├─ env.ts visitor-key.ts sweep.ts  # bindings, Visitor_Key (R28.6), sweep (R23.5)
 │     ├─ run.ts fetcher.ts media.ts generate.ts publish.ts
 │     ├─ quota.ts provenance.ts db.ts prompt.ts
 │     └─ prompt-import.ts     # build-time steering import (R42)
+├─ migrations/0001_init.sql   # D1 schema (below)
 ├─ tools/
 │  ├─ resurrect.ts            # Resurrect_Script (R7)
 │  ├─ mcp/                    # api-morgue MCP server (R8)
@@ -122,7 +127,7 @@ graph TB
 ### Cloudflare platform configuration
 
 - **Custom domain** required so the Cache API works and so static-asset caching is correct (research finding above). Recorded as a departure/addition, not in the original requirements.
-- **`wrangler.toml`**: `compatibility_date = "2026-11-17"` or later so `request.signal` client-disconnect is on by default (R13.8); static-assets binding for the Page and frame; D1 binding; `OPENROUTER_KEY` as a secret (R29.1); `MODEL_ID` and `IP_SALT` as config/secret (R28.6, R29.3).
+- **`wrangler.toml`** (repository root, so every Wrangler command and the Workers-runtime tests run from the root): `compatibility_date = "2026-11-17"` or later so `request.signal` client-disconnect is on by default (R13.8); static-assets binding `ASSETS` for the built Page and frame (`packages/page/dist`, with `run_worker_first = ["/api/*"]` so only the API reaches the Worker); D1 binding `DB` to the database `its-alive` with `migrations/` as its migrations directory; `MODEL_ID` as a var (R29.3); `OPENROUTER_API_KEY` (R29.1) and `IP_SALT` (R28.6) as runtime secrets, listed by name under `[secrets] required` and never given a value in the file; a cron trigger every 5 minutes for the abandoned-run sweep (R23.5); a commented custom-domain route placeholder. The OpenRouter secret binding is named `OPENROUTER_API_KEY` to match the key's name in `.env`; earlier drafts of this design called it `OPENROUTER_KEY`.
 - **`_headers`** sets the Frame_Policy on the Locked_Frame path exactly as R15.3 lists, and sets `Cross-Origin-Opener-Policy`/`Cross-Origin-Embedder-Policy` and a strict app-level CSP on the Page path.
 
 ## Components and Interfaces
@@ -432,7 +437,16 @@ CREATE TABLE reports (                -- one per visitor per creature (R39.3)
   reason TEXT NOT NULL, created_at INTEGER NOT NULL,
   PRIMARY KEY (creature_id, visitor_key)
 );
+
+CREATE TABLE host_last_request (      -- upstream politeness across isolates (R4.2, R4.5)
+  host TEXT PRIMARY KEY,
+  last_request_at INTEGER NOT NULL,  -- epoch ms of the last request sent to host
+  minute_window_start INTEGER NOT NULL, -- start of the current one-minute window
+  minute_count INTEGER NOT NULL      -- requests sent to host in that window
+);
 ```
+
+`host_last_request` keeps the politeness state in D1 because each Worker isolate has its own memory: a per-isolate timestamp could not stop two isolates from calling one host within the same second. The Fetcher reads a host's row before an upstream request and writes it after, so spacing (≥1 s, R4.2) and the JokeAPI cap (≤120 requests per minute, R4.5) hold across isolates. The migration is `migrations/0001_init.sql`.
 
 Per-request query budgets are designed to stay well under 50: `/api/run` reads at most two fossils and writes a run row and two input rows (≤5 queries, batched); `/api/generate` reads one run row and writes one generation_text row; `/api/publish` reads provenance for one run and writes one bundle or tombstone plus counters (batched). Caching for R4.3 reads/writes the `fossils` table (10-minute lifetime) and, on a custom domain, optionally mirrors to the Cache API as an accelerator.
 
@@ -441,7 +455,7 @@ Per-request query budgets are designed to stay well under 50: `/api/run` reads a
 - `Visitor_Key = hex(HMAC-SHA256(IP, IP_SALT))`; the raw IP is never stored (R28.6, OD-9).
 - Quota counts every model call (first and repair) in `quota_day`; refuses with 429 before any model call when the global 150/day or per-visitor 10/day limit would be exceeded (R28.1–28.4); resets at 00:00 UTC (OD-8). The OpenRouter key is capped at USD 1/day in OpenRouter settings; a cap refusal shows the quota message (R28.8).
 - `writes_day` guards R27.5: at 95,000 writes the Server stops creating new Runs and shows the quota message.
-- Politeness: a per-host last-request timestamp enforces ≥1 s spacing (R4.2); when spacing would be violated the Fetcher returns the cached sample or the Fossil (R4.4); a 10-minute cache lifetime short-circuits upstream calls (R4.3); JokeAPI is capped at 120 req/min (R4.5); every upstream request carries the polite User-Agent (R4.1).
+- Politeness: a per-host last-request timestamp in the `host_last_request` table enforces ≥1 s spacing (R4.2); when spacing would be violated the Fetcher returns the cached sample or the Fossil (R4.4); a 10-minute cache lifetime short-circuits upstream calls (R4.3); JokeAPI is capped at 120 req/min by the same table's one-minute counter (R4.5); every upstream request carries the polite User-Agent (R4.1).
 
 ## Correctness Properties
 
