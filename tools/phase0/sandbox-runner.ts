@@ -21,7 +21,9 @@
 //    cwd is an empty temporary directory it cannot read anyway.
 //    `--no-addons` and `--disallow-code-generation-from-strings` (eval and
 //    `Function` refused isolate-wide, main realm included) and a 128 MB heap
-//    cap (`--max-old-space-size=128`) complete the flags.
+//    cap (`--max-old-space-size=128`) complete the flags, with
+//    `--experimental-vm-modules` so the child's `importModuleDynamically`
+//    callback can report and refuse dynamic import() (it grants nothing).
 // 4. A self-check before creature code is sent: the child reports its Node
 //    version, `process.permission.has(scope)` for every scope and its
 //    environment variable names, and the parent refuses to continue unless
@@ -94,6 +96,10 @@ export const SANDBOX_NODE_FLAGS: readonly string[] = [
   "--disallow-code-generation-from-strings",
   "--no-addons",
   "--max-old-space-size=128",
+  // Lets the child's own `importModuleDynamically` callback run, so dynamic
+  // import() is reported as a fault and refused; see sandbox-child.ts. It
+  // grants creature code nothing: the context has no `vm` and no loader.
+  "--experimental-vm-modules",
 ];
 
 /** Permission scopes the child must report as denied. */
@@ -406,6 +412,18 @@ function runInChild(request: ExecutionRequest, cwd: string): Promise<SandboxExec
             "contract",
             "OversizeError",
             `the creature's ${typeof messageType === "string" ? messageType : "message"} was ${String(bytes)} bytes; the sandbox carries at most ${String(SANDBOX_LIMITS.maxFrameBytes)} bytes per message`,
+            null,
+          );
+          return;
+        }
+        case "forbidden-import": {
+          const { specifier } = frame as { specifier?: unknown };
+          const target = typeof specifier === "string" && specifier !== "" ? ` (${JSON.stringify(specifier)})` : "";
+          creatureFault(
+            "fault",
+            "forbidden-api",
+            "ForbiddenApiError",
+            `import()${target} is not allowed (network); creatures use only alive.fetch and plain JavaScript`,
             null,
           );
           return;

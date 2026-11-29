@@ -19,6 +19,11 @@ export default defineConfig(
     "playwright-report/",
     "test-results/",
     "**/worker-configuration.d.ts",
+    // Hand-written creatures (task 6.4): model-style Creature_Code under the
+    // creature contract (four top-level declarations that nothing in the
+    // file references), checked by the Parse_Check and run in the sandbox,
+    // not repo JavaScript.
+    "tools/phase0/fixtures/**/*.creature.js",
   ]),
 
   {

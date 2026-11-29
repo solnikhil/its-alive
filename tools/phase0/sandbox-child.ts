@@ -26,7 +26,11 @@
 //    `WebSocket`) exists in the context, so there is nothing to shadow.
 // 3. Compiles Harness + Creature_Code as one classic script, the same shape
 //    as the Locked_Frame's Blob, runs it in the context, then hands the run
-//    request to the Harness's message handler.
+//    request to the Harness's message handler. Dynamic `import()`, which no
+//    Harness stub can reach because it is syntax, is refused by the script's
+//    `importModuleDynamically` callback, which first reports it to the
+//    parent as a "forbidden-import" frame (a forbidden-api fault), so a
+//    creature that catches the rejection is still caught (task 6.4).
 // 4. Forwards every Harness message to the parent and every parent
 //    "host" frame (fetch answers) to the Harness. Values cross into the
 //    context through the context's own JSON.parse, captured before any
@@ -69,6 +73,8 @@ export type ChildFrame =
   | { readonly t: "harness"; readonly m: unknown }
   | { readonly t: "compile-error"; readonly name: string; readonly message: string }
   | { readonly t: "oversize"; readonly bytes: number; readonly messageType: string }
+  /** Creature code evaluated `import()`; sent before the import is refused, so it is the Execution's first fault. */
+  | { readonly t: "forbidden-import"; readonly specifier: string }
   | { readonly t: "child-error"; readonly message: string };
 
 /** Frames the parent sends to the child. */
@@ -212,9 +218,23 @@ export function sandboxChildMain(config: SandboxChildConfig, req: Require): void
       },
     );
 
+    // Dynamic import() is syntax, so the Harness cannot stub it. Without a
+    // callback, Node rejects it with ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING,
+    // which creature code can catch and carry on: no fault at all, and the
+    // rejection is an error object from this bootstrap's realm. The callback
+    // reports the attempt to the parent first (a forbidden-api fault, as the
+    // stubs report fetch) and then refuses it with an error made in the
+    // creature's own realm, by a factory captured before creature code ran.
+    const refuseImport = vm.runInContext("((E) => (message) => new E(message))(TypeError)", context) as (message: string) => unknown;
+    const importModuleDynamically = (specifier: string): never => {
+      send({ t: "forbidden-import", specifier: typeof specifier === "string" ? specifier.slice(0, 200) : "" });
+      // The value thrown is the creature realm's own TypeError.
+      throw refuseImport("import() is not allowed (network); creatures use only alive.fetch and plain JavaScript");
+    };
+
     let script: NodeVm.Script;
     try {
-      script = new vm.Script(source, { filename: config.filename });
+      script = new vm.Script(source, { filename: config.filename, importModuleDynamically });
     } catch (error) {
       send({ t: "compile-error", name: errorText(error, "name") || "SyntaxError", message: errorText(error, "message") });
       return;

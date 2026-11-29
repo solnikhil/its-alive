@@ -469,6 +469,12 @@ const anythingArb = fc.anything({
   stringUnit: charArb,
 });
 
+// These runs are CPU-bound: the first takes about 4 s on an idle machine,
+// close to Vitest's 5 s default, and timed out when the full suite ran it
+// beside the Phase 0 sandbox tests' child processes (task 6.4). The budget
+// is for a loaded machine; the run counts are unchanged.
+const PROPERTY_TIMEOUT_MS = 30_000;
+
 describe("Property 8: Trimmed_Sample stays within budget and only drops trailing items", () => {
   it("keeps only named fields, fits 1,536 bytes and drops only trailing items, for matching responses", () => {
     const coverage: Coverage = { fitted: 0, trimmed: 0, tooLarge: 0, failed: 0 };
@@ -492,7 +498,7 @@ describe("Property 8: Trimmed_Sample stays within budget and only drops trailing
     expect(coverage.trimmed).toBeGreaterThan(0);
     expect(coverage.tooLarge).toBeGreaterThan(0);
     expect(coverage.failed).toBeGreaterThan(0);
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it("holds for arbitrary JSON and arbitrary JavaScript values as responses, never throwing", () => {
     const coverage: Coverage = { fitted: 0, trimmed: 0, tooLarge: 0, failed: 0 };
@@ -508,7 +514,7 @@ describe("Property 8: Trimmed_Sample stays within budget and only drops trailing
       }),
       { numRuns: 500 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 
   it("never throws for any spec and any value, and any sample it returns fits the budget", () => {
     // Mostly malformed specs, drawn from the FieldPath grammar's own characters.
@@ -539,5 +545,5 @@ describe("Property 8: Trimmed_Sample stays within budget and only drops trailing
       }),
       { numRuns: 1000 },
     );
-  });
+  }, PROPERTY_TIMEOUT_MS);
 });
