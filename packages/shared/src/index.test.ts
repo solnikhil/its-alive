@@ -18,6 +18,10 @@ describe("@its-alive/shared root entry", () => {
       "formatGenerationText",
       "validateCatalog",
       "trimSample",
+      "checkExecutions",
+      "decideVerdict",
+      "VerdictInputError",
+      "FAULT_KINDS",
     ]) {
       expect(shared, name).toHaveProperty(name);
     }

@@ -3,11 +3,11 @@
   "hooks": [
     {
       "name": "Lint changed files on agent stop",
-      "description": "Task 1.6 (R29.2). When the agent ends its turn, runs ESLint on files changed against HEAD via `npm run lint:changed`. The report goes to stderr so that on lint errors (exit 1) Kiro hands it back to the agent as the reason to keep working; on a clean run stdout stays empty, so nothing is misread as a JSON stop decision.",
+      "description": "Task 1.6 (R29.2). When the agent ends its turn, runs ESLint on files changed against HEAD via `npm run lint:changed`. The report goes to stderr so that on lint errors (exit 1) Kiro hands it back to the agent as the reason to keep working; on a clean run stdout stays empty, so nothing is misread as a JSON stop decision. The command runs `npm run check:node` first (task 6.10), so on a Node older than .nvmrc the hook fails with one message naming the version and the fix instead of running.",
       "trigger": "Stop",
       "action": {
         "type": "command",
-        "command": "npm run --silent lint:changed 1>&2"
+        "command": "npm run --silent check:node 1>&2 && npm run --silent lint:changed 1>&2"
       },
       "timeout": 120
     }

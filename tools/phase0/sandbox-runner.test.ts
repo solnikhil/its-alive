@@ -8,9 +8,8 @@
 import process from "node:process";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { JsonValue } from "@its-alive/shared";
+import { FAULT_KINDS, checkBothInputsRead, checkNoFaults, type JsonValue } from "@its-alive/shared";
 import { HARNESS_FAULT_KINDS } from "@its-alive/shared/harness-protocol";
-import { FAULT_KINDS, checkBothInputsRead, checkNoFaults } from "@its-alive/shared/verdict";
 
 import type { ExecutionRequest, SandboxExecution, SandboxRan } from "./sandbox-runner.ts";
 import { OS_INJECTED_ENV, SANDBOX_TIMEOUT_MS, runExecution, sandboxRuntimeProblem } from "./sandbox-runner.ts";

@@ -39,8 +39,7 @@ import { readFile } from "node:fs/promises";
 import process from "node:process";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import type { AliveCheckNumber } from "@its-alive/shared";
-import type { VerdictInput } from "@its-alive/shared/verdict";
+import type { AliveCheckNumber, VerdictInput } from "@its-alive/shared";
 import {
   VerdictInputError,
   checkBothInputsMatter,
@@ -48,7 +47,7 @@ import {
   checkButtonsDoSomething,
   checkNoFaults,
   checkShowsSomethingReal,
-} from "@its-alive/shared/verdict";
+} from "@its-alive/shared";
 
 import type { ChecksStageEvaluation, CreatureEvaluation, PairSamples, ParseStageEvaluation } from "./evaluate.ts";
 import { createLimiter, evaluateCreature } from "./evaluate.ts";

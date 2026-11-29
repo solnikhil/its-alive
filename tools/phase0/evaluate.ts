@@ -46,12 +46,10 @@
 
 import { availableParallelism } from "node:os";
 
-import type { AliveCheckNumber, BlockCheckContext, ButtonBlock, JsonValue, Mood, SampleSlot } from "@its-alive/shared";
-import { checkBlocks, createBlockCheckContext } from "@its-alive/shared";
+import type { AliveCheckNumber, BlockCheckContext, ButtonBlock, ButtonExecution, ChecksOutcome, JsonValue, Mood, SampleSlot, VerdictFailure, VerdictInput } from "@its-alive/shared";
+import { VerdictInputError, checkBlocks, checkExecutions, createBlockCheckContext } from "@its-alive/shared";
 import type { ParseIssue, ParseWarning } from "@its-alive/shared/parse-check";
 import { describeParseFailure, parseCheck } from "@its-alive/shared/parse-check";
-import type { ButtonExecution, ChecksOutcome, VerdictFailure, VerdictInput } from "@its-alive/shared/verdict";
-import { VerdictInputError, checkExecutions } from "@its-alive/shared/verdict";
 
 import type { ExecutionRequest, SandboxExecution, SandboxHostError, SandboxRan } from "./sandbox-runner.ts";
 import { runExecution } from "./sandbox-runner.ts";

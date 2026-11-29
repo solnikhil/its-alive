@@ -42,4 +42,9 @@ describe("@its-alive/shared root entry module graph", () => {
   it("does not import acorn", () => {
     expect(graph.bareImports.filter((s) => s === "acorn" || s.startsWith("acorn/"))).toEqual([]);
   });
+
+  it("reaches verdict.ts and imports no bare module at all (no platform API or package)", () => {
+    expect(graph.files.some((f) => f.endsWith("verdict.ts"))).toBe(true);
+    expect(graph.bareImports).toEqual([]);
+  });
 });

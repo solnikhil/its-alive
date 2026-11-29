@@ -29,7 +29,8 @@
 // Exit status: 0 when every Pair of every model ran to ALIVE or burial;
 // 1 when the run was stopped (cost cap, credit limit, auth) or a sandbox
 // host error left a Pair unjudged; 2 for a usage error, an unreadable prompt
-// or pairs file, or a missing key.
+// or pairs file, a Node too old for the sandbox (checked before any call), or
+// a missing key.
 
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
@@ -47,6 +48,7 @@ import { PairsFileError, createPairsFile, freshPairSeed, isPairSeed, parsePairsF
 import { survivorsText, terminalObserver, type TextSink } from "./panels.ts";
 import { PHASE0_DIR_FROM_ROOT, buildResultsFile, renderReport, reportFileName, resultsFileName, serializeResultsFile, summarize, type RunFacts } from "./report.ts";
 import { MAX_GENERATION_CONCURRENCY, createRunSession, promptSha256, runModel, type ModelResult, type RunSession } from "./runner.ts";
+import { sandboxRuntimeProblem } from "./sandbox-runner.ts";
 
 export const USAGE = [
   "Usage: npm run phase0 -- <model-id>... [--model <id>]... [--seed <n> | --redraw-pairs]",
@@ -160,6 +162,12 @@ export interface Phase0Deps {
   readonly sandboxLimiter?: Limiter;
   readonly loadSamples?: (a: CatalogEntryId, b: CatalogEntryId) => Promise<PairSamples>;
   readonly nodeVersion?: string;
+  /**
+   * Why the sandbox cannot run on this host, or undefined when it can;
+   * defaults to `sandboxRuntimeProblem` for the running Node. Checked before
+   * the key is read, so an old Node costs no model call.
+   */
+  readonly sandboxRuntime?: () => string | undefined;
 }
 
 export interface Phase0Outcome {
@@ -209,6 +217,12 @@ export async function runPhase0(command: Phase0Command, deps: Phase0Deps): Promi
     deps.err.write(`${message}\n`);
     return { exitCode: 2, pairs: null, results: [], spentUsd: 0 };
   };
+
+  // Every Execution would be a host error on a Node whose --permission leaves
+  // the network open, so refuse first: before the Pairs file is drawn or
+  // written, the key is read or anything is spent.
+  const runtimeProblem = (deps.sandboxRuntime ?? sandboxRuntimeProblem)();
+  if (runtimeProblem !== undefined) return fail(`No model was called: ${runtimeProblem}.`);
 
   let prompt: string;
   try {

@@ -3,12 +3,12 @@
   "hooks": [
     {
       "name": "Re-run the seed Pairs when the creature prompt is saved",
-      "description": "Task 6.9 (R42.1, R42.3). When .kiro/steering/creature-codegen.md is saved, runs scripts/hooks/seed-pairs-on-save.ts with the hook input JSON on stdin. It first regenerates packages/worker/src/generated/creature-codegen.prompt.ts (in-process prompt:generate + prompt:check; a missing file, unclosed front matter or empty body exits 1 with no model call). It then reads the model chosen at checkpoint 7 from config/model.json (a hook has no MODEL_ID env); while modelId is null it says so and exits 0. Otherwise it runs `npm run phase0 -- --seed-pairs --model <id> --cap 0.25` (about ten paid calls, capped at $0.25 per run by the CLI's cost ledger; the $1 Phase 0 ceiling still applies) and prints the survivors. A run that finished under 60 s ago, or one still in progress (lock), skips the save with the manual command. Only the phase0 child loads .env; the child is stopped at 840 s, under this hook's 900 s timeout. The report goes to stdout, and also to stderr when the exit is non-zero.",
+      "description": "Task 6.9 (R42.1, R42.3). When .kiro/steering/creature-codegen.md is saved, runs scripts/hooks/seed-pairs-on-save.ts with the hook input JSON on stdin. It first regenerates packages/worker/src/generated/creature-codegen.prompt.ts (in-process prompt:generate + prompt:check; a missing file, unclosed front matter or empty body exits 1 with no model call). It then reads the model chosen at checkpoint 7 from config/model.json (a hook has no MODEL_ID env); while modelId is null it says so and exits 0. Otherwise it runs `npm run phase0 -- --seed-pairs --model <id> --cap 0.25` (about ten paid calls, capped at $0.25 per run by the CLI's cost ledger; the $1 Phase 0 ceiling still applies) and prints the survivors. A run that finished under 60 s ago, or one still in progress (lock), skips the save with the manual command. Only the phase0 child loads .env; the child is stopped at 840 s, under this hook's 900 s timeout. The report goes to stdout, and also to stderr when the exit is non-zero. The command runs `npm run check:node` first (task 6.10), so on a Node older than .nvmrc the hook fails with one message naming the version and the fix instead of running.",
       "trigger": "PostFileSave",
       "matcher": "\\.kiro/steering/creature-codegen\\.md$",
       "action": {
         "type": "command",
-        "command": "npm run --silent hook:seed-pairs-on-save"
+        "command": "npm run --silent check:node && npm run --silent hook:seed-pairs-on-save"
       },
       "timeout": 900
     }

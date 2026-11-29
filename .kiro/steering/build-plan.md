@@ -66,7 +66,7 @@ Judges score five things equally: potential impact, how well Kiro was used, desi
   2. If the gate still fails, stop and ask the user. The user's options are narrowing to curated Pairs or switching ideas.
 - Set the chosen model id as `MODEL_ID` and log the result.
 
-Open item from Phase 0 setup: on Node 24, `--permission` does not block the network (`docs/node-permission-model.md`). The sandbox runner's isolation approach (task 6.2) needs the user's decision before it is built.
+Resolved Phase 0 setup item: on Node 24, `--permission` does not block the network. The user chose to upgrade, so the pin is Node 26.13.1, whose `--permission` denies it, and the sandbox runner also keeps its other isolation layers (task 6.2, `docs/node-permission-model.md`). Every entry point refuses an older Node (task 6.10, `npm run check:node`).
 
 ### Phase 1: catalog, Worker, D1, MCP and first deploy (tasks 9–16)
 

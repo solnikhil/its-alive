@@ -3,11 +3,11 @@
   "hooks": [
     {
       "name": "Property tests after task",
-      "description": "After each spec task finishes, run every fast-check property test (*.prop.test.ts) from the project root so a regression in any correctness property is reported straight back to the agent.",
+      "description": "After each spec task finishes, run every fast-check property test (*.prop.test.ts) from the project root so a regression in any correctness property is reported straight back to the agent. The command runs `npm run check:node` first (task 6.10), so on a Node older than .nvmrc the hook fails with one message naming the version and the fix instead of running.",
       "trigger": "PostTaskExec",
       "action": {
         "type": "command",
-        "command": "npm run test:props"
+        "command": "npm run --silent check:node && npm run test:props"
       },
       "timeout": 300,
       "enabled": true

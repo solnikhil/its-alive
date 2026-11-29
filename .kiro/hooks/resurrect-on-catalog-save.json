@@ -3,12 +3,12 @@
   "hooks": [
     {
       "name": "Re-test a saved catalog API",
-      "description": "Task 3.8 (R7.1, R7.2, R7.6). When the agent saves entries.ts or a file in catalog/fossils/, runs scripts/hooks/resurrect-on-save.ts. It reads file_path from the hook input JSON on stdin and runs `npm run resurrect -- --from-path <path>`: entries.ts re-tests every entry, <id>.fossil.json or <id>.second.json re-tests that id. To avoid a re-test loop it skips <id>.tested.json and <id>.dead.json saves, and fossil or second saves whose SHA-256 matches the one <id>.tested.json recorded (the Resurrect_Script's own writes). The report goes to stdout, and also to stderr when the exit is non-zero.",
+      "description": "Task 3.8 (R7.1, R7.2, R7.6). When the agent saves entries.ts or a file in catalog/fossils/, runs scripts/hooks/resurrect-on-save.ts. It reads file_path from the hook input JSON on stdin and runs `npm run resurrect -- --from-path <path>`: entries.ts re-tests every entry, <id>.fossil.json or <id>.second.json re-tests that id. To avoid a re-test loop it skips <id>.tested.json and <id>.dead.json saves, and fossil or second saves whose SHA-256 matches the one <id>.tested.json recorded (the Resurrect_Script's own writes). The report goes to stdout, and also to stderr when the exit is non-zero. The command runs `npm run check:node` first (task 6.10), so on a Node older than .nvmrc the hook fails with one message naming the version and the fix instead of running.",
       "trigger": "PostFileSave",
       "matcher": "packages/shared/src/catalog/(entries\\.ts|fossils/[^/]+\\.json)$",
       "action": {
         "type": "command",
-        "command": "npm run --silent hook:resurrect-on-save"
+        "command": "npm run --silent check:node && npm run --silent hook:resurrect-on-save"
       },
       "timeout": 180
     }

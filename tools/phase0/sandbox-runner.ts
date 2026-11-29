@@ -67,11 +67,10 @@ import process from "node:process";
 import { deserialize, serialize } from "node:v8";
 
 import { HARNESS_SOURCE } from "@its-alive/frame/harness";
-import type { CreatureFunction, JsonValue, SampleSlot } from "@its-alive/shared";
+import type { CreatureFunction, ExecutionFault, ExecutionRecord, JsonValue, SampleSlot } from "@its-alive/shared";
 import { HARNESS_LIMITS } from "@its-alive/shared";
 import type { ExecutionMode, FetchResponse, HarnessToHostMessage, RunRequest } from "@its-alive/shared/harness-protocol";
 import { HARNESS_DETERMINISM, HARNESS_HOST_ENDPOINT_KEY, isJsonValue, isTerminalMessage, parseHarnessMessage } from "@its-alive/shared/harness-protocol";
-import type { ExecutionFault, ExecutionRecord } from "@its-alive/shared/verdict";
 
 import type { ChildFrame, ParentFrame, SandboxChildConfig } from "./sandbox-child.ts";
 import { sandboxChildMain } from "./sandbox-child.ts";

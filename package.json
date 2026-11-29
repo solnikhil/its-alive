@@ -25,6 +25,7 @@
     "lint": "eslint .",
     "lint:changed": "node scripts/lint-changed.ts",
     "check:secrets": "node scripts/check-no-secrets.ts",
+    "check:node": "node scripts/check-node.ts",
     "with-key": "node --env-file=.env",
     "resurrect": "node tools/resurrect.ts",
     "phase0": "node --env-file=.env tools/phase0/run.ts",

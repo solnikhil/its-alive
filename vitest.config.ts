@@ -10,6 +10,8 @@ import { defineConfig } from "vitest/config";
 // that file. Page/frame DOM environments are added with their first DOM tests.
 export default defineConfig({
   test: {
+    // Fails the whole run with one message on a Node older than .nvmrc.
+    globalSetup: ["./scripts/vitest-node-guard.ts"],
     projects: [
       { test: { name: "shared", include: ["packages/shared/src/**/*.test.ts"], environment: "node" } },
       { test: { name: "frame", include: ["packages/frame/src/**/*.test.ts"], environment: "node" } },

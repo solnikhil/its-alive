@@ -29,7 +29,7 @@ import { drawPairs, liveCardIds, parsePairsFile } from "./pairs.ts";
 import type { ResultsFile } from "./report.ts";
 import { reportFileName, resultsFileName } from "./report.ts";
 import { createRunSession, runModel } from "./runner.ts";
-import { SANDBOX_TIMEOUT_MS } from "./sandbox-runner.ts";
+import { SANDBOX_TIMEOUT_MS, sandboxRuntimeProblem } from "./sandbox-runner.ts";
 
 // Not key-shaped on purpose, so the secret scan stays quiet; the tests only need a recognisable value.
 const KEY_TEXT = "fake-openrouter-key-for-the-phase0-cli-tests";
@@ -341,6 +341,25 @@ describe.concurrent("phase0 CLI with a fake OpenRouter", () => {
     },
     TIMEOUT_MS,
   );
+
+  it("refuses on a Node too old for the sandbox before drawing Pairs, reading the key or calling the model", async () => {
+    const dir = await tempDir();
+    const fake = fakeOpenRouter(() => ok(generationText(code.good ?? "")));
+    let keyReads = 0;
+    const outcome = await run([MODEL_1, "--out-dir", dir], fake, {
+      sandboxRuntime: () => sandboxRuntimeProblem("24.12.0"),
+      key: () => {
+        keyReads += 1;
+        return new OpenRouterKey(KEY_TEXT);
+      },
+    });
+    expect(outcome.exitCode).toBe(2);
+    expect(outcome.err).toContain("No model was called: the sandbox needs Node 26.13.1 or later");
+    expect(outcome.err).toContain("this is Node 24.12.0");
+    expect(fake.calls).toHaveLength(0);
+    expect(keyReads).toBe(0);
+    expect(await readdir(dir)).toEqual([]);
+  });
 });
 
 describe("phase0 CLI arguments", () => {
