@@ -22,6 +22,9 @@ describe("@its-alive/shared root entry", () => {
       "decideVerdict",
       "VerdictInputError",
       "FAULT_KINDS",
+      "API_ERRORS",
+      "API_ERROR_CODES",
+      "isApiErrorCode",
     ]) {
       expect(shared, name).toHaveProperty(name);
     }

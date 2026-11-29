@@ -11,6 +11,7 @@
 // creature-contract and types, all already in this graph, so it adds no
 // platform API or dependency to the Worker. scripts/shared-entry.test.ts
 // guards the graph.
+export * from "./api-errors.ts";
 export * from "./block-checker.ts";
 export * from "./catalog/entries.ts";
 export * from "./catalog/fossil-files.ts";

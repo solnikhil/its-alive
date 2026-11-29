@@ -3,8 +3,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     // Workers runtime globals come from @cloudflare/workers-types, not the DOM lib.
+    // The vitest-plugin types declare the `cloudflare:test` module used by
+    // the `*.runtime.test.ts` files and test/ (task 10.5).
     "lib": ["ES2023"],
-    "types": ["@cloudflare/workers-types"]
+    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts"]
 }
