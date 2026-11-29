@@ -23,7 +23,7 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 - `packages/page`: React SPA: deck, panels, run controller, parse check, verdict engine, gallery, graveyard.
 - `packages/worker`: the Server: router, run/fetcher, media proxy, generate (SSE tee), publish, quota, provenance, db, prompt, build-time prompt import.
 - `tools`: resurrect CLI, api-morgue MCP server, Phase 0 terminal harness. Never deployed to the edge.
-- `scripts`: repo checks (`check-no-secrets.ts`, `lint-changed.ts`; the CSP hash check `check-csp-hashes.ts` comes later).
+- `scripts`: repo checks (`check-no-secrets.ts`, `lint-changed.ts`; the CSP hash check `check-csp-hashes.ts` comes later). `scripts/hooks/` holds entry points for Kiro command hooks that need more than a one-line command (`resurrect-on-save.ts`); their logic lives in `scripts/lib/` with unit tests.
 
 ## npm scripts
 
@@ -36,6 +36,8 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 | `lint` / `lint:changed` | ESLint on the repo / on files changed against HEAD (run by the Stop hook) |
 | `check:secrets` | scans staged files and the built front-end bundle for OpenRouter key patterns |
 | `with-key` | `node --env-file=.env`; the only way Node tools get the key |
+| `resurrect` | Resurrect_Script: `-- <id>... \| --all \| --from-path <path>` |
+| `hook:resurrect-on-save` | File Save hook entry: reads the hook input JSON on stdin and re-tests the saved catalog file's API |
 
 ## Testing conventions
 

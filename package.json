@@ -23,7 +23,8 @@
     "lint:changed": "node scripts/lint-changed.ts",
     "check:secrets": "node scripts/check-no-secrets.ts",
     "with-key": "node --env-file=.env",
-    "resurrect": "node tools/resurrect.ts"
+    "resurrect": "node tools/resurrect.ts",
+    "hook:resurrect-on-save": "node scripts/hooks/resurrect-on-save.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.1",
