@@ -59,7 +59,7 @@ describe("runSmoke", () => {
       "frame-policy": "ok: Content-Security-Policy is R15.3 verbatim with the served document's hashes",
       "page-headers": "ok: app CSP, COOP same-origin and COEP require-corp",
       "run-unknown-id": `ok: 400 unknown-id naming ${UNKNOWN_ENTRY_ID} (field a)`,
-      gallery: "ok: 501 not-implemented (built in a later task)",
+      gallery: "ok: 501 not-implemented (task 28.1 builds it)",
       graveyard: "ok: 200 JSON",
       "bundle-secrets": "ok: 5 file(s) scanned (2 script(s)); no OpenRouter key",
     });

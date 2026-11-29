@@ -13,8 +13,8 @@
 //   run-unknown-id   POST /api/run with an unknown Catalog id answers 400
 //                    `unknown-id` naming that id and field (R9.2);
 //   gallery,         GET /api/gallery and /api/graveyard answer: a JSON 200,
-//   graveyard        or the API's 501 `not-implemented` until tasks 30 and
-//                    31 build them;
+//   graveyard        or the API's 501 `not-implemented` until task 28.1
+//                    builds them;
 //   bundle-secrets   the Page's HTML, every same-origin script and stylesheet
 //                    it references (and the chunks those reference) and the
 //                    frame document hold no OpenRouter key (R29.2), using the
@@ -144,7 +144,7 @@ export async function runSmoke(baseUrl: string, fetchFn: SmokeFetch): Promise<Sm
       const response = await get(`/api/${name}`);
       const body = await readJson(response, `GET /api/${name}`);
       if (response.status === 200) return "200 JSON";
-      if (response.status === 501 && errorBody(body)?.code === "not-implemented") return "501 not-implemented (built in a later task)";
+      if (response.status === 501 && errorBody(body)?.code === "not-implemented") return "501 not-implemented (task 28.1 builds it)";
       return fail(`GET /api/${name} answered ${response.status} ${JSON.stringify(body)}`);
     });
   const gallery = await listing("gallery");

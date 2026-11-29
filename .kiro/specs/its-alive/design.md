@@ -98,11 +98,14 @@ graph TB
 │  │  ├─ api-errors.ts      # stable /api error codes the Page maps (R25.1, R40.1)
 │  │  └─ types.ts
 │  ├─ frame/                  # Locked_Frame static document + Harness + Renderer
-│  │  ├─ frame.html           # inline script + inline style only (R15.4)
+│  │  ├─ frame-document.ts    # the document template and reader: one inline script + one inline style only (R15.4)
+│  │  ├─ frame-policy.ts      # FRAME_PATH /frame, the Frame_Policy template (R15.3), hashing, token check (R15.7)
+│  │  ├─ runtime.ts frame-entry.ts frame.css # the inline script's runtime (R17.1) and stylesheet
 │  │  ├─ harness.ts           # built to a string embedded by the frame (R16)
 │  │  └─ renderer.ts          # eight blocks, three moods (R33)
 │  ├─ page/                   # React + Vite SPA
 │  │  ├─ deck/ panels/ run/ gallery/ graveyard/ verdict/ parse-check/
+│  │  ├─ run/frame-host.ts    # the Locked_Frame embed (R15.2) and, later, the Port host (R17)
 │  │  └─ main.tsx
 │  └─ worker/                 # the Server
 │     ├─ index.ts             # entry: /api/* to the router, the rest to ASSETS; scheduled sweep
@@ -117,9 +120,13 @@ graph TB
 ├─ tools/
 │  ├─ resurrect.ts            # Resurrect_Script (R7)
 │  ├─ mcp/                    # api-morgue MCP server (R8)
-│  └─ phase0/                 # terminal generation harness (R37.2)
-├─ public/_headers            # Frame_Policy (R15.3)
-├─ scripts/check-csp-hashes.ts# build fails on hash drift (R15.5)
+│  ├─ phase0/                 # terminal generation harness (R37.2)
+│  └─ smoke.ts                # deployed smoke checks (R15.3, R29.2, R41.2)
+├─ public/_headers            # Frame_Policy on /frame, app headers on /* (R15.3)
+├─ scripts/build-frame.ts     # writes the frame document (R15.1, R15.4)
+├─ scripts/check-csp-hashes.ts# build fails on hash drift or an extra token (R15.5, R15.7)
+├─ scripts/update-csp-hashes.ts # npm run csp:update: rewrites the two hashes only (R15.4)
+├─ scripts/hooks/guard-frame-policy.ts # PreToolUse guard against loosening the sandbox
 ├─ LICENSE  README.md         # (R43)
 └─ wrangler.toml
 ```
@@ -130,7 +137,7 @@ graph TB
 
 - **Custom domain** required so the Cache API works and so static-asset caching is correct (research finding above). Recorded as a departure/addition, not in the original requirements.
 - **`wrangler.toml`** (repository root, so every Wrangler command and the Workers-runtime tests run from the root): `compatibility_date = "2026-11-17"` or later so `request.signal` client-disconnect is on by default (R13.8); static-assets binding `ASSETS` for the built Page and frame (`packages/page/dist`, with `run_worker_first = ["/api/*"]` so only the API reaches the Worker); D1 binding `DB` to the database `its-alive` with `migrations/` as its migrations directory; `MODEL_ID` as a var (R29.3); `OPENROUTER_API_KEY` (R29.1) and `IP_SALT` (R28.6) as runtime secrets, listed by name under `[secrets] required` and never given a value in the file; a cron trigger every 5 minutes for the abandoned-run sweep (R23.5); a commented custom-domain route placeholder. The OpenRouter secret binding is named `OPENROUTER_API_KEY` to match the key's name in `.env`; earlier drafts of this design called it `OPENROUTER_KEY`.
-- **`_headers`** sets the Frame_Policy on the Locked_Frame path exactly as R15.3 lists, and sets `Cross-Origin-Opener-Policy`/`Cross-Origin-Embedder-Policy` and a strict app-level CSP on the Page path.
+- **`_headers`** sets the Frame_Policy on the Locked_Frame path exactly as R15.3 lists, and sets `Cross-Origin-Opener-Policy`/`Cross-Origin-Embedder-Policy` and a strict app-level CSP on the Page path. Decisions made in task 13: the frame document is `frame.html` in the assets directory, served on **`/frame`** by Cloudflare's `html_handling = "auto-trailing-slash"` (written out in `wrangler.toml`; `/frame.html` answers 307 to `/frame`), and the Page's iframe `src` is `/frame`. `public/_headers` lives at the repository root and Vite copies it into `packages/page/dist` (Vite's `publicDir` is set to it). Cloudflare applies every matching rule and joins a header two rules set with a comma, so `/*` carries the app CSP (`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`), COOP `same-origin`, COEP `require-corp`, `Cross-Origin-Resource-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a Permissions-Policy denying camera, microphone, geolocation, payment and USB, and the `/frame` rule detaches the app CSP (`! Content-Security-Policy`) before it sets the Frame_Policy, so the frame carries exactly one CSP and keeps the other `/*` headers (COEP on the frame is required for a COEP page to embed it). The frame build bundles the runtime with Vite into one unminified IIFE and embeds the Harness as the exact string Node builds from `harness.ts`, so the inline script is byte-identical on every build; `npm run csp:update` rewrites the two hashes, `scripts/check-csp-hashes.ts` fails the build on drift or any extra token (in the policy that reaches `/frame`, or in any iframe sandbox attribute in the Page's source, read with the TypeScript parser), and a PreToolUse hook (`.kiro/hooks/guard-frame-policy.json`) blocks file writes that would loosen the policy, the embed, the Harness stubs or the watchdog. The deployed smoke script checks the served header against the served document's own hashes.
 
 ## Components and Interfaces
 

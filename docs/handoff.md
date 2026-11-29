@@ -190,3 +190,120 @@ http://localhost:8787: `curl -i http://localhost:8787/api/nope` must answer
 Without local secrets Wrangler warns `Missing required secrets:
 OPENROUTER_API_KEY, IP_SALT`; that is expected until you add them through
 Wrangler's local secret loading. Stop the server with Ctrl-C.
+
+## Locked_Frame and the smoke script on a local server (tasks 13 and 14)
+
+**Status: built and tested in Node; never served by the real assets
+service.** The agent sandbox denies `listen()`, so `wrangler dev` stops at
+`Failed to bind to localhost:8787: permission denied` (it got as far as
+listing `env.DB (its-alive)`, `env.ASSETS` and `env.MODEL_ID ("")`). What
+did run there: `npm run build` (which ends with the CSP hash check), and
+`packages/worker/test/smoke.test.ts`, which sends every smoke request
+through the real Worker fetch handler, with `/api/*` on the real router over
+the node:sqlite D1 and every other path on `packages/worker/test/node-assets.ts`,
+an `ASSETS` binding over the built `packages/page/dist` that applies the
+built `_headers` the way Cloudflare's asset-worker does. That proves the
+built `_headers` line reaches `/frame` verbatim, but only through a
+re-implementation of the assets service. The real one is checked here.
+
+On your machine, from `/Users/nikhil/its-alive`:
+
+```
+npm run build
+npm run db:migrate:local
+npx wrangler dev --local
+```
+
+Leave `wrangler dev` running (it serves http://localhost:8787; its output
+should include `✨ Parsed 2 valid header rules.`) and, in a second terminal:
+
+```
+npm run smoke -- http://localhost:8787
+curl -sI http://localhost:8787/frame | grep -i '^content-security-policy'
+grep '^  Content-Security-Policy: sandbox' public/_headers
+```
+
+`npm run smoke` must print `ok` for all six checks and exit 0:
+
+```
+smoke: http://localhost:8787
+  ok   frame-policy: Content-Security-Policy is R15.3 verbatim with the served document's hashes
+  ok   page-headers: app CSP, COOP same-origin and COEP require-corp
+  ok   run-unknown-id: 400 unknown-id naming smoke-test-no-such-entry (field a)
+  ok   gallery: 501 not-implemented (task 28.1 builds it)
+  ok   graveyard: 501 not-implemented (task 28.1 builds it)
+  ok   bundle-secrets: <n> file(s) scanned (<n> script(s)); no OpenRouter key
+smoke: all checks passed
+```
+
+The two `Content-Security-Policy` lines (the served header and the line in
+`public/_headers`) must hold the same text after the header name. If
+`frame-policy` fails, do not edit the policy to make it pass: copy the
+output into `docs/kiro-log.md` and ask for a fix. The guard hook blocks any
+edit of the Frame_Policy other than a hash update, and after any change to
+the frame's script or stylesheet `npm run csp:update` rewrites the two hashes.
+
+## First deploy (tasks 15 and 16)
+
+**Status: not started; needs your approval.** Wrangler is not logged in, no
+custom domain is configured and `wrangler.toml` still has the placeholder
+`database_id`. Tasks 15 and 16 stay `[~]` in `tasks.md`.
+
+### What the deploy creates
+
+- A D1 database named `its-alive` on your Cloudflare account (free plan),
+  and its id in `wrangler.toml`.
+- The remote migration `migrations/0001_init.sql`: every table and index of
+  design.md "D1 schema".
+- The Worker `its-alive`, with the built Page and the Locked_Frame
+  (`packages/page/dist`, with `_headers`) as static assets and the 5-minute
+  cron trigger for the abandoned-run sweep.
+- The custom domain route: the `routes` placeholder at the top of
+  `wrangler.toml`, uncommented with your domain (`custom_domain = true`
+  makes Cloudflare create the DNS record and certificate on a zone in your
+  account).
+- The `MODEL_ID` var from `wrangler.toml`. It is `""` until checkpoint 7
+  records the model in `config/model.json`, so `/api/generate` answers
+  `model-not-configured` until then.
+- Two secrets you set yourself: `OPENROUTER_API_KEY` and `IP_SALT`.
+
+Before you approve, confirm that the OpenRouter key has a daily credit limit
+of USD 1 in the OpenRouter dashboard (build-plan.md, "Cost caps").
+
+### Commands
+
+From `/Users/nikhil/its-alive`:
+
+```
+npx wrangler login
+npx wrangler d1 create its-alive
+```
+
+Put the `database_id` that `d1 create` prints into `wrangler.toml` under
+`[[d1_databases]]`, in place of `00000000-0000-0000-0000-000000000000`. Then
+uncomment the `routes` placeholder and put your domain in it; in the same
+commit change the test "keeps the custom-domain route a commented
+placeholder until the approved first deploy" in
+`scripts/wrangler-config.test.ts` to check the real route. Neither value is
+a secret. Then:
+
+```
+npx wrangler d1 migrations apply its-alive --remote
+npx wrangler secret put OPENROUTER_API_KEY
+openssl rand -hex 32 | npx wrangler secret put IP_SALT
+npm run build
+npx wrangler deploy
+npm run smoke -- https://<your domain>
+```
+
+`wrangler secret put` asks for the value (for the key, paste it there; it
+never goes into a file in the repository). If the Worker does not exist yet,
+it offers to create it; answer yes. `IP_SALT` only needs to be random and
+kept: changing it later changes every Visitor_Key. `npm run build` runs the
+catalog validation, the CSP hash check and builds the assets; run
+`npm run check:secrets` after it. The smoke run must pass all six checks as
+above, on the real domain.
+
+Then add an evidence-log entry with the deploy (domain, Worker version id
+that `wrangler deploy` prints, the smoke output and the commit hash), commit
+`wrangler.toml`, the test change and the log, and tick tasks 15 and 16.
