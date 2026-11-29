@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "api-morgue": {
+      "command": "npm",
+      "args": ["run", "--silent", "mcp:morgue"],
+      "disabled": false,
+      "autoApprove": ["list_apis", "inspect_api", "score_pair"]
+    }
+  }
+}

@@ -217,7 +217,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 9.1 Implement the server in `tools/mcp/server.ts`
     - stdio MCP server exposing exactly `list_apis`, `inspect_api`, `resurrect`, `score_pair`; `resurrect` calls `tools/lib/retest.ts` and returns the same report as the CLI; `score_pair` uses the shared Pair_Scorer and Worked_Examples; unknown ids return a tool error naming the id and listing valid ids
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
-  - [~] 9.2 Register the server in `.kiro/settings/mcp.json`
+  - [x] 9.2 Register the server in `.kiro/settings/mcp.json`
     - Server name `api-morgue`, command running the built server with Node; no secrets in the config
     - _Requirements: 8.1_
   - [ ]* 9.3 Write unit tests for the MCP tools
