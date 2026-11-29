@@ -289,7 +289,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [~] 14.1 Write the deployed smoke script `tools/smoke.ts`
     - Against a base URL: Frame_Policy header served verbatim on the frame path; `/api/run` with an unknown id returns 400 naming it; `/api/gallery` and `/api/graveyard` respond; front-end bundle passes `check:secrets`
     - _Requirements: 9.2, 15.3, 29.2, 41.2_
-  - [~] 14.2 Build a placeholder Page shell with Vite
+  - [x] 14.2 Build a placeholder Page shell with Vite
     - React + Vite entry in `packages/page/src/main.tsx` that loads and embeds the Locked_Frame with the exact iframe attributes; replaced by the real UI in Phases 2 and 3
     - _Requirements: 15.2, 41.4_
 
