@@ -22,7 +22,8 @@
     "lint": "eslint .",
     "lint:changed": "node scripts/lint-changed.ts",
     "check:secrets": "node scripts/check-no-secrets.ts",
-    "with-key": "node --env-file=.env"
+    "with-key": "node --env-file=.env",
+    "resurrect": "node tools/resurrect.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.1",
