@@ -39,6 +39,7 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 | `check:secrets` | scans staged files and the built front-end bundle for OpenRouter key patterns |
 | `with-key` | `node --env-file=.env`; the only way Node tools get the key |
 | `resurrect` | Resurrect_Script: `-- <id>... \| --all \| --from-path <path>` |
+| `phase0` | Phase 0 CLI (`tools/phase0/run.ts`, run as `node --env-file=.env`): `-- <model-id>...` runs the model gate over the Pairs in `docs/phase0/pairs.json` (drawn and saved on first use; `--seed`, `--redraw-pairs`), checks 1–5, up to two repairs, cost cap `--cap` (default and max $1); writes `docs/phase0/report-<model>.md` and `results-<model>.json`. `-- --seed-pairs --model <id>` prints only the survivors (File Save hook). Exit 0 complete, 1 stopped or host error, 2 usage. Makes paid calls: only at checkpoint 7 with the user's approval |
 | `probe:permission` | shows what `--permission` with no grants blocks on the running Node (`scripts/probe-node-permission.ts`); exits 1 if any network, file, process or worker capability is allowed |
 | `hook:resurrect-on-save` | File Save hook entry: reads the hook input JSON on stdin and re-tests the saved catalog file's API |
 
