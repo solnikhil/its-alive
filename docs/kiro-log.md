@@ -102,7 +102,7 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **Kiro feature:** steering (tasks 2.1–2.4)
 - **What happened:** Wrote `.kiro/steering/`: `product.md` and `tech.md` (inclusion: always), `sandbox-rules.md` (fileMatch on the frame, frame host, `_headers`, Worker and Phase 0 sandbox runner), `creature-codegen.md` (fileMatch) and `build-plan.md` (manual).
 - **What changed:** Product voice, stack, secret rules, platform limits, sandbox rules, the creature contract and the phase plan now load into Kiro's context where they apply.
-- **Links:** commit for task 2.5; files `.kiro/steering/product.md`, `.kiro/steering/tech.md`, `.kiro/steering/sandbox-rules.md`, `.kiro/steering/creature-codegen.md`, `.kiro/steering/build-plan.md`
+- **Links:** commit `8fb366c`; files `.kiro/steering/product.md`, `.kiro/steering/tech.md`, `.kiro/steering/sandbox-rules.md`, `.kiro/steering/creature-codegen.md`, `.kiro/steering/build-plan.md`
 
 ### 2026-11-29 16:48 IST — `creature-codegen.md` is both steering and the model's system prompt
 
@@ -110,7 +110,7 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **Kiro feature:** steering
 - **What happened:** The body of `creature-codegen.md` is the system prompt the Worker sends to the model (imported as text at build time with front matter stripped), so it is self-contained with no file references. The task list did not fix its inclusion mode; manual inclusion was considered.
 - **What changed:** It uses inclusion `fileMatch` on the prompt, creature contract, Block checker, markers, Harness, Parse_Check, verdict and `tools/phase0/**` files. Kiro then sees the same contract the model sees whenever it edits code that builds or checks creatures, without relying on someone remembering to include it by hand.
-- **Links:** commit for task 2.5; files `.kiro/steering/creature-codegen.md`
+- **Links:** commit `8fb366c`; files `.kiro/steering/creature-codegen.md`
 
 ### 2026-11-29 16:49 IST — Phase 0 report requirements were missing from tasks 6.8 and 7
 
@@ -118,7 +118,7 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **Kiro feature:** spec (tasks), found while writing steering
 - **What happened:** Writing `build-plan.md` showed that tasks 6.8 and 7 asked only for ALIVE count, failed checks, repairs and cost, which is less than the user's Phase 0 report needs. Neither task said that check 6 (replay) cannot run in Phase 0.
 - **What changed:** Task 6.8's per-model report now records first-attempt ALIVE count, median time to first token, median and total time, output tokens, cost and every ALIVE creature's source. Task 7 now writes `docs/phase0/report.md` with those per-model figures, the recommended model and why, three example creatures including the weakest that passed, and anything in the brief that turned out wrong. Both tasks state that the Phase 0 gate counts checks 1–5 only, because check 6 needs the Bundle code from task 22.
-- **Links:** commit for task 2.5; files `.kiro/specs/its-alive/tasks.md`, `.kiro/steering/build-plan.md`
+- **Links:** commit `8fb366c`; files `.kiro/specs/its-alive/tasks.md`, `.kiro/steering/build-plan.md`
 
 ### 2026-11-29 16:50 IST — Evidence-log dates corrected
 
@@ -126,4 +126,4 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **Kiro feature:** spec (evidence log)
 - **What happened:** The task 1 entries and two spec entries were dated 2026-11-28, but commit `2f691ca` was made at 16:44 IST on 29 Nov 2026 and the design, tasks and repository files were all created on 29 Nov. `docs/node-permission-model.md` already said 29 Nov.
 - **What changed:** Those entries are now dated 2026-11-29. The umbrella-spec entry stays on 28 Nov (`requirements.md` was created at 23:49 IST that day). The MCP permission entry keeps 28 Nov because no file records when it happened.
-- **Links:** commit for task 2.5; files `docs/kiro-log.md`
+- **Links:** commit `8fb366c`; files `docs/kiro-log.md`
