@@ -362,3 +362,11 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
   - **`--seed-pairs`:** exactly one model, the recorded Pairs only (it never draws), no panels and no files. It prints only the ALIVE Pairs, the count and the run total, so the hook on every prompt save leaves the repository clean.
   - **Full-run worst case:** for all four models, assuming every Pair uses all three Attempts on the 10 largest Pairs, the cost is $0.30 at table prices with no margin, or $0.60 as the guard counts it. A realistic run is about $0.05.
 - **Links:** files `tools/phase0/run.ts`, `tools/phase0/cli.ts`, `tools/phase0/runner.ts`, `tools/phase0/cost.ts`, `tools/phase0/pairs.ts`, `tools/phase0/panels.ts`, `tools/phase0/report.ts`, `tools/phase0/cli.test.ts`, `tools/phase0/pairs.test.ts`, `tools/phase0/cost.test.ts`, `tools/phase0/report.test.ts`, `package.json`, `.kiro/steering/tech.md`
+
+### 2026-11-30 00:55 IST — Secret scan flagged a key-shaped fake in a test
+
+- **Trigger:** corrected mistake (caught by `npm run check:secrets`)
+- **Kiro feature:** spec task execution (task 6.8)
+- **What happened:** The scan, run after staging, flagged `tools/phase0/cli.test.ts:34`. The fake key the CLI tests use started with `sk-or-v1-`, OpenRouter's key prefix. It was not a real key, but it was already in commit `8eb0eeb`. Nothing has been pushed; the repository has no remote yet (task 8).
+- **What changed:** The fake is now `fake-openrouter-key-for-the-phase0-cli-tests`, which is not key-shaped, and the scan passes. Fakes in tests must not look like real secrets, so the scan stays meaningful.
+- **Links:** files `tools/phase0/cli.test.ts`

@@ -31,7 +31,8 @@ import { reportFileName, resultsFileName } from "./report.ts";
 import { createRunSession, runModel } from "./runner.ts";
 import { SANDBOX_TIMEOUT_MS } from "./sandbox-runner.ts";
 
-const KEY_TEXT = "sk-or-v1-fake-key-for-the-phase0-cli-tests-0000000000";
+// Not key-shaped on purpose, so the secret scan stays quiet; the tests only need a recognisable value.
+const KEY_TEXT = "fake-openrouter-key-for-the-phase0-cli-tests";
 const MODEL_1 = "openai/gpt-oss-120b";
 const MODEL_2 = "anthropic/claude-haiku-5.5";
 const SEED = 20261130;
