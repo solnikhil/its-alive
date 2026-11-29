@@ -38,6 +38,10 @@ directory = "packages/page/dist"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 not_found_handling = "single-page-application"
+# Cloudflare's default, written out because the Locked_Frame depends on it:
+# frame.html is served on /frame, the path the _headers Frame_Policy rule and
+# the Page's iframe src name (task 13.1); /frame.html answers 307 to /frame.
+html_handling = "auto-trailing-slash"
 
 # The one D1 database (R27.1). Schema: migrations/0001_init.sql.
 # PLACEHOLDER: database_id must be replaced with the id printed by

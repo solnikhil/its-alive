@@ -1,0 +1,32 @@
+# Response headers for the static assets (R15.3; design.md "Cloudflare
+# platform configuration"). Vite copies this file unchanged into
+# packages/page/dist/, the assets directory wrangler.toml serves, and
+# Cloudflare applies it to every asset response. /api/* responses come from
+# the Worker, which sets its own headers.
+#
+# Rules apply in file order and every matching rule applies. /* covers the
+# Page and every single-page-app path. /frame is the Locked_Frame
+# (packages/page/dist/frame.html): it detaches the app CSP and sets the
+# Frame_Policy, R15.3 verbatim, so the frame carries exactly one
+# Content-Security-Policy. The frame keeps the /* COOP, COEP, CORP, nosniff,
+# referrer and permissions headers.
+#
+# The two sha256 hashes are the SHA-256 of the frame's inline script and its
+# inline stylesheet (R15.4). `npm run csp:update` rewrites them after the
+# frame changes; `npm run build` fails while they differ
+# (scripts/check-csp-hashes.ts). Never loosen the Frame_Policy
+# (.kiro/steering/sandbox-rules.md); the frame-policy guard hook blocks any
+# edit to it other than a hash update.
+
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+/frame
+  ! Content-Security-Policy
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'sha256-6t9bc1qJGc6CTdbjXHCUxbZsdEySOJGNSlsCm8mJyJ8='; script-src-attr 'none'; style-src 'sha256-MNc75d3VbQF+Kf0JyWx46B427tI5UEgvC0JjdVQwkBQ='; img-src data:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; media-src 'none'

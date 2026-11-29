@@ -32,6 +32,10 @@ describe("wrangler.toml", () => {
     expect(vite).toMatch(/outDir:\s*"dist"/);
   });
 
+  it("serves frame.html on /frame and unknown paths with the Page (task 13.1)", () => {
+    expect(config.assets).toMatchObject({ html_handling: "auto-trailing-slash", not_found_handling: "single-page-application" });
+  });
+
   it("binds the one D1 database as DB with migrations/ (R27.1)", () => {
     expect(config.d1_databases).toHaveLength(1);
     expect(config.d1_databases[0]).toMatchObject({ binding: "DB", database_name: "its-alive", migrations_dir: "migrations" });

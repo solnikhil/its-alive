@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Code that must behave identically in the Page, the Worker and the repo tools: Catalog, Block_Checker, Pair_Scorer, markers, Bundle.",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./parse-check": "./src/parse-check.ts",

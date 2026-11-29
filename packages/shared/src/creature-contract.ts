@@ -9,7 +9,12 @@
 // This module holds data and membership guards only. Validation logic lives
 // in block-checker.ts, markers.ts and the Page's parse check.
 
-/** Returns a type guard for membership in a readonly tuple of literals. */
+/**
+ * Returns a type guard for membership in a readonly tuple of literals.
+ * Calling it has no side effects, so bundlers drop the guards a bundle does
+ * not use (the Locked_Frame's inline script imports only HARNESS_LIMITS).
+ */
+/* @__NO_SIDE_EFFECTS__ */
 function memberOf<const T extends readonly (string | number)[]>(list: T): (value: unknown) => value is T[number] {
   const set: ReadonlySet<unknown> = new Set(list);
   return (value: unknown): value is T[number] => set.has(value);

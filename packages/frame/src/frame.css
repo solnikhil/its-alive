@@ -1,0 +1,15 @@
+/* The Locked_Frame's one inline stylesheet (R15.1). Its SHA-256 is the
+   style-src hash in the Frame_Policy, so any change here needs
+   `npm run csp:update`. The Renderer's styles are added in tasks 19.2 and 27.1. */
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: #e8f5e9;
+  font: 16px/1.4 system-ui, sans-serif;
+}

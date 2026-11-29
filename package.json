@@ -19,6 +19,7 @@
     "validate:catalog": "node scripts/validate-catalog.ts",
     "prompt:generate": "node scripts/generate-creature-prompt.ts",
     "prompt:check": "node scripts/generate-creature-prompt.ts --check",
+    "csp:update": "npm run build --workspace @its-alive/frame && node scripts/update-csp-hashes.ts",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "vitest --run --passWithNoTests",
     "test:props": "vitest --run --passWithNoTests .prop.test.ts",

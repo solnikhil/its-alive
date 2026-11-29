@@ -6,9 +6,12 @@
   "description": "The Locked_Frame static document, the Harness and the Renderer.",
   "exports": {
     ".": "./src/index.ts",
-    "./harness": "./src/harness.ts"
+    "./harness": "./src/harness.ts",
+    "./policy": "./src/frame-policy.ts",
+    "./document": "./src/frame-document.ts"
   },
   "scripts": {
+    "build": "node ../../scripts/build-frame.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p src/node-tests/tsconfig.json"
   },
   "dependencies": {
