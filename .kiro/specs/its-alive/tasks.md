@@ -135,7 +135,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x]* 4.7 Write property test that the Block_Checker accepts exactly the valid lists
     - **Property 5: Block_Checker accepts exactly the valid block lists**
     - **Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7**
-  - [ ]* 4.8 Write unit tests for Block_Checker edge cases
+  - [x]* 4.8 Write unit tests for Block_Checker edge cases
     - Empty list, 9 Blocks, two titles, no button, `value: NaN`, meter 1.01, list of 7 items, image src not in samples
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.6, 20.7_
   - [x] 4.9 Implement the Marker_Formatter and Stream_Splitter in `packages/shared/markers.ts`

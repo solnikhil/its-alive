@@ -153,6 +153,107 @@ describe("rejects each rule with the path of the first invalid field", () => {
   });
 });
 
+describe("edge cases at the R20 limits (task 4.8)", () => {
+  const title = { kind: "title", text: "T" };
+  const button = { kind: "button", label: "Go", action: "go" };
+  const text = (n: number) => ({ kind: "text", text: `line ${String(n)}` });
+  /** A valid list of `count` blocks: a title, a button, then text blocks. */
+  const listOf = (count: number): unknown[] => [title, button, ...Array.from({ length: count - 2 }, (_, i) => text(i))];
+  const items = (count: number) => Array.from({ length: count }, (_, i) => `item ${String(i)}`);
+
+  it("rejects an empty block list (R20.1)", () => {
+    expect(rejection(checkBlocks([], context))).toEqual({ path: "$", rule: "block-count" });
+  });
+
+  it("accepts 3 and 8 blocks and rejects 2 and 9 (R20.1)", () => {
+    expect(checkBlocks(listOf(3), context)).toEqual({ ok: true });
+    expect(checkBlocks(listOf(8), context)).toEqual({ ok: true });
+    expect(rejection(checkBlocks(listOf(3).slice(0, 2), context))).toEqual({ path: "$", rule: "block-count" });
+    expect(rejection(checkBlocks(listOf(9), context))).toEqual({ path: "$", rule: "block-count" });
+  });
+
+  it("rejects two titles side by side at the top, naming the second (R20.2)", () => {
+    expect(rejection(checkBlocks([title, { kind: "title", text: "T2" }, button, text(0)], context))).toEqual({
+      path: "$[1].kind",
+      rule: "single-title",
+    });
+  });
+
+  it("rejects a title that is not first even when one comes later (R20.2)", () => {
+    expect(rejection(checkBlocks([text(0), title, button], context))).toEqual({ path: "$[0].kind", rule: "title-first" });
+  });
+
+  it("rejects a list with a Result_Block but no button, at any length (R20.3)", () => {
+    for (const count of [3, 8]) {
+      const blocks = [title, ...Array.from({ length: count - 1 }, (_, i) => text(i))];
+      expect(rejection(checkBlocks(blocks, context))).toEqual({ path: "$", rule: "needs-button" });
+    }
+  });
+
+  it.each([
+    ["a stat", { kind: "stat", label: "M", value: Number.NaN }, "$[2].value"],
+    ["a meter", { kind: "meter", label: "M", value: Number.NaN }, "$[2].value"],
+    ["a shake", { kind: "text", text: "hi", shake: Number.NaN }, "$[2].shake"],
+  ])("rejects value NaN in %s (R20.6)", (_name, block, path) => {
+    expect(rejection(checkBlocks([title, button, block], context))).toEqual({ path, rule: "not-finite" });
+  });
+
+  it.each([
+    ["undefined", undefined, "wrong-type"],
+    ["null", null, "wrong-type"],
+    ["NaN", Number.NaN, "not-finite"],
+    ["-Infinity", -Infinity, "not-finite"],
+    ["an object", { n: 1 }, "wrong-type"],
+    ["an array", [1], "wrong-type"],
+  ])("rejects a stat value of %s where a string or number is required (R20.6)", (_name, value, rule) => {
+    expect(rejection(checkBlocks([title, button, { kind: "stat", label: "M", value }], context))).toEqual({ path: "$[2].value", rule });
+  });
+
+  it.each([
+    ["undefined", undefined],
+    ["null", null],
+    ["a number", 3],
+    ["an object", { text: "hi" }],
+    ["an array", ["hi"]],
+  ])("rejects a text of %s where a string is required (R20.6)", (_name, value) => {
+    expect(rejection(checkBlocks([title, button, { kind: "text", text: value }], context))).toEqual({ path: "$[2].text", rule: "wrong-type" });
+  });
+
+  it("accepts a meter at 0 and 1 and rejects 1.01 and -0.01 (R20.4)", () => {
+    const meter = (value: number) => [title, button, { kind: "meter", label: "Dread", value }];
+    expect(checkBlocks(meter(0), context)).toEqual({ ok: true });
+    expect(checkBlocks(meter(1), context)).toEqual({ ok: true });
+    expect(rejection(checkBlocks(meter(1.01), context))).toEqual({ path: "$[2].value", rule: "out-of-range" });
+    expect(rejection(checkBlocks(meter(-0.01), context))).toEqual({ path: "$[2].value", rule: "out-of-range" });
+  });
+
+  it("accepts lists of 1 and 6 items and rejects 0 and 7 (R20.4)", () => {
+    const list = (count: number) => [title, button, { kind: "list", items: items(count) }];
+    expect(checkBlocks(list(1), context)).toEqual({ ok: true });
+    expect(checkBlocks(list(6), context)).toEqual({ ok: true });
+    expect(rejection(checkBlocks(list(0), context))).toEqual({ path: "$[2].items", rule: "list-length" });
+    expect(rejection(checkBlocks(list(7), context))).toEqual({ path: "$[2].items", rule: "list-length" });
+  });
+
+  it.each([
+    ["a URL in no sample", "https://example.com/a.jpg"],
+    ["a prefix of a sample URL", IMAGE_URL.slice(0, -4)],
+    ["a sample URL with a query added", `${IMAGE_URL}?w=200`],
+    ["a sample URL with surrounding space", ` ${IMAGE_URL}`],
+    ["a sample string that is not a URL", "Wheat Field with Cypresses"],
+    ["a data URL", "data:image/png;base64,iVBORw0KGgo="],
+  ])("rejects an image src that is %s (R20.7)", (_name, src) => {
+    expect(rejection(checkBlocks([title, button, { kind: "image", src, alt: "x" }], context))).toEqual({ path: "$[2].src", rule: "image-src-unknown" });
+  });
+
+  it("accepts an image src only against the Run's own samples (R20.7)", () => {
+    const blocks = [title, button, { kind: "image", src: IMAGE_URL, alt: "Cypresses" }];
+    expect(checkBlocks(blocks, context)).toEqual({ ok: true });
+    const otherRun = createBlockCheckContext([{ message: "https://images.dog.ceo/breeds/beagle/1.jpg" }, { fact: "Cats sleep." }]);
+    expect(rejection(checkBlocks(blocks, otherRun))).toEqual({ path: "$[2].src", rule: "image-src-unknown" });
+  });
+});
+
 describe("never throws and never runs creature code", () => {
   it("rejects a getter without calling it", () => {
     let called = false;
