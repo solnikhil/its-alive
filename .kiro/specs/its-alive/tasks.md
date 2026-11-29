@@ -273,7 +273,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - `packages/frame/frame.html` with exactly one inline script (frame runtime + embedded Harness string) and one inline stylesheet, emitted byte-identically by the build; `_headers` serves the Frame_Policy verbatim from R15.3 on the frame path and a strict app CSP on the Page
     - `npm run csp:update` recomputes the two SHA-256 hashes into `_headers`
     - _Requirements: 15.1, 15.3, 15.4_
-  - [~] 13.2 Implement `scripts/check-csp-hashes.ts` and wire it into `npm run build`
+  - [x] 13.2 Implement `scripts/check-csp-hashes.ts` and wire it into `npm run build`
     - Fail with expected and actual hashes on drift; fail naming any token in the iframe sandbox attribute or Frame_Policy beyond those in R15.2 and R15.3
     - _Requirements: 15.5, 15.6, 15.7_
   - [~] 13.3 Implement `scripts/guard-frame-policy.ts` and create the Pre Tool Use hook

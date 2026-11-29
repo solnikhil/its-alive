@@ -15,10 +15,11 @@
     "tools"
   ],
   "scripts": {
-    "build": "npm run validate:catalog && npm run prompt:generate && npm run build --workspaces --if-present",
+    "build": "npm run validate:catalog && npm run prompt:generate && npm run build --workspaces --if-present && npm run check:csp",
     "validate:catalog": "node scripts/validate-catalog.ts",
     "prompt:generate": "node scripts/generate-creature-prompt.ts",
     "prompt:check": "node scripts/generate-creature-prompt.ts --check",
+    "check:csp": "node scripts/check-csp-hashes.ts",
     "csp:update": "npm run build --workspace @its-alive/frame && node scripts/update-csp-hashes.ts",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "vitest --run --passWithNoTests",
