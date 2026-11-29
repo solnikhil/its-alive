@@ -29,8 +29,9 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 
 | Script | Does |
 | --- | --- |
-| `build` | runs `validate:catalog`, then builds every workspace that has a build script |
+| `build` | runs `validate:catalog`, then `prompt:generate`, then builds every workspace that has a build script |
 | `validate:catalog` | build-time catalog validation (`scripts/validate-catalog.ts` → `validateCatalog` in `packages/shared/src/catalog/validate.ts`); lists every problem by entry, Pair or file and exits 1 |
+| `prompt:generate` / `prompt:check` | build-time prompt import (R42): writes / checks the committed `packages/worker/src/generated/creature-codegen.prompt.ts` from `.kiro/steering/creature-codegen.md`; exits 1 naming the file when it is missing or its body is empty. Run `prompt:generate` after editing the steering file |
 | `typecheck` | `tsc` at the root and in every workspace |
 | `test` | `vitest --run` over all projects |
 | `test:props` | `vitest --run` on `*.prop.test.ts` only (run by the PostTaskExec hook) |
@@ -42,7 +43,7 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 
 ## Testing conventions
 
-- Vitest projects in `vitest.config.ts`: `shared`, `frame`, `page`, `tools`, `scripts`. The Worker project is added with `wrangler.toml` and runs under `@cloudflare/vitest-plugin`.
+- Vitest projects in `vitest.config.ts`: `shared`, `frame`, `worker` (pure Worker modules, node environment), `page`, `tools`, `scripts`. The Workers-runtime project is added with `wrangler.toml` and runs under `@cloudflare/vitest-plugin`.
 - Unit tests: `*.test.ts(x)`, co-located with the code. Property tests: `*.prop.test.ts`, one property per file. Browser tests: Playwright `*.spec.ts` on Chromium, WebKit and Firefox, never collected by Vitest.
 - Property tests use fast-check with at least 100 runs and carry the tag comment `Feature: its-alive, Property N: <text>` plus `**Validates: Requirements X.Y**`. Implement only the numbered properties in design.md.
 - No mocks or fake data to make a test pass; tests check real behaviour of the code under test.

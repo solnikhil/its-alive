@@ -13,6 +13,9 @@ export default defineConfig({
     projects: [
       { test: { name: "shared", include: ["packages/shared/src/**/*.test.ts"], environment: "node" } },
       { test: { name: "frame", include: ["packages/frame/src/**/*.test.ts"], environment: "node" } },
+      // Pure Worker modules (prompt builder, prompt import). Tests that need
+      // Workers bindings go in the @cloudflare/vitest-plugin project (task 10.1).
+      { test: { name: "worker", include: ["packages/worker/src/**/*.test.ts"], environment: "node" } },
       { test: { name: "page", include: ["packages/page/src/**/*.test.{ts,tsx}"], environment: "node" } },
       { test: { name: "tools", include: ["tools/**/*.test.ts"], environment: "node" } },
       { test: { name: "scripts", include: ["scripts/**/*.test.ts"], environment: "node" } },
