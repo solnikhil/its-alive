@@ -337,7 +337,8 @@ export interface GenerationTextRow {
 export interface ImageRow {
   readonly run_id: string;
   readonly url: string;
-  readonly bytes: ArrayBuffer;
+  /** D1 returns a BLOB as an array of byte numbers (`blobBytes` in media.ts converts it). */
+  readonly bytes: readonly number[];
 }
 
 export interface BundleRow {

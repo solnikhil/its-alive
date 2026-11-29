@@ -4,9 +4,9 @@
 //
 // Endpoints whose handler is not built yet answer 501 `not-implemented`
 // after full validation. Each later task replaces `notImplemented` with its
-// handler module (12.1 media.ts, 18.x generate.ts, 22.3 publish.ts, 28.x gallery/graveyard,
+// handler module (18.x generate.ts, 22.3 publish.ts, 28.x gallery/graveyard,
 // 30.x report) and keeps the parse function, body cap and flags unless the
-// design changes. /api/run (task 11.2) is built.
+// design changes. /api/run (task 11.2) and /api/media (task 12.1) are built.
 //
 // `createRoutes(deps)` takes what the handlers reach outside the Worker: the
 // upstream fetch, the clock and the bot check. Production uses the
@@ -16,6 +16,7 @@ import { UPSTREAM_TIMEOUT_MS } from "@its-alive/shared";
 import type { FetchFn } from "./db.ts";
 import { platformFetch } from "./fetcher.ts";
 import { errorResponse } from "./http.ts";
+import { createMediaHandler, platformImageFetch } from "./media.ts";
 import {
   parseGenerateRequest,
   parseMediaRequest,
@@ -42,6 +43,8 @@ export const notImplemented: Handler<unknown> = () => Promise.resolve(errorRespo
 export interface RouteDeps {
   /** Upstream data requests (Fetcher). Default: the platform fetch. */
   readonly upstreamFetch?: FetchFn;
+  /** Image requests (Media_Proxy). Default: the platform fetch. */
+  readonly imageFetch?: FetchFn;
   /** Epoch ms. Default: `Date.now`. Pass the same clock to `createApiRouter`. */
   readonly clock?: () => number;
   /** Waits, for a Dead_Card's host spacing. Default: a timer. */
@@ -67,7 +70,7 @@ export function createRoutes(deps: RouteDeps = {}): readonly Route[] {
     timeoutMs,
     ...(deps.botCheck === undefined ? {} : { botCheck: deps.botCheck }),
   });
-  const handleMedia = notImplemented;
+  const handleMedia = createMediaHandler({ fetch: deps.imageFetch ?? platformImageFetch, timeoutMs });
   return [
     defineRoute({
       method: "POST",

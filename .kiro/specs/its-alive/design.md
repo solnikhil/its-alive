@@ -86,6 +86,7 @@ graph TB
 │  │  ├─ catalog/
 │  │  │  ├─ entries.ts        # 15 Catalog_Entries (R1, R2, R3)
 │  │  │  ├─ fossils/          # <id>.fossil.json, <id>.second.json (R1.3)
+│  │  │  ├─ samples.ts        # baseline Fossil/Second_Sample per Live_Card, subpath export (R1.3, R9.4, R10.5)
 │  │  │  ├─ worked-examples.ts# 66 texts keyed by unordered pair (R6)
 │  │  │  └─ validate.ts       # build-time catalog invariants (R1.6, R6.3)
 │  │  ├─ block-checker.ts     # Block_Checker, pure, never throws (R20)
@@ -109,6 +110,7 @@ graph TB
 │     ├─ requests.ts validate.ts http.ts # browser-value validation, JSON errors (R25.1)
 │     ├─ env.ts visitor-key.ts sweep.ts  # bindings, Visitor_Key (R28.6), sweep (R23.5)
 │     ├─ run.ts fetcher.ts media.ts generate.ts publish.ts
+│     ├─ outbound.ts upstream-http.ts # assertCatalogUrl/assertMediaUrl (R11), polite capped requests (R4.1, R10.2)
 │     ├─ quota.ts provenance.ts db.ts prompt.ts
 │     └─ prompt-import.ts     # build-time steering import (R42)
 ├─ migrations/0001_init.sql   # D1 schema (below)
@@ -164,7 +166,7 @@ The MCP server exposes exactly `list_apis`, `inspect_api`, `resurrect`, `score_p
 
 | Endpoint | Method | Request | Response |
 | --- | --- | --- | --- |
-| `/api/run` | POST | `{ a: id, b: id, botToken? }` | `{ runId, inputs: [Input_Record, Input_Record] }` or 400 |
+| `/api/run` | POST | `{ a: id, b: id, botToken? }` | `{ runId, inputs: [RunInput, RunInput] }` (each `{ record: Input_Record or failure, secondSample, creditLine }`) or 400 |
 | `/api/generate` | POST | `{ runId, attempt }` | SSE stream of model tokens, tee'd to D1 |
 | `/api/media` | GET | `?runId=&url=` | image bytes or 403/error |
 | `/api/publish` | POST | fixed-list fields + expectedResult | 200 / 409 / 422 |
@@ -174,9 +176,11 @@ The MCP server exposes exactly `list_apis`, `inspect_api`, `resurrect`, `score_p
 
 **/api/run (R9, R10, R11).** Accepts only two Catalog ids; rejects unknown ids (400, naming the id, no upstream call), identical ids (400), and ignores any URL/host/path in the body (R9.2, R9.3, R11.2). It fetches both fixed URLs in parallel with a 4 s abort each (R10.1–10.2), trims to kept fields, drops trailing array items until ≤1,536 bytes (R10.4), and falls back to the Fossil labelled `fossil` with the real error on any failure for a Live_Card (R10.5); a Dead_Card failure returns a failure Input_Record carrying the real upstream error (R10.7). A successful live fetch writes the new Fossil to D1 at most once per 10-minute cache lifetime (R10.6, OD-10). The exact Trimmed_Samples returned are the ones reused for the prompt (R10.8). Where the bot check is enabled it must pass first (R9.5).
 
-**Outbound restriction (R11).** The Fetcher builds its request URL only from catalog fields, never from client input (R11.1–11.3). A single `assertCatalogUrl(url, run)` guard is the only path to `fetch` for upstreams, and `assertMediaUrl(url, run)` the only path for media; both are pure predicates reused in property tests (R11.4–11.5).
+The response is `RunResponse` in `packages/shared/src/types.ts`: the Run_Id and, for A then B, a `RunInput` holding the `record` (a `live` or `fossil` Input_Record, or a `failed` outcome with `attemptedAt` and the real error for a Dead_Card), the entry's `secondSample` (null for a Dead_Card, which has none) and its `creditLine` (R9.4). A sample served from the 10-minute cache is labelled `live` with its original fetch time (R4.3); the Fossil is the newer of the D1 `fossils` row and the repository baseline (`@its-alive/shared/catalog-samples`). When a Live_Card's host is inside its 1 s spacing or JokeAPI's minute is full, the Live_Card gets its Fossil with no error text (R4.4). A Dead_Card has no Fossil and must make a real request (R3.2), so it waits out the spacing (up to two 1 s waits) and reports the busy host as its error only if the host stays busy. The handler stores the Run row, both Input_Records and any new Fossils in one batch.
 
-**Media_Proxy (R12).** Serves an image only when its exact URL appears in a Trimmed_Sample fetched for that Run and its host is allow-listed (R12/ R11.4); 4 s fetch, reject non-image or >1.5 MB (403/error, store nothing) (R12.2–12.3). Returned bytes are stored keyed by `(runId, url)` (R12.4); the Page scales to ≤512 px on a canvas and passes the frame a `data:` URL (R12.5).
+**Outbound restriction (R11).** The Fetcher builds its request URL only from catalog fields, never from client input (R11.1–11.3). A single `assertCatalogUrl(url, run)` guard is the only path to `fetch` for upstreams, and `assertMediaUrl(url, run)` the only path for media; both are pure predicates reused in property tests (R11.4–11.5). Both live in `packages/worker/src/outbound.ts` and count an entry only when it is the Catalog's own frozen record for its id. Neither the Fetcher nor the Media_Proxy follows redirects (`redirect: "manual"`): a redirect would be a request to a URL no guard checked, so a 3xx answer is a failure with its real status. `fetcher.ts` and `media.ts` are the only Worker modules that reach the global `fetch` (checked by `scripts/worker-global-fetch.test.ts` with the TypeScript checker); every other module takes an injected, budgeted fetch.
+
+**Media_Proxy (R12).** Serves an image only when its exact URL appears in a Trimmed_Sample fetched for that Run and its host is allow-listed (R12/ R11.4); 4 s fetch, reject non-image or >1.5 MB (403/error, store nothing) (R12.2–12.3). Returned bytes are stored keyed by `(runId, url)` (R12.4); the Page scales to ≤512 px on a canvas and passes the frame a `data:` URL (R12.5). In detail: the samples are the Run's stored `input_records`, so a Second_Sample's URL does not qualify; an unknown or abandoned Run is 403 `media-forbidden`; 1.5 MB is 1,500,000 bytes, enforced from `Content-Length` and by counting streamed bytes; the upstream `Content-Type` must be `image/*` and the bytes must be a JPEG, PNG, GIF, WebP or AVIF by their signature (SVG is refused because it can carry script); refusals are 502 `media-unavailable` with a fixed reason word (`upstream-status`, `not-an-image`, `too-large`, `timeout`, `network`), never upstream text. A stored image is served on repeat with no upstream request, with the type its bytes show, `nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`.
 
 #### Generator and the OpenRouter stream tee (R13, OD-2)
 
@@ -446,9 +450,9 @@ CREATE TABLE host_last_request (      -- upstream politeness across isolates (R4
 );
 ```
 
-`host_last_request` keeps the politeness state in D1 because each Worker isolate has its own memory: a per-isolate timestamp could not stop two isolates from calling one host within the same second. The Fetcher reads a host's row before an upstream request and writes it after, so spacing (≥1 s, R4.2) and the JokeAPI cap (≤120 requests per minute, R4.5) hold across isolates. The migration is `migrations/0001_init.sql`.
+`host_last_request` keeps the politeness state in D1 because each Worker isolate has its own memory: a per-isolate timestamp could not stop two isolates from calling one host within the same second. Before an upstream request the Fetcher claims the host's row with one conditional upsert (`claimHostStatement` in `fetcher.ts`): it sets `last_request_at` and advances the one-minute counter only when the last request was at least 1 s ago and, for JokeAPI, the current window holds fewer than 120 requests, and sends the request only when D1 reports the row changed. A claim is atomic, so two isolates cannot both pass the check, and spacing (≥1 s, R4.2) and the JokeAPI cap (≤120 requests per minute, R4.5) hold across isolates. The migration is `migrations/0001_init.sql`.
 
-Per-request query budgets are designed to stay well under 50: `/api/run` reads at most two fossils and writes a run row and two input rows (≤5 queries, batched); `/api/generate` reads one run row and writes one generation_text row; `/api/publish` reads provenance for one run and writes one bundle or tombstone plus counters (batched). Caching for R4.3 reads/writes the `fossils` table (10-minute lifetime) and, on a custom domain, optionally mirrors to the Cache API as an accelerator.
+Per-request query budgets are designed to stay well under 50: `/api/run` checks the write guard (1 query), reads both fossil rows (1), claims the hosts it will ask in one batched write (2, with the `writes_day` counter) and writes the run row, two input rows and any new Fossils in one batch (2), so 6 queries, plus 2 for each 1 s wait of a Dead_Card; `/api/media` reads the Run with its samples (1) and the stored image (1), and on a first fetch writes the image (2); `/api/generate` reads one run row and writes one generation_text row; `/api/publish` reads provenance for one run and writes one bundle or tombstone plus counters (batched). Caching for R4.3 reads/writes the `fossils` table (10-minute lifetime) and, on a custom domain, optionally mirrors to the Cache API as an accelerator.
 
 ### Quota, identity and politeness
 
