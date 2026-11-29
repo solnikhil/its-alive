@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Guard the frame policy and sandbox before file writes",
+      "description": "Task 13.3 (R15.3, R15.6, R15.7, R16.3, R16.4, R16.5; sandbox-rules.md 'The approval rule'). Before every built-in file write tool call (matcher: the `write` category), runs scripts/hooks/guard-frame-policy.ts with the PreToolUse input JSON on stdin ({hook_event_name, cwd, session_id, tool_name, tool_input}). For writes to public/_headers, packages/frame/** (not dist/ or tests), packages/page/src/run/frame-host*, packages/shared/src/harness-protocol.ts, packages/shared/src/creature-contract.ts or tools/phase0/sandbox-runner*, it computes the file's resulting content (full write, append, str_replace-style edit, edits list, insert or delete) and exits 2 with the reason on stderr, which blocks the call, when the change adds a sandbox token, removes or relaxes a Frame_Policy directive or any /frame header, changes the Frame_Policy template constants, adds allow-same-origin, removes a Harness stub, or lengthens or removes the 10 s watchdog; a write whose result it cannot compute is blocked too. Hash-only updates of _headers and every other write exit 0 with no output. The agent must then ask the user, and every block is logged in docs/kiro-log.md. The command runs `npm run check:node` first (task 6.10), so on a Node older than .nvmrc the hook fails, and so blocks the write, with one message naming the version and the fix.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "npm run --silent check:node && npm run --silent hook:guard-frame-policy"
+      },
+      "timeout": 60
+    }
+  ]
+}

@@ -276,7 +276,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 13.2 Implement `scripts/check-csp-hashes.ts` and wire it into `npm run build`
     - Fail with expected and actual hashes on drift; fail naming any token in the iframe sandbox attribute or Frame_Policy beyond those in R15.2 and R15.3
     - _Requirements: 15.5, 15.6, 15.7_
-  - [~] 13.3 Implement `scripts/guard-frame-policy.ts` and create the Pre Tool Use hook
+  - [x] 13.3 Implement `scripts/guard-frame-policy.ts` and create the Pre Tool Use hook
     - The script reads the tool call JSON from stdin; for writes to `public/_headers`, `packages/frame/**` or the Page's frame host it computes the resulting content and exits 2 with a reason when the change adds a sandbox token, removes or relaxes a Frame_Policy directive, adds `allow-same-origin`, removes a Harness stub or lengthens the watchdog; hash-only updates pass
     - `.kiro/hooks/guard-frame-policy.json`: trigger `PreToolUse`, matcher on the file write tools
     - Every block is logged in the evidence log
