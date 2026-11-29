@@ -161,7 +161,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
 - [x] 5. Checkpoint - Ensure all shared-code tests pass
   - Ensure all tests pass, ask the user if questions arise. Commit, and log any property counterexamples found in tasks 3–4.
 
-- [ ] 6. Build the Phase 0 terminal generation harness
+- [x] 6. Build the Phase 0 terminal generation harness
   - [x] 6.1 Implement the Harness in `packages/frame/harness.ts`
     - Written once and built to a single string used by both the Node sandbox runner and the Locked_Frame
     - Shadows and freezes `fetch`, `XMLHttpRequest`, `importScripts`, dynamic `import`, `WebSocket`, `EventSource`, `Worker`, `setTimeout`, `setInterval`, `eval`, `Function` and DOM globals with stubs that report a fault; seeded xorshift `Math.random`; fixed `Date`; provides `alive.fetch("A"|"B")` over a message channel; catches errors and unhandled rejections and reports type, message (at most 2,000 characters) and running function; checks JSON round-trip of `setup` and `on` state
@@ -196,7 +196,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 6.9 Create the File Save hook on `creature-codegen.md`
     - `.kiro/hooks/seed-pairs-on-prompt-save.json`: trigger `PostFileSave`, matcher `\.kiro/steering/creature-codegen\.md$`, command `npm run phase0 -- --seed-pairs --model "$MODEL_ID"`, timeout 900 seconds; the CLI's cost cap still applies
     - _Requirements: 42.1, 42.3_
-  - [-] 6.10 Commit Phase 0 work and write evidence-log entries
+  - [x] 6.10 Commit Phase 0 work and write evidence-log entries
     - Sweep for hook catches, counterexamples, spec changes and corrected mistakes not yet logged
     - _Requirements: 43.2_
 
@@ -208,7 +208,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - Gate: at least one model reaches 7 of 10 ALIVE. If none does, one prompt improvement to `creature-codegen.md` and one re-run are allowed (log the change). If the gate still fails, stop and ask the user. Do not spend past the cap without approval.
   - Record the chosen model id for `MODEL_ID` and log the result.
 
-- [~] 8. Checkpoint - Approve GitHub repository creation and first push
+- [-] 8. Checkpoint - Approve GitHub repository creation and first push
   - Stop and ask the user before creating the GitHub repo or pushing. Before the push, run `npm run check:secrets` and confirm `.env*` and `.dev.vars*` are ignored and `.kiro/` is tracked.
 
 ### Phase 1: Catalog, Worker, D1 and deploy
