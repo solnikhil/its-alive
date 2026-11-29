@@ -255,7 +255,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - One set of cases (`packages/worker/test/cases/run-cases.ts`) runs through the real router in Node over the node:sqlite D1 adapter (`run.test.ts`) and in workerd over the local D1 (`run.runtime.test.ts`, handed to the user with the other runtime tests)
     - _Requirements: 4.3, 4.4, 9.2, 9.3, 10.5, 10.7, 11.2_
 
-- [ ] 12. Build the Media_Proxy
+- [x] 12. Build the Media_Proxy
   - [x] 12.1 Implement `packages/worker/src/media.ts`
     - `assertMediaUrl` as the only path to image `fetch`: host in a Run entry's Allowed_Image_Hosts and exact URL present in a Trimmed_Sample the Server fetched for that Run; 403 with no upstream call otherwise; 4 s fetch; reject non-image content types and bodies over 1.5 MB, storing nothing; store bytes keyed by Run_Id and URL
     - _Requirements: 11.4, 11.5, 12.1, 12.2, 12.3, 12.4, 25.2_
@@ -263,8 +263,9 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - **Property 11: Outbound requests stay inside the catalog**
     - Covers both `/api/run` (arbitrary bodies, query strings, headers) and `/api/media` (arbitrary URLs), with a fetch spy asserting every outbound URL
     - **Validates: Requirements 11.3, 11.5, 11.1, 11.4**
-  - [ ]* 12.3 Write unit tests for the Media_Proxy
+  - [x]* 12.3 Write unit tests for the Media_Proxy
     - 403 cases, oversize and non-image rejection storing nothing, stored-bytes key
+    - One set of cases (`packages/worker/test/cases/media-cases.ts`) runs through the real router in Node over the node:sqlite D1 adapter (`media.test.ts`, with the pure sniffing and header tests) and in workerd over the local D1 (`media.runtime.test.ts`, handed to the user with the other runtime tests)
     - _Requirements: 12.2, 12.3, 12.4_
 
 - [ ] 13. Deliver the Locked_Frame with its policy and build guards

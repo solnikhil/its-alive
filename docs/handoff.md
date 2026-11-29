@@ -150,8 +150,10 @@ did read the config: `wrangler dev --local` listed the bindings `env.DB
 (its-alive)`, `env.ASSETS` and `env.MODEL_ID ("")` before it failed to bind
 localhost:8787. Everything that does not need workerd is tested in Node: the
 budget and guards, validation, the router's error paths, Visitor_Key, the
-migration against the design in Node's SQLite, and `wrangler.toml` through
-Wrangler's own reader. None of these steps needs a key, a login or a deploy.
+migration against the design in Node's SQLite, `wrangler.toml` through
+Wrangler's own reader, and (tasks 11 and 12) the `/api/run` and `/api/media`
+handlers through the router over a D1 adapter on Node's built-in SQLite.
+None of these steps needs a key, a login or a deploy.
 
 On your machine, from `/Users/nikhil/its-alive`:
 
@@ -163,9 +165,16 @@ This runs `packages/worker/src/*.runtime.test.ts` inside workerd against a
 local D1 with `migrations/` applied: the 50-query budget, batch counting, the
 `writes_day` counter and the 95,000 write guard on `/api/run`, Visitor_Key
 rows holding no raw IP, unknown routes, validation errors, the assets
-fall-through and the scheduled handler. It uses a test-only `IP_SALT` and no
-OpenRouter key. `npm test` runs it together with every other project. If a
-test fails, report the output; do not change the test to make it pass.
+fall-through and the scheduled handler. Since tasks 11 and 12 it also runs
+`run.runtime.test.ts` (32 cases) and `media.runtime.test.ts` (32 cases): the
+same `/api/run` and `/api/media` cases the Node `worker` project runs over
+`packages/worker/test/node-d1.ts`, from `packages/worker/test/cases/`, with
+the upstreams answered by a recording spy, so nothing reaches the network.
+It uses a test-only `IP_SALT` and no OpenRouter key. `npm test` runs it
+together with every other project. If a test fails, report the output; do
+not change the test to make it pass. A failure that appears only in workerd
+(and not in Node) points at a difference between the node:sqlite adapter and
+the real local D1; record it in `docs/kiro-log.md`.
 
 Then check the local database and the dev server:
 
