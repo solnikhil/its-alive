@@ -8,6 +8,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@its-alive/frame": "0.0.0",
     "@its-alive/shared": "0.0.0"
   }
 }

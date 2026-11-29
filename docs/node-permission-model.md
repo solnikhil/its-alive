@@ -1,34 +1,61 @@
 # Node permission model on the pinned runtime
 
-Recorded during task 1.4 (29 Nov 2026, IST). Task 6.2 depends on this.
+First recorded during task 1.4 (29 Nov 2026, IST) on Node 24.12.0. Updated in task 6.2 (29 Nov 2026), when the pin moved to Node 26.13.1 at the user's decision ("Upgrade Node and shadow APIs (both)"). The Phase 0 sandbox runner (`tools/phase0/sandbox-runner.ts`) depends on this.
 
 ## Pinned version
 
-`.nvmrc` pins **Node 24.12.0**, the version installed on the build machine (Homebrew). It supports:
+`.nvmrc` pins **Node 26.13.1**, `package.json` has `engines.node >=26.13.1`, and `@types/node` is `^26.6.11`. Node 26.13.1 is the November 11, 2026 security release of the 26.x line, the newest patched release at the time of the upgrade ([November 2026 security releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)). It is installed twice on the build machine: by Homebrew (`brew install node`, `/opt/homebrew/bin/node`) as instructed, and by nvm (`nvm install 26.13.1`) so that `nvm use` honours `.nvmrc`. Earlier installs (nvm 24.12.0, `/usr/local/bin/node` 24.11.1) were left in place. The nvm default alias still points to 24; run `nvm use` in the repo.
 
-- `--env-file=.env` (and `--env-file-if-exists`), used by npm scripts to load `OPENROUTER_API_KEY` without any tool opening `.env`.
-- `--permission`, with the grant flags `--allow-fs-read`, `--allow-fs-write`, `--allow-child-process`, `--allow-worker`, `--allow-addons`, `--allow-wasi`, `--allow-inspector`.
-- Native TypeScript type stripping, so `node script.ts` runs erasable-syntax TypeScript with no build step.
+Why 26 and not 25: network denial under `--permission` (and the `--allow-net` grant) arrived in Node 25.0.0 ([release notes](https://nodejs.org/en/blog/release/v25.0.0)). The Unix-domain-socket bypass of that restriction, CVE-2026-21636, was fixed in 25.3.0 and in the January 2026 releases of the older lines ([advisory](https://github.com/advisories/ghsa-7xhv-hcmf-4rfv)). Node 25 is an odd, short-lived line and is now out of support; 26 is the current line with security releases. The runner refuses any Node older than `SANDBOX_MIN_NODE = 26.13.1`, and any Node that does not know `--allow-net`.
 
-## What `--permission` blocks on 24.12.0
+Node 26.13.1 still supports what the repo relies on: `--env-file=.env`, native TypeScript type stripping, and the `--permission` grants (`--allow-fs-read`, `--allow-fs-write`, `--allow-child-process`, `--allow-worker`, `--allow-addons`, `--allow-wasi`, `--allow-inspector`, `--allow-net`). The full gate (`npm install`, `typecheck`, `lint`, `test`, `test:props`, `build`) passed on 26.13.1 with no code changes needed.
 
-Probed with `node --permission -e ...` on 24.12.0:
+## Probe
 
-| Capability | Result under `--permission` |
-| --- | --- |
-| `fs.readFileSync('/etc/hosts')` | blocked, `ERR_ACCESS_DENIED` |
-| `child_process.execSync` | blocked, `ERR_ACCESS_DENIED` |
-| `new worker_threads.Worker(...)` | blocked, `ERR_ACCESS_DENIED` |
-| `fetch('https://example.com')` | **allowed** (HTTP 200) |
-| `--allow-net` flag | **not recognised** (`node: bad option: --allow-net`) |
+`npm run probe:permission` (`scripts/probe-node-permission.ts`) starts one child exactly as the sandbox runner does (`--permission` with no grants, `--disallow-code-generation-from-strings`, `--no-addons`, `env: {}`) and has it try each capability against a TCP server on 127.0.0.1, a Unix domain socket server and a UDP socket that the parent opened. A capability counts as blocked only when the attempt failed **and** the parent's listener saw no connection or datagram. It exits 1 if anything is allowed.
 
-The network is **not** restricted on Node 24. `--allow-net`, and network denial by default under `--permission`, arrived in Node 25.0.0 ([Node 25.0.0 release notes](https://nodejs.org/en/blog/release/v25.0.0)). Even there, `--allow-net` is all-or-nothing, and CVE-2026-21636 showed Unix domain socket connections bypassing the network restriction in affected versions ([advisory](https://github.com/advisories/ghsa-7xhv-hcmf-4rfv)).
+Output on Node 26.13.1 (29 Nov 2026):
 
-## Consequence for task 6.2
+```
+Node v26.13.1, child: --permission (no grants) --disallow-code-generation-from-strings --no-addons, env {}
+listener hits: tcp=0 unix=0 udp=0
+```
 
-On the pinned runtime, `--permission` alone cannot keep model-written code off the network. Task 6.2 must not rely on it for network isolation. The options are:
+| Capability | Result | Detail |
+| --- | --- | --- |
+| fetch (https://example.com) | blocked | fetch failed (cause: ERR_ACCESS_DENIED getaddrinfo ERR_ACCESS_DENIED example.com) |
+| fetch (local TCP) | blocked | fetch failed (cause: ERR_ACCESS_DENIED connect ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-net to manage permissions.) |
+| net.connect (local TCP) | blocked | ERR_ACCESS_DENIED connect ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-net to manage permissions. |
+| net.connect (Unix domain socket) | blocked | ERR_ACCESS_DENIED connect ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-net to manage permissions. |
+| http.get (Unix domain socket via socketPath) | blocked | ERR_ACCESS_DENIED connect ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-net to manage permissions. |
+| http.get (local TCP) | blocked | ERR_ACCESS_DENIED connect ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-net to manage permissions. |
+| dgram send (local UDP) | blocked | ERR_ACCESS_DENIED bind ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-net to manage permissions. |
+| dns.lookup (example.com) | blocked | ERR_ACCESS_DENIED getaddrinfo ERR_ACCESS_DENIED example.com |
+| WebSocket (local TCP) | blocked | error event (no connection reached the listener) |
+| fs.readFileSync (/etc/hosts) | blocked | ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-fs-read to manage permissions. |
+| child_process.execFileSync (/bin/echo) | blocked | ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-child-process to manage permissions. |
+| new worker_threads.Worker | blocked | ERR_ACCESS_DENIED Access to this API has been restricted. Use --allow-worker to manage permissions. |
 
-1. Move the pin to a Node line with `--allow-net` (25 or later, patched for CVE-2026-21636) and rely on `--permission` without `--allow-net`. This changes `.nvmrc` and needs the user's approval, because it loosens or changes a sandbox rule's basis.
-2. Keep Node 24 and isolate network access by other means: shadow `fetch`, `http`, `https`, `net`, `tls`, `dgram` and `WebSocket` inside the sandbox runner before model code loads, as the Harness does in the browser, and use `--permission` only for the file-system, child-process and worker restrictions it does enforce.
+The same probe on the old pin, Node 24.12.0, for comparison: every network row was **allowed** (`fetch` to example.com returned HTTP 200; TCP, the Unix socket and UDP all reached the parent's listeners, `tcp=4 unix=2 udp=1`; `dns.lookup` resolved), while the file-system, child-process and worker rows were blocked.
 
-Option 2 matches the Locked_Frame design (stubs that report a fault, with a platform backstop). Option 1 adds a real runtime backstop. Combining both is the strongest choice.
+Other facts found while probing 26.13.1:
+
+- `-e` code runs under `--permission` with no file-read grant, and `--disallow-code-generation-from-strings` does not block it. It does block `eval` and `new Function` in the main realm and in every `vm` context.
+- `vm.Script` compiles source passed in by the embedder under `--disallow-code-generation-from-strings`; inside a context created with `codeGeneration: { strings: false, wasm: false }`, `eval` throws "Code generation from strings disallowed for this context".
+- Spawned with `env: {}`, a child on macOS still sees one variable, `__CF_USER_TEXT_ENCODING`, which the OS adds to every process. The runner tolerates that name only (`OS_INJECTED_ENV`).
+- Inherited stdio pipes keep working under `--permission` without `--allow-net`, so the runner's frame protocol over stdin/stdout needs no grant.
+
+## Isolation layers of the Phase 0 sandbox runner
+
+Outermost first. Layers 1 to 4 are the real isolation; layers 5 and 6 make misbehaviour legible as faults.
+
+1. **One fresh child process per Execution** (`process.execPath`), so nothing is shared between Executions and the parent's memory, key and handles are in another process. The parent kills it with SIGKILL when the Execution ends, and 10,000 ms after it was started (timeout fault).
+2. **Empty environment** (`env: {}`): `OPENROUTER_API_KEY` and every other parent variable are absent. The cwd is a fresh empty temporary directory, removed afterwards.
+3. **Permission model**: `--permission` with no `--allow-*` grant, so file system, child processes, workers, network, WASI, inspector and addons are denied; plus `--no-addons`, `--disallow-code-generation-from-strings` and `--max-old-space-size=128`. The entry is passed with `-e`, which is tighter than granting `--allow-fs-read` to an entry file: the child can read no file at all.
+4. **Self-check before creature code is sent**: the child first reports its Node version, `process.permission.has(scope)` for `fs`, `fs.read`, `fs.write`, `child`, `worker`, `net`, `inspector`, `wasi` and `addon`, and its environment variable names. The parent refuses to send creature code unless every scope is denied, the environment holds nothing but `OS_INJECTED_ENV`, and the Node version is at least 26.13.1. The parent also refuses to start at all on an older Node.
+5. **`vm` context**: creature code runs in a fresh context holding only JavaScript intrinsics, a frozen no-op `console`, and the Harness host endpoint (`__itsAliveHarnessHost`, functions created inside the context that close over the bootstrap's bridges; the Harness deletes the global before creature code runs). `process`, `require`, `module`, `exports`, `Buffer`, `setImmediate`, `fetch`, `WebSocket`, and through them `http`, `https`, `net`, `tls`, `dgram` and `dns`, do not exist there, so nothing needs shadowing. Messages enter the context through the context's own `JSON.parse`, so creature code never holds an object from the bootstrap's realm. A `vm` context alone is not a security boundary; if code escaped it, layers 1 to 4 still hold, and code generation from strings is refused in the main realm too.
+6. **Harness**: the same `HARNESS_SOURCE` the Locked_Frame uses, prepended to the creature in one script. It stubs and freezes every forbidden global, including the function constructors, pins randomness and time, checks JSON state and reports faults as data.
+
+Channel limits: frames are a 4-byte length plus a `v8.serialize` payload (structured clone, as a worker's postMessage uses). Each frame is capped at 1 MiB on both sides, checked on the length header before the payload is buffered. Total child output is capped at 4 MiB and stderr is kept to its last 16 KiB. The parent validates every Harness message with `parseHarnessMessage` and records every `alive.fetch` in the Fetch_Log before it answers.
+
+Known difference from the browser: the context has no web-platform APIs beyond `console` (no `structuredClone`, `queueMicrotask`, `TextEncoder`, `URL`, `atob`). The creature contract allows only `alive.fetch` and plain JavaScript, so a creature that uses them fails in Phase 0 with a ReferenceError. That makes the Phase 0 gate slightly stricter than the product, never looser.

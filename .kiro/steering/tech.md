@@ -11,7 +11,7 @@ Design is the source of truth: `.kiro/specs/its-alive/design.md`. Phases and gat
 - Static front end: React 19 + Vite 8 SPA (`packages/page`), plus one static Locked_Frame document (`packages/frame`).
 - Cloudflare free plan only: static assets (with `public/_headers` for the Frame_Policy), **one** Worker, **one** D1 database. No other paid or extra services. A custom domain is required (the Cache API is a no-op on `*.workers.dev`); D1 is the source of truth for caching.
 - Model: OpenRouter chat-completions, streamed; model id comes from Server config (`MODEL_ID`), never hard-coded.
-- Pinned toolchain (installed versions): Node 24.12.0 (`.nvmrc`, `engines >=24.12.0`), TypeScript 6.0.3, Vite 8.4, React 19.3, Vitest 5.1, fast-check 4.11, Playwright 1.65 (`@playwright/test`), Wrangler 4.169, `@cloudflare/vitest-plugin` 1.10 (the deprecated `@cloudflare/vitest-pool-workers` is not used), ESLint 10 with typescript-eslint, acorn 8.19.
+- Pinned toolchain (installed versions): Node 26.13.1 (`.nvmrc`, `engines >=26.13.1`, `@types/node` 26; run `nvm use`), TypeScript 6.0.3, Vite 8.4, React 19.3, Vitest 5.1, fast-check 4.11, Playwright 1.65 (`@playwright/test`), Wrangler 4.169, `@cloudflare/vitest-plugin` 1.10 (the deprecated `@cloudflare/vitest-pool-workers` is not used), ESLint 10 with typescript-eslint, acorn 8.19.
 - Language: TypeScript everywhere, ESM (`"type": "module"`). `tsconfig.base.json` is strict with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly` and `allowImportingTsExtensions`. Node scripts run as `.ts` directly via Node's type stripping, so use erasable syntax only (no enums, namespaces or parameter properties) and import with the `.ts` extension.
 
 ## Module layout
@@ -39,6 +39,7 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 | `check:secrets` | scans staged files and the built front-end bundle for OpenRouter key patterns |
 | `with-key` | `node --env-file=.env`; the only way Node tools get the key |
 | `resurrect` | Resurrect_Script: `-- <id>... \| --all \| --from-path <path>` |
+| `probe:permission` | shows what `--permission` with no grants blocks on the running Node (`scripts/probe-node-permission.ts`); exits 1 if any network, file, process or worker capability is allowed |
 | `hook:resurrect-on-save` | File Save hook entry: reads the hook input JSON on stdin and re-tests the saved catalog file's API |
 
 ## Testing conventions
@@ -54,7 +55,7 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 - The OpenRouter key exists only in `.env` as `OPENROUTER_API_KEY`, in Wrangler's local secret loading for `wrangler dev`, and in production via a user-run `wrangler secret put OPENROUTER_API_KEY`. The Worker binding is `OPENROUTER_API_KEY`.
 - Never open, read, print, log, copy or commit `.env`, `.dev.vars` or the key. Never put it in responses, error messages, the front-end bundle or the repo. OpenRouter errors surface as a category only, never raw provider headers.
 - `IP_SALT` is a secret too. Store only `Visitor_Key = HMAC-SHA256(IP, IP_SALT)`, never the raw IP.
-- Node 24's `--permission` restricts file system, child processes and workers but does **not** block the network (no `--allow-net` until Node 25). Never rely on it for network isolation; see `docs/node-permission-model.md`.
+- On the pinned Node 26.13.1, `--permission` with no grants denies the network (TCP, Unix sockets, UDP, DNS, fetch, WebSocket) as well as the file system, child processes and workers; `npm run probe:permission` proves it. Node 24 did **not** deny the network. The Phase 0 sandbox runner refuses older Nodes and still keeps its other isolation layers; see `docs/node-permission-model.md`.
 
 ## Platform limits (Workers + D1 free plan, R27)
 

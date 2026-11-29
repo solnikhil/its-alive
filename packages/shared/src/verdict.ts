@@ -106,7 +106,12 @@ import type { Block, ButtonBlock } from "./types.ts";
 // ---------------------------------------------------------------------------
 // Input types (host-side records)
 
-/** The fault kinds an Execution can report (R16.3–R16.5, R18.1, R18.2, R19.6, R19.7). */
+/**
+ * The fault kinds an Execution can report (R16.3–R16.5, R18.1, R18.2, R19.5–R19.7).
+ * A superset of the Harness's HARNESS_FAULT_KINDS, so every Harness fault
+ * maps onto a record without loss; "contract" is a runtime contract break,
+ * such as `setup` not being a function.
+ */
 export const FAULT_KINDS = [
   "thrown",
   "unhandled-rejection",
@@ -114,6 +119,7 @@ export const FAULT_KINDS = [
   "policy-violation",
   "execution-timeout",
   "state-not-json",
+  "contract",
 ] as const satisfies readonly ErrorType[];
 export type FaultKind = (typeof FAULT_KINDS)[number];
 
@@ -269,6 +275,7 @@ const FAULT_PHRASES: Readonly<Record<FaultKind, string>> = {
   "policy-violation": "a frame policy violation",
   "execution-timeout": "a timeout",
   "state-not-json": "a state that is not plain JSON",
+  contract: "a broken creature contract",
 };
 
 // ---------------------------------------------------------------------------

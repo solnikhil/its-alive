@@ -5,7 +5,7 @@
   "description": "IT'S ALIVE! Match two public APIs, watch a model write a creature, run it in a locked frame and see if it lives.",
   "license": "MIT",
   "engines": {
-    "node": ">=24.12.0"
+    "node": ">=26.13.1"
   },
   "workspaces": [
     "packages/shared",
@@ -27,14 +27,15 @@
     "check:secrets": "node scripts/check-no-secrets.ts",
     "with-key": "node --env-file=.env",
     "resurrect": "node tools/resurrect.ts",
-    "hook:resurrect-on-save": "node scripts/hooks/resurrect-on-save.ts"
+    "hook:resurrect-on-save": "node scripts/hooks/resurrect-on-save.ts",
+    "probe:permission": "node scripts/probe-node-permission.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.1",
     "@cloudflare/workers-types": "^5.20261129.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
