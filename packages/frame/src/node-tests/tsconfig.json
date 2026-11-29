@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    // Tests that drive the Harness from Node (in `vm` contexts) need Node's
+    // types. They live in their own project so the frame's browser code is
+    // never type-checked against Node globals.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts"]
+}

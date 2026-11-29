@@ -6,7 +6,8 @@
   "description": "Code that must behave identically in the Page, the Worker and the repo tools: Catalog, Block_Checker, Pair_Scorer, markers, Bundle.",
   "exports": {
     ".": "./src/index.ts",
-    "./parse-check": "./src/parse-check.ts"
+    "./parse-check": "./src/parse-check.ts",
+    "./harness-protocol": "./src/harness-protocol.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
