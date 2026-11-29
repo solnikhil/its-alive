@@ -230,6 +230,15 @@ describe("trimSample: the 1,536-byte budget (R1.5, R10.4)", () => {
     expect(poems[0]?.lines.length).toBeGreaterThan(0);
   });
 
+  it("counts a removed item once, with the items already popped from inside it", () => {
+    // Property 8 counterexample (shrunk by hand from fast-check's): the inner
+    // array loses "a" first, then the whole inner array goes. Counting
+    // removals gave 2; one item is missing from the final sample.
+    const { sample, droppedItems } = expectOk(trimSample({ fields: ["[]"] }, [["x".repeat(1600), "a"]]));
+    expect(sample).toEqual([]);
+    expect(droppedItems).toBe(1);
+  });
+
   it("fails as too-large when one kept string alone exceeds the limit", () => {
     const error = expectError(trimSample({ fields: ["a", "b"] }, { a: "x".repeat(2000), b: [1, 2, 3] }));
     expect(error.kind).toBe("too-large");

@@ -47,7 +47,11 @@ export type TrimResult =
       readonly sample: TrimmedSample;
       /** UTF-8 byte length of `JSON.stringify(sample)`; at most TRIMMED_SAMPLE_MAX_BYTES. */
       readonly bytes: number;
-      /** Array items removed to meet the byte limit (not counting `maxItems` or `lastItems` caps). */
+      /**
+       * Array items removed to meet the byte limit (not counting `maxItems` or
+       * `lastItems` caps): the items missing from every array still in the
+       * sample, a removed item counting once with everything inside it.
+       */
       readonly droppedItems: number;
     }
   | { readonly ok: false; readonly error: TrimError };
@@ -521,13 +525,15 @@ interface ArrayRecord {
   readonly parent: ArrayRecord | undefined;
   /** Index, in `parent.items`, of the item that contains this array. */
   readonly indexInParent: number;
+  /** Item count before any were dropped. */
+  readonly initialLength: number;
   /** Document order (depth-first, pre-order), the tie-breaker. */
   readonly order: number;
 }
 
 function collectArrays(value: Json, parent: ArrayRecord | undefined, indexInParent: number, out: ArrayRecord[]): void {
   if (Array.isArray(value)) {
-    const record: ArrayRecord = { items: value, parent, indexInParent, order: out.length };
+    const record: ArrayRecord = { items: value, parent, indexInParent, initialLength: value.length, order: out.length };
     out.push(record);
     value.forEach((item, i) => {
       collectArrays(item, record, i, out);
@@ -597,6 +603,12 @@ function heapPop(heap: ArrayRecord[]): ArrayRecord | undefined {
  * Every array keeps a prefix of its items. The running size is updated by
  * subtracting each removed item's own bytes plus its comma, so the cost is
  * proportional to the sample, not to the sample times the items removed.
+ *
+ * `droppedItems` is counted from the final sample, not from the removals:
+ * the items missing from every array still in the sample, where a removed
+ * item counts once with everything inside it. Counting removals instead
+ * would also count items popped from an inner array whose enclosing item was
+ * removed later, so the number would depend on the order of removal.
  */
 function fitBudget(sample: Json, limit: number): TrimResult {
   let bytes = utf8ByteLength(JSON.stringify(sample));
@@ -619,8 +631,10 @@ function fitBudget(sample: Json, limit: number): TrimResult {
       const item = record.items.pop();
       if (item === undefined) continue;
       bytes -= utf8ByteLength(JSON.stringify(item)) + (record.items.length > 0 ? 1 : 0);
-      droppedItems++;
       if (record.items.length > 0) heapPush(heap, record);
+    }
+    for (const record of arrays) {
+      if (stillPresent(record)) droppedItems += record.initialLength - record.items.length;
     }
   }
   return { ok: true, sample, bytes, droppedItems };
