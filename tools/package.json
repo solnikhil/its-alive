@@ -10,5 +10,9 @@
   "dependencies": {
     "@its-alive/frame": "0.0.0",
     "@its-alive/shared": "0.0.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "zod": "4.6.6"
   }
 }

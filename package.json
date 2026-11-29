@@ -28,6 +28,7 @@
     "check:node": "node scripts/check-node.ts",
     "with-key": "node --env-file=.env",
     "resurrect": "node tools/resurrect.ts",
+    "mcp:morgue": "node scripts/check-node.ts && node tools/mcp/server.ts",
     "phase0": "node --env-file=.env tools/phase0/run.ts",
     "hook:resurrect-on-save": "node scripts/hooks/resurrect-on-save.ts",
     "hook:seed-pairs-on-save": "node scripts/hooks/seed-pairs-on-save.ts",
