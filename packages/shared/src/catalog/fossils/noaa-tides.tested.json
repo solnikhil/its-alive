@@ -1,0 +1,16 @@
+{
+  "entryId": "noaa-tides",
+  "testedAt": "2026-11-29T16:14:49.431Z",
+  "fossil": {
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=9414290&product=water_level&datum=MLLW&time_zone=gmt&units=metric&format=json",
+    "httpStatus": 200,
+    "responseMs": 843,
+    "sha256": "9a3d19010c5d25178fdccedcfddcacb8ee3fdabfddfa637719b3493c748ecfe9"
+  },
+  "second": {
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=8518750&product=water_level&datum=MLLW&time_zone=gmt&units=metric&format=json",
+    "httpStatus": 200,
+    "responseMs": 256,
+    "sha256": "76785b397c915766f7fe2050669535a5168c56b5644a95da2c8f4bf2e5c3a148"
+  }
+}

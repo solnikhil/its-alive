@@ -1,0 +1,16 @@
+{
+  "entryId": "poetrydb",
+  "testedAt": "2026-11-29T16:14:58.196Z",
+  "fossil": {
+    "url": "https://poetrydb.org/title/Ozymandias",
+    "httpStatus": 200,
+    "responseMs": 1110,
+    "sha256": "b9251c1b8cd96f65abddedcf9fbc3ae9e687ea18c6472818535738738d61ee1e"
+  },
+  "second": {
+    "url": "https://poetrydb.org/title/The%20Raven:abs",
+    "httpStatus": 200,
+    "responseMs": 601,
+    "sha256": "4613703c6cf3da8b78655e36b3f0f870c2806cceb56cb27b711b674c2a577de2"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "latitude": 64.139565,
+  "longitude": -21.971603,
+  "current_units": {
+    "temperature_2m": "°C",
+    "weather_code": "wmo code",
+    "wind_speed_10m": "km/h"
+  },
+  "current": {
+    "time": "2026-11-29T16:00",
+    "temperature_2m": 1.8,
+    "weather_code": 3,
+    "wind_speed_10m": 23
+  }
+}

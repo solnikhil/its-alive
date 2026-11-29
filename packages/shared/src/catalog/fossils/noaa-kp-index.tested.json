@@ -1,0 +1,16 @@
+{
+  "entryId": "noaa-kp-index",
+  "testedAt": "2026-11-29T16:14:47.600Z",
+  "fossil": {
+    "url": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
+    "httpStatus": 200,
+    "responseMs": 661,
+    "sha256": "8d28c68e6b1c379df992075410c248f5f800256895569822093d1caaeee81e56"
+  },
+  "second": {
+    "url": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json",
+    "httpStatus": 200,
+    "responseMs": 156,
+    "sha256": "9c125572d635ff6a42060e6f95b84968811a6d99dd4f5c35636e3a304d48d3be"
+  }
+}

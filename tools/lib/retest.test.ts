@@ -3,7 +3,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getCatalogEntry, UPSTREAM_USER_AGENT, type CatalogEntry, type FossilTestRecord } from "@its-alive/shared";
+import { getCatalogEntry, UPSTREAM_USER_AGENT, type CatalogEntry, type DeadCardTestRecord, type FossilTestRecord } from "@its-alive/shared";
 import { describeFetchError, formatReport, HostSpacer, retestEntry, systemClock, type Clock } from "./retest.ts";
 
 // A clock whose sleep advances time instantly, so spacing is observable
@@ -155,12 +155,22 @@ describe("retestEntry", () => {
     expect(await readdir(dir)).toEqual([]);
   });
 
-  it("treats a failing Dead_Card as expected and writes nothing", async () => {
-    const report = await retestEntry(quotable, options(tableFetch({})));
+  it("records a failing Dead_Card's real errors in its dead record and writes no Fossil", async () => {
+    const fetch = tableFetch({ [quotable.secondUrl]: () => new Response("gone", { status: 404, statusText: "Not Found" }) });
+    const report = await retestEntry(quotable, options(fetch));
     expect(report.retestAlive).toBe(false);
     expect(report.asExpected).toBe(true);
+    expect(report.deadRecordWritten).toBe(true);
     expect(report.notes).toEqual([]);
-    expect(await readdir(dir)).toEqual([]);
+    expect(await readdir(dir)).toEqual(["quotable.dead.json"]);
+    const record = JSON.parse(await readFile(join(dir, "quotable.dead.json"), "utf8")) as DeadCardTestRecord;
+    expect(record).toEqual({
+      entryId: "quotable",
+      testedAt: "2026-11-29T12:00:00.000Z",
+      fixed: { url: quotable.url, responseMs: 0, error: `fetch failed: no route for ${quotable.url}` },
+      second: { url: quotable.secondUrl, httpStatus: 404, responseMs: 0, error: "HTTP 404 Not Found" },
+    });
+    expect(formatReport(report)).toContain("dead record written: quotable.dead.json");
   });
 
   it("reports a Dead_Card that answers again without writing a Fossil", async () => {

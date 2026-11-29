@@ -1,0 +1,16 @@
+{
+  "entryId": "numbers-api",
+  "testedAt": "2026-11-29T16:18:52.712Z",
+  "fixed": {
+    "url": "http://numbersapi.com/42?json",
+    "httpStatus": 404,
+    "responseMs": 604,
+    "error": "HTTP 404 Not Found"
+  },
+  "second": {
+    "url": "http://numbersapi.com/1729?json",
+    "httpStatus": 404,
+    "responseMs": 275,
+    "error": "HTTP 404 Not Found"
+  }
+}

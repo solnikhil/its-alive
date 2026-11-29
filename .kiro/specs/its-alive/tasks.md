@@ -54,7 +54,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Re-run the `git check-ignore` checks from 1.1, then stage files by name and commit
     - _Requirements: 43.1, 43.2_
 
-- [ ] 2. Write the steering files in `.kiro/steering/`
+- [x] 2. Write the steering files in `.kiro/steering/`
   - [x] 2.1 Write `product.md` and `tech.md` (inclusion: always)
     - `product.md`: audience, tone, the Frankenstein-lab voice, the creature loop, what ALIVE means, the out-of-scope list
     - `tech.md`: stack (React + Vite, one Worker, one D1, static assets), module layout, testing conventions, the secret rules above, platform limits (10 ms CPU, 50 queries, 50 subrequests, 2 MB rows, 100,000 writes/day)
@@ -70,37 +70,37 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 2.4 Write `build-plan.md` (inclusion: manual)
     - Phases 0–3 and final checks with IST deadlines, the Phase 0 gate (7 of 10 ALIVE on one model, one prompt improvement allowed), the Phase 2 gate (by 7 PM IST 2 Dec), feature freeze (11 PM IST 3 Dec), the stop-and-ask list, the cost caps, the cut order and the never-cut list
     - _Requirements: 41.2_
-  - [-] 2.5 Commit the steering files and add an evidence-log entry
+  - [x] 2.5 Commit the steering files and add an evidence-log entry
     - _Requirements: 43.2_
 
 - [ ] 3. Build shared types, the catalog and its saved samples
-  - [~] 3.1 Write `packages/shared/types.ts` and `packages/shared/creature-contract.ts`
+  - [x] 3.1 Write `packages/shared/types.ts` and `packages/shared/creature-contract.ts`
     - Types from the design's Data Models (`CatalogEntry`, `TrimmedSample`, `InputRecord`, `Block`, `Bundle`, `Mood`)
     - Fixed lists used across Page and Server: Block kinds, moods, Marker_Lines, ALIVE check numbers and names, Stages, error types, report reasons
     - _Requirements: 1.1, 19.3, 20.4, 25.4, 39.2_
-  - [~] 3.2 Implement `packages/shared/trim.ts`
+  - [x] 3.2 Implement `packages/shared/trim.ts`
     - Keep only named fields; drop trailing array items until the UTF-8 JSON size is at most 1,536 bytes; support per-entry trimming rules such as PoetryDB's 12-line cap
     - _Requirements: 1.5, 2.6, 10.3, 10.4_
-  - [ ]* 3.3 Write property test for the Trimmed_Sample builder
+  - [~]* 3.3 Write property test for the Trimmed_Sample builder
     - **Property 8: Trimmed_Sample stays within budget and only drops trailing items**
     - **Validates: Requirements 10.3, 10.4, 1.5**
-  - [~] 3.4 Write the 15 Catalog_Entries in `packages/shared/catalog/entries.ts`
+  - [x] 3.4 Write the 15 Catalog_Entries in `packages/shared/catalog/entries.ts`
     - Twelve Live_Cards and three Dead_Cards with exactly the URLs and parameter sets in R2 and R3, fields to keep, second URL or parameter set, Allowed_Image_Hosts, Credit_Lines (licence terms per R2.11), data-type tags, mood tags, join tags, alive flags
     - Cut point: twelve Live_Cards may become eight only with the user's approval
     - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 3.1, 3.2, 3.4_
-  - [~] 3.5 Implement the Resurrect_Script in `tools/resurrect.ts` with its core in `tools/lib/retest.ts`
+  - [x] 3.5 Implement the Resurrect_Script in `tools/resurrect.ts` with its core in `tools/lib/retest.ts`
     - Live fetch of the fixed and second URL with a 4 s limit each and the IT'S ALIVE! User-Agent with contact URL; trim; replace `fossils/<id>.fossil.json` and `fossils/<id>.second.json` and record the test time only when both succeed with every field; otherwise keep files and print the real error; report alive-flag mismatch and change it only with `--update-alive`; non-zero exit with the valid-id list for an unknown id; print id, HTTP status, response time and whether the Fossil was refreshed
     - Accept either an id or a catalog file path, so the hook in 3.8 can pass the saved file
     - _Requirements: 4.1, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
   - [ ]* 3.6 Write unit tests for the Resurrect_Script with a mocked fetch
     - Files untouched on failure, timeout and missing field; report fields; unknown id exit status; alive flag unchanged without the flag
     - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6_
-  - [~] 3.7 Capture a Fossil and a Second_Sample for every Live_Card
+  - [-] 3.7 Capture a Fossil and a Second_Sample for every Live_Card
     - Run the Resurrect_Script for all twelve Live_Cards; for the three Dead_Cards record the last-tested fixed URL and the real error observed, with no Fossil
     - If a Live_Card is dead today, stop, log it in the evidence log and ask the user before changing the catalog
     - _Requirements: 1.3, 1.4, 3.2, 3.3_
   - [~] 3.8 Create the File Save hook that re-tests a saved catalog API
-    - `.kiro/hooks/resurrect-on-catalog-save.json`: trigger `PostFileSave`, matcher on `packages/shared/catalog/(entries\.ts|fossils/.*\.json)$`, command reads the saved path from stdin JSON and runs `npm run resurrect -- --from-path <path>`
+    - `.kiro/hooks/resurrect-on-catalog-save.json`: trigger `PostFileSave`, matcher on `packages/shared/src/catalog/(entries\.ts|fossils/[^/]+\.json)$`, timeout about 180 s, command reads the saved path from stdin JSON and runs `npm run resurrect -- --from-path <path>`
     - _Requirements: 7.1, 7.2, 7.6_
   - [~] 3.9 Write the 66 Worked_Examples in `packages/shared/catalog/worked-examples.ts`
     - Keyed by the sorted id pair; each describes a value computed from one API's data that changes how the other's is shown
@@ -116,23 +116,23 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [~] 4.1 Implement the Pair_Scorer in `packages/shared/pair-score.ts`
     - Sort by id first; score from data-type and mood tags only; join-tag bonus, mood-contrast bonus, both-plain-text penalty; clamp and round to an integer in [0, 100]; one-sentence reason naming the dominant term
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7_
-  - [ ]* 4.2 Write property test for pair score symmetry
+  - [~]* 4.2 Write property test for pair score symmetry
     - **Property 1: Pair score is symmetric**
     - **Validates: Requirements 5.2**
-  - [ ]* 4.3 Write property test for pair score bounds and totality
+  - [~]* 4.3 Write property test for pair score bounds and totality
     - **Property 2: Pair score is a bounded integer and total**
     - **Validates: Requirements 5.3**
-  - [ ]* 4.4 Write property test for pair score monotonicity
+  - [~]* 4.4 Write property test for pair score monotonicity
     - **Property 3: Pair score responds monotonically to each scoring factor**
     - **Validates: Requirements 5.4, 5.5, 5.6**
   - [~] 4.5 Implement the Block_Checker in `packages/shared/block-checker.ts`
     - All rules of R20; returns acceptance or the path of the first invalid field; wraps every property access so no input (proxies, getters that throw, cyclic objects, symbols) can make it throw; image `src` must equal a URL string present in the Run's Trimmed_Samples
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9_
-  - [ ]* 4.6 Write property test that the Block_Checker never throws
+  - [~]* 4.6 Write property test that the Block_Checker never throws
     - **Property 4: Block_Checker is total**
     - Generators include `fc.anything()`, throwing getters and Proxies
     - **Validates: Requirements 20.8**
-  - [ ]* 4.7 Write property test that the Block_Checker accepts exactly the valid lists
+  - [~]* 4.7 Write property test that the Block_Checker accepts exactly the valid lists
     - **Property 5: Block_Checker accepts exactly the valid block lists**
     - **Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7**
   - [ ]* 4.8 Write unit tests for Block_Checker edge cases
@@ -141,10 +141,10 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [~] 4.9 Implement the Marker_Formatter and Stream_Splitter in `packages/shared/markers.ts`
     - Incremental splitter that buffers partial lines across chunks, recognises a marker only alone on its line, omits marker lines, emits per-panel append events, and reports a `format` failure naming the first missing or out-of-order marker
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5_
-  - [ ]* 4.10 Write property test for the marker round-trip
+  - [~]* 4.10 Write property test for the marker round-trip
     - **Property 6: Marker format/split round-trip**
     - **Validates: Requirements 14.6**
-  - [ ]* 4.11 Write property test for chunk-boundary invariance
+  - [~]* 4.11 Write property test for chunk-boundary invariance
     - **Property 7: Stream splitting is invariant to chunk boundaries**
     - **Validates: Requirements 14.7**
   - [ ]* 4.12 Write unit tests for the Stream_Splitter
@@ -181,7 +181,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - `packages/worker/src/prompt-import.ts` (used by the Worker build and the Phase 0 CLI): reads `.kiro/steering/creature-codegen.md`, strips front matter, embeds the body; fails naming the file when it is missing or the body is empty
     - `packages/worker/src/prompt.ts`: builds first-generation prompts from the body, both Trimmed_Samples and the Block list, and repair prompts adding the previous Creature_Code, failed check name and error text truncated to 2,000 characters
     - _Requirements: 13.1, 22.2, 42.1, 42.2_
-  - [ ]* 6.6 Write property test for front-matter stripping
+  - [~]* 6.6 Write property test for front-matter stripping
     - **Property 13: Front-matter stripping yields the body**
     - **Validates: Requirements 42.3**
   - [~] 6.7 Implement the OpenRouter client in `packages/shared/openrouter.ts`
@@ -257,7 +257,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [~] 12.1 Implement `packages/worker/src/media.ts`
     - `assertMediaUrl` as the only path to image `fetch`: host in a Run entry's Allowed_Image_Hosts and exact URL present in a Trimmed_Sample the Server fetched for that Run; 403 with no upstream call otherwise; 4 s fetch; reject non-image content types and bodies over 1.5 MB, storing nothing; store bytes keyed by Run_Id and URL
     - _Requirements: 11.4, 11.5, 12.1, 12.2, 12.3, 12.4, 25.2_
-  - [ ]* 12.2 Write property test that no URL outside the catalog is requested
+  - [~]* 12.2 Write property test that no URL outside the catalog is requested
     - **Property 11: Outbound requests stay inside the catalog**
     - Covers both `/api/run` (arbitrary bodies, query strings, headers) and `/api/media` (arbitrary URLs), with a fetch spy asserting every outbound URL
     - **Validates: Requirements 11.3, 11.5, 11.1, 11.4**
@@ -343,7 +343,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Pure reducer over the design's state diagram: stages fetch, generate, parse, run, check, repair; repair on parse, format or check failure at Attempts 0 and 1; bury at Attempt 2; bury at fetch with no model call when an input is missing; bury at generate on timeout or OpenRouter error; bury at repair with "out of quota"; 300 s deadline buries with "ran out of time"; lost connection buries with "lost connection to the lab"; no effects after a terminal state except publish
     - Cut point: two repairs may become one only with the user's approval
     - _Requirements: 22.1, 22.4, 22.5, 22.6, 22.7, 22.8, 23.1, 23.2, 23.3, 40.3_
-  - [ ]* 21.2 Write property test for exactly one terminal state within the limit
+  - [~]* 21.2 Write property test for exactly one terminal state within the limit
     - **Property 12: Every Run reaches exactly one terminal state within its limit**
     - **Validates: Requirements 23.1, 23.4, 23.3**
   - [~] 21.3 Wire the Verdict_Engine in `packages/page/src/verdict/engine.ts`
@@ -357,7 +357,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [~] 22.1 Implement `packages/shared/bundle.ts`
     - Bundle schema version 1; `serialiseBundle`/`parseBundle` with canonical key order; loader rejects unknown versions
     - _Requirements: 30.1, 30.6_
-  - [ ]* 22.2 Write property test for the Bundle round-trip
+  - [~]* 22.2 Write property test for the Bundle round-trip
     - **Property 9: Bundle serialise/load round-trip**
     - **Validates: Requirements 30.6**
   - [~] 22.3 Implement `packages/worker/src/publish.ts` and the abandoned-run sweep
@@ -369,7 +369,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [~] 22.5 Implement replay in `packages/page/src/run/replay.ts`
     - Load the Bundle and its image bytes only; no model, upstream or other Server request; run in the Locked_Frame; compare with the expected Result; show "failed to replay" with a gravestone badge outside the frame on mismatch or fault; button presses run `on` in a new Execution
     - _Requirements: 30.2, 30.3, 30.4, 30.5, 30.7_
-  - [ ]* 22.6 Write property test for replay determinism (Playwright)
+  - [~]* 22.6 Write property test for replay determinism (Playwright)
     - **Property 10: Replay reproduces the expected Result**
     - Generated and seed Bundles replayed twice in the real Locked_Frame with the network blocked
     - **Validates: Requirements 30.4, 21.8, 16.6**

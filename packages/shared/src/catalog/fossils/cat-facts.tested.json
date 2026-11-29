@@ -1,0 +1,16 @@
+{
+  "entryId": "cat-facts",
+  "testedAt": "2026-11-29T16:14:56.290Z",
+  "fossil": {
+    "url": "https://catfact.ninja/facts?limit=3&page=1",
+    "httpStatus": 200,
+    "responseMs": 491,
+    "sha256": "b9d33c66af8f483e625e772caadf789683a0295396f094c6e723d631b37fa5bf"
+  },
+  "second": {
+    "url": "https://catfact.ninja/facts?limit=3&page=2",
+    "httpStatus": 200,
+    "responseMs": 396,
+    "sha256": "9b2041eca9fa3acb4363874db4ba9b0db67061799503ede865045ffac17e2e2f"
+  }
+}

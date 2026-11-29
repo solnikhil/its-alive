@@ -1,0 +1,119 @@
+{
+  "metadata": {
+    "title": "USGS All Earthquakes, Past Day"
+  },
+  "features": [
+    {
+      "properties": {
+        "mag": 1.3,
+        "place": "99 km NW of Yakutat, Alaska",
+        "time": 1795968240677
+      },
+      "geometry": {
+        "coordinates": [
+          -141.003,
+          60.164,
+          19.5
+        ]
+      }
+    },
+    {
+      "properties": {
+        "mag": 1.6,
+        "place": "26 km WSW of Petersville, Alaska",
+        "time": 1795968167344
+      },
+      "geometry": {
+        "coordinates": [
+          -151.251,
+          62.423,
+          104.5
+        ]
+      }
+    },
+    {
+      "properties": {
+        "mag": 0.79,
+        "place": "2 km SW of Cobb, CA",
+        "time": 1795967867280
+      },
+      "geometry": {
+        "coordinates": [
+          -122.738166809082,
+          38.8098335266113,
+          1.70000004768372
+        ]
+      }
+    },
+    {
+      "properties": {
+        "mag": 1.4,
+        "place": "103 km NW of Yakutat, Alaska",
+        "time": 1795967653072
+      },
+      "geometry": {
+        "coordinates": [
+          -140.865,
+          60.278,
+          18
+        ]
+      }
+    },
+    {
+      "properties": {
+        "mag": 1.9,
+        "place": "21 km W of Hope, Alaska",
+        "time": 1795967377851
+      },
+      "geometry": {
+        "coordinates": [
+          -150.04,
+          60.913,
+          35.7
+        ]
+      }
+    },
+    {
+      "properties": {
+        "mag": 2.3,
+        "place": "26 km WSW of Tyonek, Alaska",
+        "time": 1795966938019
+      },
+      "geometry": {
+        "coordinates": [
+          -151.541,
+          60.94,
+          78.2
+        ]
+      }
+    },
+    {
+      "properties": {
+        "mag": 2.5,
+        "place": "37 km ENE of Port Alsworth, Alaska",
+        "time": 1795966885168
+      },
+      "geometry": {
+        "coordinates": [
+          -153.689,
+          60.324,
+          201.4
+        ]
+      }
+    },
+    {
+      "properties": {
+        "mag": 1.69,
+        "place": "8 km WSW of Manhattan Beach, CA",
+        "time": 1795966464870
+      },
+      "geometry": {
+        "coordinates": [
+          -118.49083,
+          33.8665,
+          10.66
+        ]
+      }
+    }
+  ]
+}

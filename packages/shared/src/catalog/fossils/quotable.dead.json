@@ -1,0 +1,14 @@
+{
+  "entryId": "quotable",
+  "testedAt": "2026-11-29T16:18:40.981Z",
+  "fixed": {
+    "url": "https://api.quotable.io/random",
+    "responseMs": 638,
+    "error": "fetch failed: certificate has expired (CERT_HAS_EXPIRED)"
+  },
+  "second": {
+    "url": "https://api.quotable.io/quotes/random",
+    "responseMs": 493,
+    "error": "fetch failed: certificate has expired (CERT_HAS_EXPIRED)"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "entryId": "met-museum",
+  "testedAt": "2026-11-29T16:15:08.750Z",
+  "fossil": {
+    "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/436535",
+    "httpStatus": 200,
+    "responseMs": 1185,
+    "sha256": "6f7edf4803cbdc6ddbcc2620ad6c7fd6e4ca4fee7855159cc2828a76d01fdc58"
+  },
+  "second": {
+    "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/45434",
+    "httpStatus": 200,
+    "responseMs": 415,
+    "sha256": "79e6084a8f8337b3aaceb8503a056e30d296db004ad1d0458fb44d655f44632d"
+  }
+}

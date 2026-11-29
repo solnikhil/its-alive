@@ -1,0 +1,14 @@
+{
+  "entryId": "spacex",
+  "testedAt": "2026-11-29T16:18:43.320Z",
+  "fixed": {
+    "url": "https://api.spacexdata.com/v5/launches/latest",
+    "responseMs": 4009,
+    "error": "timed out after 4 s"
+  },
+  "second": {
+    "url": "https://api.spacexdata.com/v5/launches/next",
+    "responseMs": 4002,
+    "error": "timed out after 4 s"
+  }
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "date": "2026-11-29",
+    "base": "USD",
+    "quote": "EUR",
+    "rate": 0.91166
+  },
+  {
+    "date": "2026-11-29",
+    "base": "USD",
+    "quote": "GBP",
+    "rate": 0.76165
+  },
+  {
+    "date": "2026-11-29",
+    "base": "USD",
+    "quote": "INR",
+    "rate": 92.63
+  },
+  {
+    "date": "2026-11-29",
+    "base": "USD",
+    "quote": "JPY",
+    "rate": 159.44
+  }
+]

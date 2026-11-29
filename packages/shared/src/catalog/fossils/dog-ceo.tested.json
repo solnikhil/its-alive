@@ -1,0 +1,16 @@
+{
+  "entryId": "dog-ceo",
+  "testedAt": "2026-11-29T16:15:11.361Z",
+  "fossil": {
+    "url": "https://dog.ceo/api/breed/beagle/images/random",
+    "httpStatus": 200,
+    "responseMs": 686,
+    "sha256": "f75a7dba3809a5fc941d3fb2927279c53468dff2ff7fde2a91a3be89041f0975"
+  },
+  "second": {
+    "url": "https://dog.ceo/api/breed/pug/images/random",
+    "httpStatus": 200,
+    "responseMs": 248,
+    "sha256": "5d3c4748bb217a6721a0adaf4b5a017398b504522e654aefcbd339500167e555"
+  }
+}

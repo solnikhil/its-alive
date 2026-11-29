@@ -1,0 +1,16 @@
+{
+  "entryId": "cleveland-art",
+  "testedAt": "2026-11-29T16:15:06.382Z",
+  "fossil": {
+    "url": "https://openaccess-api.clevelandart.org/api/artworks/?has_image=1&cc0=1&limit=3&skip=0&fields=title,creation_date,culture,technique,creators,images",
+    "httpStatus": 200,
+    "responseMs": 1063,
+    "sha256": "823900b37b2d097985e4e4b9838322101df7e8f03f5a784fd142a54f84359870"
+  },
+  "second": {
+    "url": "https://openaccess-api.clevelandart.org/api/artworks/?has_image=1&cc0=1&limit=3&skip=3&fields=title,creation_date,culture,technique,creators,images",
+    "httpStatus": 200,
+    "responseMs": 287,
+    "sha256": "03f079c61f9a2bedcf9fa6376367553c507c44fb92bfc6e82b7ad99b2587f2c3"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "entryId": "open-meteo",
+  "testedAt": "2026-11-29T16:14:51.546Z",
+  "fossil": {
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&current=temperature_2m,weather_code,wind_speed_10m",
+    "httpStatus": 200,
+    "responseMs": 581,
+    "sha256": "c46ccf53be804e894ff1e594284bfe7d0415571e67adbdb572f7ba2322a1c506"
+  },
+  "second": {
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=64.1466&longitude=-21.9426&current=temperature_2m,weather_code,wind_speed_10m",
+    "httpStatus": 200,
+    "responseMs": 173,
+    "sha256": "c8062c25b3c583dd8661a3ce563c59d2feda2dbc52a7962cb5fc40944723fe9c"
+  }
+}

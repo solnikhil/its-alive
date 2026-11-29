@@ -1,0 +1,61 @@
+{
+  "data": [
+    {
+      "id": 102578,
+      "title": "Portrait of Dora Wheeler",
+      "creation_date": "1882–83",
+      "culture": [
+        "United States"
+      ],
+      "technique": "oil on canvas",
+      "creators": [
+        {
+          "description": "William Merritt Chase (American, 1849–1916)"
+        }
+      ],
+      "images": {
+        "web": {
+          "url": "https://openaccess-cdn.clevelandart.org/1921.1239/1921.1239_web.jpg"
+        }
+      }
+    },
+    {
+      "id": 110180,
+      "title": "The Race Track (Death on a Pale Horse)",
+      "creation_date": "c. 1896–1908",
+      "culture": [
+        "United States"
+      ],
+      "technique": "oil on canvas",
+      "creators": [
+        {
+          "description": "Albert Pinkham Ryder (American, 1847–1917)"
+        }
+      ],
+      "images": {
+        "web": {
+          "url": "https://openaccess-cdn.clevelandart.org/1928.8/1928.8_web.jpg"
+        }
+      }
+    },
+    {
+      "id": 141639,
+      "title": "Twilight in the Wilderness",
+      "creation_date": "1860",
+      "culture": [
+        "United States"
+      ],
+      "technique": "oil on canvas",
+      "creators": [
+        {
+          "description": "Frederic Edwin Church (American, 1826–1900)"
+        }
+      ],
+      "images": {
+        "web": {
+          "url": "https://openaccess-cdn.clevelandart.org/1965.233/1965.233_web.jpg"
+        }
+      }
+    }
+  ]
+}

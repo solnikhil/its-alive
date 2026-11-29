@@ -1,0 +1,16 @@
+{
+  "entryId": "sunrise-sunset",
+  "testedAt": "2026-11-29T16:14:53.321Z",
+  "fossil": {
+    "url": "https://api.sunrise-sunset.org/json?lat=28.6139&lng=77.209&formatted=0",
+    "httpStatus": 200,
+    "responseMs": 434,
+    "sha256": "d44d63640c914bdcbbc25b8224a085ba36f396e8b437eb752adb6ce851c4ba52"
+  },
+  "second": {
+    "url": "https://api.sunrise-sunset.org/json?lat=64.1466&lng=-21.9426&formatted=0",
+    "httpStatus": 200,
+    "responseMs": 344,
+    "sha256": "a606af7d36a099c3c5e2ae878b34e15bfdfeb8d60e232645c3f1f9afd0b522ce"
+  }
+}

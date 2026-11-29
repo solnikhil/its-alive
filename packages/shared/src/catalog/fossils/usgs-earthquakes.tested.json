@@ -1,0 +1,16 @@
+{
+  "entryId": "usgs-earthquakes",
+  "testedAt": "2026-11-29T16:14:45.588Z",
+  "fossil": {
+    "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson",
+    "httpStatus": 200,
+    "responseMs": 828,
+    "sha256": "0d60c1f160d0b30332af5867fe4f6a4ce6255a1da81e24a0a352b8b6bc0163f2"
+  },
+  "second": {
+    "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson",
+    "httpStatus": 200,
+    "responseMs": 164,
+    "sha256": "957c08bb13f1d87c74947594691b5a5890a151fc3f9f2e4e1db515cf16bae61d"
+  }
+}

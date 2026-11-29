@@ -21,6 +21,9 @@
 // - The re-test says "alive" only when both URLs answer with every field.
 // - A Dead_Card keeps no Fossil (R3.3). If one answers again, the mismatch is
 //   reported and nothing is written unless `updateAlive` turns it live first.
+// - A Dead_Card that is still dead gets `<id>.dead.json`, recording the real
+//   error of each request (task 3.7, R3.2). Its old record stays when it
+//   answers again, until the maintainer reviews the catalog.
 // - A Live_Card turned dead with `updateAlive` keeps its sample files; they
 //   are tracked in git and removing them is left to the maintainer, who must
 //   review the catalog anyway (the report says so).
@@ -33,12 +36,15 @@ import { join } from "node:path";
 import { setTimeout as sleepFor } from "node:timers/promises";
 import { inspect } from "node:util";
 import {
+  DEAD_CARD_FILE_KIND,
   fossilFileName,
   trimSample,
   UPSTREAM_HOST_SPACING_MS,
   UPSTREAM_TIMEOUT_MS,
   UPSTREAM_USER_AGENT,
   type CatalogEntry,
+  type DeadCardTestRecord,
+  type DeadCardTestRequest,
   type FossilTestRecord,
   type IsoTimestamp,
   type TrimmedSample,
@@ -248,6 +254,8 @@ export interface RetestReport {
   readonly retestAlive: boolean;
   readonly aliveFlagUpdated: boolean;
   readonly fossilRefreshed: boolean;
+  /** True when `<id>.dead.json` was written with this re-test's errors. */
+  readonly deadRecordWritten: boolean;
   /** Why the Fossil was not refreshed, mismatches, and follow-ups for the maintainer. */
   readonly notes: readonly string[];
   /** False when the maintainer should look at this entry (drives the exit status). */
@@ -264,6 +272,11 @@ function sha256(text: string): string {
 
 function describeFlag(alive: boolean): string {
   return alive ? "alive (Live_Card)" : "dead (Dead_Card)";
+}
+
+function deadRequest(request: RequestReport): DeadCardTestRequest {
+  const base = request.httpStatus === undefined ? { url: request.url, responseMs: request.responseMs } : { url: request.url, httpStatus: request.httpStatus, responseMs: request.responseMs };
+  return request.ok ? base : { ...base, error: request.error };
 }
 
 /** Re-tests one Catalog_Entry live; see the module comment. Throws only when writing files or the flag fails. */
@@ -328,6 +341,17 @@ export async function retestEntry(entry: CatalogEntry, options: RetestOptions): 
     notes.push("not refreshed: the existing Fossil and Second_Sample are unchanged");
   }
 
+  // A Dead_Card that is still dead gets its real errors recorded (R3.2): the
+  // fixed URL it was last tested at and what each request said.
+  let deadRecordWritten = false;
+  if (!aliveAfter && !retestAlive) {
+    const record: DeadCardTestRecord = { entryId: entry.id, testedAt, fixed: deadRequest(fixed), second: deadRequest(second) };
+    await writeFilesAtomically([
+      { path: join(options.fossilDir, fossilFileName(entry.id, DEAD_CARD_FILE_KIND)), text: `${JSON.stringify(record, null, 2)}\n` },
+    ]);
+    deadRecordWritten = true;
+  }
+
   // A Live_Card is fine once refreshed; a Dead_Card is fine while it stays dead.
   const asExpected = aliveAfter ? fossilRefreshed : !retestAlive;
   return {
@@ -339,6 +363,7 @@ export async function retestEntry(entry: CatalogEntry, options: RetestOptions): 
     retestAlive,
     aliveFlagUpdated,
     fossilRefreshed,
+    deadRecordWritten,
     notes,
     asExpected,
   };
@@ -377,6 +402,7 @@ export function formatReport(report: RetestReport): string {
     ...report.requests.map(formatRequest),
     `  alive flag: ${String(report.aliveFlag)}${report.aliveFlagUpdated ? ` -> ${String(!report.aliveFlag)}` : ""}; re-test: ${report.retestAlive ? "alive" : "dead"}`,
     `  Fossil refreshed: ${report.fossilRefreshed ? "yes" : "no"}`,
+    ...(report.deadRecordWritten ? [`  dead record written: ${report.entryId}.dead.json`] : []),
     ...report.notes.map((note) => `  - ${note}`),
   ];
   return lines.join("\n");

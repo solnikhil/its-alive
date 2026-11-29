@@ -1,0 +1,16 @@
+{
+  "entryId": "frankfurter",
+  "testedAt": "2026-11-29T16:14:55.116Z",
+  "fossil": {
+    "url": "https://api.frankfurter.dev/v2/rates?base=USD&quotes=EUR,GBP,JPY,INR",
+    "httpStatus": 200,
+    "responseMs": 142,
+    "sha256": "1772e7b2f5cc0fe12cff9a713db1cbe96f493d161dfaa1b2e640ec7d34193d4a"
+  },
+  "second": {
+    "url": "https://api.frankfurter.dev/v2/rates?base=USD&quotes=EUR,GBP,JPY,INR&date=2020-03-20",
+    "httpStatus": 200,
+    "responseMs": 17,
+    "sha256": "5b278ac8639d5df73a8c5459b80f5f2b85933001926d2e12278b3c9cc7a113d1"
+  }
+}

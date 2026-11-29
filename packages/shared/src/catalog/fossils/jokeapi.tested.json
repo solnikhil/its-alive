@@ -1,0 +1,16 @@
+{
+  "entryId": "jokeapi",
+  "testedAt": "2026-11-29T16:15:42.727Z",
+  "fossil": {
+    "url": "https://v2.jokeapi.dev/joke/Programming,Pun?safe-mode&type=twopart&idRange=0-39",
+    "httpStatus": 200,
+    "responseMs": 520,
+    "sha256": "923233b48867d07d5e77bf139dc8a1d60d22f377ab5d80db4805517c4849c80e"
+  },
+  "second": {
+    "url": "https://v2.jokeapi.dev/joke/Programming,Pun?safe-mode&type=twopart&idRange=40-79",
+    "httpStatus": 200,
+    "responseMs": 321,
+    "sha256": "938e111151a5ae3d861963a00e42c6ae5c11e03ea506296a230e377852b8bb4f"
+  }
+}
