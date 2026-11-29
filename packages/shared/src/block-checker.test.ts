@@ -224,4 +224,16 @@ describe("createBlockCheckContext", () => {
     const { sampleUrls } = createBlockCheckContext([cyclic, withGetter, hostile]);
     expect([...sampleUrls]).toEqual(["https://a.example/1.png"]);
   });
+
+  // Found by Property 4 (block-checker.total.prop.test.ts), whose run hung on
+  // a `sparse` samples recipe of length 2^32 - 1; reduced by hand. Holes in
+  // the samples array cost no node, so the walk read every index.
+  it("stops at the node budget on a huge sparse samples array", () => {
+    const samples: unknown[] = new Array<unknown>(2 ** 32 - 1);
+    samples[0] = "https://a.example/first.png";
+    const started = Date.now();
+    const { sampleUrls } = createBlockCheckContext(samples);
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect([...sampleUrls]).toEqual(["https://a.example/first.png"]);
+  });
 });

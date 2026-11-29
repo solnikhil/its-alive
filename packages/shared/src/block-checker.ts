@@ -153,6 +153,9 @@ export function createBlockCheckContext(samples: readonly unknown[]): BlockCheck
     const keys = ownKeys(value);
     if (keys === UNREADABLE) return;
     for (const key of keys) {
+      // Stop reading keys once the budget is spent, not just stop recursing:
+      // a huge array would otherwise cost one descriptor read per element.
+      if (nodes > SAMPLE_WALK_LIMITS.maxNodes) return;
       if (typeof key !== "string") continue;
       const read = readOwn(value, key);
       if (read.state === "value") walk(read.value, depth + 1);
@@ -162,9 +165,12 @@ export function createBlockCheckContext(samples: readonly unknown[]): BlockCheck
   try {
     const count = readArrayLength(samples);
     if (count !== UNREADABLE) {
-      for (let i = 0; i < count; i += 1) {
+      // Every index costs a node, holes included, so `new Array(2 ** 32 - 1)`
+      // stops after maxNodes reads instead of four billion (Property 4).
+      for (let i = 0; i < count && nodes <= SAMPLE_WALK_LIMITS.maxNodes; i += 1) {
         const read = readOwn(samples, String(i));
         if (read.state === "value") walk(read.value, 0);
+        else nodes += 1;
       }
     }
   } catch {
