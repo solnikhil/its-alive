@@ -244,7 +244,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - _Requirements: 27.3, 27.5, 28.6_
 
 - [ ] 11. Build the Fetcher and `/api/run`
-  - [~] 11.1 Implement `packages/worker/src/fetcher.ts`
+  - [x] 11.1 Implement `packages/worker/src/fetcher.ts`
     - `assertCatalogUrl` as the only path to upstream `fetch`; parallel fetch with 4 s abort; User-Agent; 1 s per-host spacing and JokeAPI 120/min via `host_last_request`; 10-minute live-sample cache backed by the `fossils` table (Cache API optional on the custom domain); spacing or cache hit returns the cached sample or the labelled Fossil; Live_Card failure returns the Fossil with its original fetch time and real error; Dead_Card failure returns a failure Input_Record with the real error; falls back to the repo baseline Fossil when D1 has none
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 11.1, 11.2, 11.3_
   - [~] 11.2 Implement `packages/worker/src/run.ts`

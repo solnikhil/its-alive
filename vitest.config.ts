@@ -9,8 +9,10 @@ import { TEST_IP_SALT } from "./packages/worker/test/test-salt.ts";
 // `*.spec.ts` and are never collected here.
 //
 // Worker tests come in two projects:
-// - `worker`: pure Worker modules (budget, guards, validation, router
-//   validation, Visitor_Key) in Node.
+// - `worker`: Worker modules in Node: pure logic, and the handlers through
+//   the router against packages/worker/test/node-d1.ts (a D1Database over
+//   node:sqlite with migrations/ applied) with an injected upstream fetch.
+//   Also the adapter's own tests in packages/worker/test/.
 // - `worker-runtime`: `*.runtime.test.ts`, run inside workerd by
 //   @cloudflare/vitest-plugin with the bindings from the root wrangler.toml
 //   (task 10.5). The local D1 gets migrations/ applied by
@@ -33,7 +35,7 @@ export default defineConfig({
       {
         test: {
           name: "worker",
-          include: ["packages/worker/src/**/*.test.ts"],
+          include: ["packages/worker/src/**/*.test.ts", "packages/worker/test/**/*.test.ts"],
           exclude: [...configDefaults.exclude, WORKER_RUNTIME_TESTS],
           environment: "node",
         },
