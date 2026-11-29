@@ -1,0 +1,227 @@
+import { describe, expect, it } from "vitest";
+
+import { BLOCK_RULES, checkBlocks, createBlockCheckContext, type BlockCheckResult } from "./block-checker.ts";
+import { HARNESS_LIMITS } from "./creature-contract.ts";
+
+const IMAGE_URL = "https://images.metmuseum.org/CRDImages/ep/original/DT1567.jpg";
+const context = createBlockCheckContext([
+  { primaryImageSmall: IMAGE_URL, title: "Wheat Field with Cypresses" },
+  [{ lines: ["I met a traveller from an antique land"] }],
+]);
+
+/** The blocks the Tremor Bard example in creature-codegen.md returns. */
+function tremorBard(): unknown[] {
+  return [
+    { kind: "title", text: "Tremor Bard", shake: 0.3 },
+    { kind: "stat", label: "Magnitude", value: 2.4, unit: "M" },
+    { kind: "list", items: ["I met a traveller from an antique land", "Who said"] },
+    { kind: "text", text: "Verse 1" },
+    { kind: "button", label: "Next verse", action: "next" },
+  ];
+}
+
+function rejection(result: BlockCheckResult): { path: string; rule: string } {
+  expect(result.ok).toBe(false);
+  if (result.ok) throw new Error("accepted");
+  expect(result.message.length).toBeGreaterThan(0);
+  expect(result.message.length).toBeLessThanOrEqual(HARNESS_LIMITS.maxErrorMessageChars);
+  return { path: result.path, rule: result.rule };
+}
+
+function withBlock(index: number, block: unknown): unknown[] {
+  const blocks = tremorBard();
+  blocks[index] = block;
+  return blocks;
+}
+
+describe("accepts valid block lists", () => {
+  it("accepts the example from the creature contract", () => {
+    expect(checkBlocks(tremorBard(), context)).toEqual({ ok: true });
+  });
+
+  it("accepts every kind with its optional fields, and values at the range edges", () => {
+    const blocks = [
+      { kind: "title", text: "All kinds", glow: 1 },
+      { kind: "meter", label: "Dread", value: 0, shake: 0 },
+      { kind: "meter", label: "Joy", value: 1 },
+      { kind: "quote", text: "Look on my works", by: "Ozymandias" },
+      { kind: "image", src: IMAGE_URL, alt: "Cypresses" },
+      { kind: "stat", label: "Name", value: "Beagle" },
+      { kind: "button", label: "Poke", action: "" },
+    ];
+    expect(checkBlocks(blocks, context)).toEqual({ ok: true });
+  });
+
+  it("accepts null-prototype blocks", () => {
+    const title = Object.assign(Object.create(null) as object, { kind: "title", text: "Bare" });
+    expect(checkBlocks(withBlock(0, title), context)).toEqual({ ok: true });
+  });
+});
+
+describe("rejects each rule with the path of the first invalid field", () => {
+  const cases: [string, unknown, { path: string; rule: string }][] = [
+    ["not an array", { kind: "title" }, { path: "$", rule: "wrong-type" }],
+    ["two blocks", tremorBard().slice(3), { path: "$", rule: "block-count" }],
+    ["nine blocks", [...tremorBard(), ...tremorBard().slice(1)], { path: "$", rule: "block-count" }],
+    ["a block that is a string", withBlock(1, "stat"), { path: "$[1]", rule: "wrong-type" }],
+    ["a block that is a Date", withBlock(1, new Date(0)), { path: "$[1]", rule: "wrong-type" }],
+    ["a missing kind", withBlock(3, { text: "hi" }), { path: "$[3].kind", rule: "missing-field" }],
+    ["an unknown kind", withBlock(3, { kind: "chart", text: "hi" }), { path: "$[3].kind", rule: "unknown-kind" }],
+    ["first block not a title", withBlock(0, { kind: "text", text: "hi" }), { path: "$[0].kind", rule: "title-first" }],
+    ["a second title", withBlock(3, { kind: "title", text: "again" }), { path: "$[3].kind", rule: "single-title" }],
+    ["an unknown field", withBlock(3, { kind: "text", text: "hi", colour: "red" }), { path: "$[3].colour", rule: "unknown-field" }],
+    ["a field of another kind", withBlock(3, { kind: "text", text: "hi", by: "me" }), { path: "$[3].by", rule: "unknown-field" }],
+    ["a missing required field", withBlock(1, { kind: "stat", label: "Magnitude" }), { path: "$[1].value", rule: "missing-field" }],
+    ["null text", withBlock(3, { kind: "text", text: null }), { path: "$[3].text", rule: "wrong-type" }],
+    ["empty text", withBlock(3, { kind: "text", text: "" }), { path: "$[3].text", rule: "blank-text" }],
+    ["whitespace-only label", withBlock(4, { kind: "button", label: " \n\t", action: "next" }), { path: "$[4].label", rule: "blank-text" }],
+    ["an optional field set to undefined", withBlock(1, { kind: "stat", label: "M", value: 1, unit: undefined }), { path: "$[1].unit", rule: "wrong-type" }],
+    ["a stat value of NaN", withBlock(1, { kind: "stat", label: "M", value: Number.NaN }), { path: "$[1].value", rule: "not-finite" }],
+    ["a stat value of Infinity", withBlock(1, { kind: "stat", label: "M", value: Infinity }), { path: "$[1].value", rule: "not-finite" }],
+    ["a stat value that is an object", withBlock(1, { kind: "stat", label: "M", value: { n: 1 } }), { path: "$[1].value", rule: "wrong-type" }],
+    ["a meter above 1", withBlock(1, { kind: "meter", label: "Dread", value: 1.01 }), { path: "$[1].value", rule: "out-of-range" }],
+    ["a meter given as a string", withBlock(1, { kind: "meter", label: "Dread", value: "0.5" }), { path: "$[1].value", rule: "wrong-type" }],
+    ["a negative shake", withBlock(3, { kind: "text", text: "hi", shake: -0.1 }), { path: "$[3].shake", rule: "out-of-range" }],
+    ["a glow of NaN", withBlock(3, { kind: "text", text: "hi", glow: Number.NaN }), { path: "$[3].glow", rule: "not-finite" }],
+    ["an empty list", withBlock(2, { kind: "list", items: [] }), { path: "$[2].items", rule: "list-length" }],
+    ["a list of seven", withBlock(2, { kind: "list", items: ["a", "b", "c", "d", "e", "f", "g"] }), { path: "$[2].items", rule: "list-length" }],
+    ["a list item that is a number", withBlock(2, { kind: "list", items: ["a", 2] }), { path: "$[2].items[1]", rule: "wrong-type" }],
+    // eslint-disable-next-line no-sparse-arrays
+    ["a list with a hole", withBlock(2, { kind: "list", items: ["a", , "c"] }), { path: "$[2].items[1]", rule: "missing-field" }],
+    ["an image src not in the samples", withBlock(3, { kind: "image", src: "https://example.com/a.jpg", alt: "x" }), { path: "$[3].src", rule: "image-src-unknown" }],
+    ["an image src that differs in case", withBlock(3, { kind: "image", src: IMAGE_URL.toUpperCase(), alt: "x" }), { path: "$[3].src", rule: "image-src-unknown" }],
+    ["a non-string action", withBlock(4, { kind: "button", label: "Go", action: 1 }), { path: "$[4].action", rule: "wrong-type" }],
+    [
+      "no button",
+      [{ kind: "title", text: "T" }, { kind: "text", text: "a" }, { kind: "text", text: "b" }],
+      { path: "$", rule: "needs-button" },
+    ],
+    [
+      "no Result_Block",
+      [{ kind: "title", text: "T" }, { kind: "button", label: "a", action: "a" }, { kind: "button", label: "b", action: "b" }],
+      { path: "$", rule: "needs-result-block" },
+    ],
+  ];
+
+  it.each(cases)("%s", (_name, value, expected) => {
+    expect(rejection(checkBlocks(value, context))).toEqual(expected);
+  });
+
+  it("quotes odd keys and symbol keys in the path", () => {
+    expect(rejection(checkBlocks(withBlock(3, { kind: "text", text: "hi", "my key": 1 }), context))).toEqual({
+      path: '$[3]["my key"]',
+      rule: "unknown-field",
+    });
+    expect(rejection(checkBlocks(withBlock(3, { kind: "text", text: "hi", [Symbol("x")]: 1 }), context))).toEqual({
+      path: "$[3][Symbol(x)]",
+      rule: "unknown-field",
+    });
+  });
+
+  it("rejects an array with extra own keys", () => {
+    const blocks = Object.assign(tremorBard(), { extra: true });
+    expect(rejection(checkBlocks(blocks, context))).toEqual({ path: "$.extra", rule: "unknown-field" });
+  });
+
+  it("names only rules from BLOCK_RULES", () => {
+    for (const value of [null, [], tremorBard().slice(1), withBlock(1, 5)]) {
+      const result = checkBlocks(value, context);
+      if (!result.ok) expect(BLOCK_RULES).toContain(result.rule);
+    }
+  });
+});
+
+describe("never throws and never runs creature code", () => {
+  it("rejects a getter without calling it", () => {
+    let called = false;
+    const block = {
+      kind: "text",
+      get text(): string {
+        called = true;
+        throw new Error("boom");
+      },
+    };
+    expect(rejection(checkBlocks(withBlock(3, block), context))).toEqual({ path: "$[3].text", rule: "unreadable" });
+    expect(called).toBe(false);
+  });
+
+  it("rejects Proxies whose traps throw", () => {
+    const hostile = new Proxy(
+      {},
+      {
+        getOwnPropertyDescriptor: () => {
+          throw new Error("trap");
+        },
+        ownKeys: () => {
+          throw new Error("trap");
+        },
+        getPrototypeOf: () => Object.prototype,
+      },
+    );
+    expect(rejection(checkBlocks(withBlock(3, hostile), context))).toEqual({ path: "$[3].kind", rule: "unreadable" });
+
+    const hostileList = new Proxy(tremorBard(), {
+      ownKeys: () => {
+        throw new Error("trap");
+      },
+    });
+    expect(rejection(checkBlocks(hostileList, context))).toEqual({ path: "$", rule: "unreadable" });
+  });
+
+  it("rejects revoked Proxies at the root and inside a block", () => {
+    const { proxy, revoke } = Proxy.revocable([], {});
+    revoke();
+    expect(rejection(checkBlocks(proxy, context))).toEqual({ path: "$", rule: "unreadable" });
+    expect(rejection(checkBlocks(withBlock(1, proxy), context))).toEqual({ path: "$[1]", rule: "unreadable" });
+  });
+
+  it("does not loop on cyclic values", () => {
+    const block: Record<string, unknown> = { kind: "text", text: "hi" };
+    block.self = block;
+    expect(rejection(checkBlocks(withBlock(3, block), context))).toEqual({ path: "$[3].self", rule: "unknown-field" });
+
+    const items: unknown[] = ["a"];
+    items.push(items);
+    expect(rejection(checkBlocks(withBlock(2, { kind: "list", items }), context))).toEqual({
+      path: "$[2].items[1]",
+      rule: "wrong-type",
+    });
+  });
+
+  it("cuts long keys in paths so messages stay short", () => {
+    const result = checkBlocks(withBlock(3, { kind: "text", text: "hi", ["k".repeat(5000)]: 1 }), context);
+    const { path, rule } = rejection(result);
+    expect(rule).toBe("unknown-field");
+    expect(path.length).toBeLessThan(100);
+  });
+});
+
+describe("createBlockCheckContext", () => {
+  it("collects every http(s) string, at any depth, and nothing else", () => {
+    const { sampleUrls } = createBlockCheckContext([
+      { message: "https://images.dog.ceo/breeds/beagle/n02088364_1.jpg", status: "success" },
+      { a: [{ b: { c: "HTTP://Example.org/x.png" } }], d: "ftp://nope", e: "not a url", f: 3 },
+    ]);
+    expect([...sampleUrls].sort()).toEqual(["HTTP://Example.org/x.png", "https://images.dog.ceo/breeds/beagle/n02088364_1.jpg"]);
+  });
+
+  it("survives cycles, getters and hostile Proxies in samples", () => {
+    const cyclic: Record<string, unknown> = { url: "https://a.example/1.png" };
+    cyclic.self = cyclic;
+    const withGetter = {
+      get url(): string {
+        throw new Error("boom");
+      },
+    };
+    const hostile = new Proxy(
+      {},
+      {
+        ownKeys: () => {
+          throw new Error("trap");
+        },
+      },
+    );
+    const { sampleUrls } = createBlockCheckContext([cyclic, withGetter, hostile]);
+    expect([...sampleUrls]).toEqual(["https://a.example/1.png"]);
+  });
+});
