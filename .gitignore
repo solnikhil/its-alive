@@ -1,0 +1,26 @@
+# Secrets. Never commit these (Requirement 29.2).
+# .env holds OPENROUTER_API_KEY; .dev.vars is Wrangler's local secret file.
+.env*
+.dev.vars*
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Wrangler local state (includes local D1 data)
+.wrangler/
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# macOS
+.DS_Store
+
+# The /.kiro directory is part of the submission and must always be tracked.
+# Keep these re-includes last so no broad pattern above can hide it.
+!.kiro/
+!.kiro/**

@@ -1,0 +1,13 @@
+{
+  "name": "@its-alive/tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Repo tooling run off the edge: Resurrect_Script, the api-morgue MCP server and the Phase 0 generation harness. Tools that need the OpenRouter key are started only through npm scripts as `node --env-file=.env ...`.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@its-alive/shared": "0.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@its-alive/frame",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Locked_Frame static document, the Harness and the Renderer.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@its-alive/shared": "0.0.0"
+  }
+}

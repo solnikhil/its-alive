@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Property tests after task",
+      "description": "After each spec task finishes, run every fast-check property test (*.prop.test.ts) from the project root so a regression in any correctness property is reported straight back to the agent.",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "command",
+        "command": "npm run test:props"
+      },
+      "timeout": 300,
+      "enabled": true
+    }
+  ]
+}

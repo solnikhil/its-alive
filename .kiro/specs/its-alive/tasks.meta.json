@@ -1,0 +1,672 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Initialise git and write `.gitignore` before the first commit": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518966
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948532879
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950138440
+      }
+    ],
+    "1.2 Write `LICENSE` (MIT) and `README.md`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518973
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950143106
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950703743
+      }
+    ],
+    "1.3 Create the evidence log `docs/kiro-log.md`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518976
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950144151
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950704116
+      }
+    ],
+    "1.4 Set up workspace tooling per the design's module layout": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518979
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950144414
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950704687
+      }
+    ],
+    "1.5 Create the Post Task Execution hook that runs the property tests": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518983
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950711294
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950784272
+      }
+    ],
+    "1.6 Create the Agent Stop hook that lints changed files": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518986
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950711303
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950784287
+      }
+    ],
+    "1.7 Make the first commit": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518989
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950788151
+      }
+    ],
+    "2.1 Write `product.md` and `tech.md` (inclusion: always)": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518992
+      }
+    ],
+    "2.2 Write `sandbox-rules.md` (inclusion: fileMatch)": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518995
+      }
+    ],
+    "2.3 Write `creature-codegen.md` holding the creature contract": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948518998
+      }
+    ],
+    "2.4 Write `build-plan.md` (inclusion: manual)": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519001
+      }
+    ],
+    "2.5 Commit the steering files and add an evidence-log entry": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519004
+      }
+    ],
+    "3.1 Write `packages/shared/types.ts` and `packages/shared/creature-contract.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519007
+      }
+    ],
+    "3.2 Implement `packages/shared/trim.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519010
+      }
+    ],
+    "3.4 Write the 15 Catalog_Entries in `packages/shared/catalog/entries.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519012
+      }
+    ],
+    "3.5 Implement the Resurrect_Script in `tools/resurrect.ts` with its core in `tools/lib/retest.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519014
+      }
+    ],
+    "3.7 Capture a Fossil and a Second_Sample for every Live_Card": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519016
+      }
+    ],
+    "3.8 Create the File Save hook that re-tests a saved catalog API": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519018
+      }
+    ],
+    "3.9 Write the 66 Worked_Examples in `packages/shared/catalog/worked-examples.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519021
+      }
+    ],
+    "3.10 Implement build-time catalog validation in `packages/shared/catalog/validate.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519022
+      }
+    ],
+    "4.1 Implement the Pair_Scorer in `packages/shared/pair-score.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519024
+      }
+    ],
+    "4.5 Implement the Block_Checker in `packages/shared/block-checker.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519026
+      }
+    ],
+    "4.9 Implement the Marker_Formatter and Stream_Splitter in `packages/shared/markers.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519029
+      }
+    ],
+    "4.13 Implement the Parse_Check in `packages/shared/parse-check.ts` using acorn": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519031
+      }
+    ],
+    "5. Checkpoint - Ensure all shared-code tests pass": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519034
+      }
+    ],
+    "6.1 Implement the Harness in `packages/frame/harness.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519036
+      }
+    ],
+    "6.2 Implement the Node sandbox runner in `tools/phase0/sandbox-runner.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519038
+      }
+    ],
+    "6.3 Implement the shared verdict module `packages/shared/verdict.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519040
+      }
+    ],
+    "6.4 Prove the checks can fail using hand-written creatures": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519042
+      }
+    ],
+    "6.5 Implement the build-time prompt import and the Prompt_Builder": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519044
+      }
+    ],
+    "6.7 Implement the OpenRouter client in `packages/shared/openrouter.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519047
+      }
+    ],
+    "6.8 Implement the Phase 0 CLI in `tools/phase0/run.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519050
+      }
+    ],
+    "6.9 Create the File Save hook on `creature-codegen.md`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519052
+      }
+    ],
+    "6.10 Commit Phase 0 work and write evidence-log entries": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519055
+      }
+    ],
+    "7. Checkpoint - Phase 0 model gate": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519058
+      }
+    ],
+    "8. Checkpoint - Approve GitHub repository creation and first push": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519060
+      }
+    ],
+    "9.1 Implement the server in `tools/mcp/server.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519062
+      }
+    ],
+    "9.2 Register the server in `.kiro/settings/mcp.json`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519064
+      }
+    ],
+    "10.1 Write `wrangler.toml`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519066
+      }
+    ],
+    "10.2 Write D1 migration `migrations/0001_init.sql`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519069
+      }
+    ],
+    "10.3 Implement `packages/worker/src/db.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519071
+      }
+    ],
+    "10.4 Implement the router `packages/worker/src/index.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519073
+      }
+    ],
+    "11.1 Implement `packages/worker/src/fetcher.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519075
+      }
+    ],
+    "11.2 Implement `packages/worker/src/run.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519082
+      }
+    ],
+    "12.1 Implement `packages/worker/src/media.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519089
+      }
+    ],
+    "13.1 Build the Locked_Frame document and `public/_headers`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519093
+      }
+    ],
+    "13.2 Implement `scripts/check-csp-hashes.ts` and wire it into `npm run build`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519101
+      }
+    ],
+    "13.3 Implement `scripts/guard-frame-policy.ts` and create the Pre Tool Use hook": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519116
+      }
+    ],
+    "14.1 Write the deployed smoke script `tools/smoke.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519120
+      }
+    ],
+    "14.2 Build a placeholder Page shell with Vite": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519123
+      }
+    ],
+    "15. Checkpoint - Approve the first deploy": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519126
+      }
+    ],
+    "16. Deploy Phase 1 and run the smoke checks": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519129
+      }
+    ],
+    "17.1 Implement `packages/worker/src/quota.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519133
+      }
+    ],
+    "18.1 Implement `packages/worker/src/generate.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519136
+      }
+    ],
+    "18.2 Implement read-time SSE extraction in `packages/shared/sse-extract.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519138
+      }
+    ],
+    "18.4 Write the CPU budget harness for the generation path": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519140
+      }
+    ],
+    "19.1 Implement the frame runtime in `packages/frame/runtime.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519146
+      }
+    ],
+    "19.2 Implement a basic Renderer in `packages/frame/renderer.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519150
+      }
+    ],
+    "19.3 Implement the Page frame host in `packages/page/src/run/frame-host.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519153
+      }
+    ],
+    "20. Checkpoint - Sandbox rules hold in every engine": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519156
+      }
+    ],
+    "21.1 Implement the Run_Controller reducer in `packages/page/src/run/controller.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519159
+      }
+    ],
+    "21.3 Wire the Verdict_Engine in `packages/page/src/verdict/engine.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519161
+      }
+    ],
+    "22.1 Implement `packages/shared/bundle.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519163
+      }
+    ],
+    "22.3 Implement `packages/worker/src/publish.ts` and the abandoned-run sweep": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519165
+      }
+    ],
+    "22.5 Implement replay in `packages/page/src/run/replay.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519168
+      }
+    ],
+    "23.1 Implement a minimal run screen in the Page": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519170
+      }
+    ],
+    "23.2 Write the gate script `tools/gate/run-pairs.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519176
+      }
+    ],
+    "24. Checkpoint - Phase 2 gate on the deployed build by 7 PM IST, 2 Dec": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519178
+      }
+    ],
+    "25.1 Implement `packages/page/src/deck/`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519180
+      }
+    ],
+    "26.1 Implement `packages/page/src/panels/`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519182
+      }
+    ],
+    "26.2 Implement the ALIVE celebration and burial scene in `packages/page/src/verdict/`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519184
+      }
+    ],
+    "27.1 Complete `packages/frame/renderer.ts` and the frame stylesheet": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519186
+      }
+    ],
+    "28.1 Implement `/api/gallery` and `/api/graveyard` in `packages/worker/src/listings.ts`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519188
+      }
+    ],
+    "28.2 Implement the Gallery and Graveyard views in `packages/page/src/gallery/` and `packages/page/src/graveyard/`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519190
+      }
+    ],
+    "29.1 Implement Credit_Line display in `packages/page/src/credits/`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519193
+      }
+    ],
+    "29.2 Implement the Report_Button and `/api/report`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519194
+      }
+    ],
+    "29.3 Implement lab-voice messages in `packages/page/src/messages/`": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519197
+      }
+    ],
+    "29.4 Implement the bot check (Turnstile) behind a config flag": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519199
+      }
+    ],
+    "30.1 Write `tools/seed/` to produce and load six Seed_Creatures": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519201
+      }
+    ],
+    "31. Create the read-only sandbox reviewer agent (first to cut)": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519203
+      }
+    ],
+    "32. Checkpoint - Feature freeze at 11 PM IST, 3 Dec": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519205
+      }
+    ],
+    "33.1 Run the clean-browser Playwright suite against the deployed build": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519208
+      }
+    ],
+    "33.2 Run the deployed smoke checks and the secret scan": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519210
+      }
+    ],
+    "33.3 Keep the app free and online until 29 Jan 2027": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519212
+      }
+    ],
+    "33.4 Write the final evidence-log entries and commit": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519214
+      }
+    ],
+    "34. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795948519216
+      }
+    ]
+  }
+}

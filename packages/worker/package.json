@@ -1,0 +1,16 @@
+{
+  "name": "@its-alive/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Server: one Cloudflare Worker on the free plan, backed by one D1 database.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@its-alive/shared": "0.0.0"
+  }
+}

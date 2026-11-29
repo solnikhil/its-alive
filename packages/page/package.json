@@ -1,0 +1,20 @@
+{
+  "name": "@its-alive/page",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Page: React + Vite static SPA served outside the Locked_Frame.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@its-alive/frame": "0.0.0",
+    "@its-alive/shared": "0.0.0",
+    "acorn": "^8.19.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
