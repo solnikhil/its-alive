@@ -19,21 +19,15 @@
 // expected; the Resurrect_Script's status (1 or 2) when it was not; 1 when
 // another run held the lock for too long; 2 for unusable hook input.
 
-import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { CATALOG_ENTRIES_FROM_ROOT, FOSSIL_DIR_FROM_ROOT } from "@its-alive/shared";
-import {
-  acquireLock,
-  displayPath,
-  HookInputError,
-  parseHookInput,
-  planForSavedFile,
-  savedFilePath,
-} from "../lib/resurrect-hook.ts";
+import { acquireLock, displayPath, HookInputError, parseHookInput, readAll, savedFilePath } from "../lib/file-hook.ts";
+import { planForSavedFile } from "../lib/resurrect-hook.ts";
+import { npmScriptCommand, runCommand, type CommandResult } from "../lib/run-command.ts";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 const PREFIX = "resurrect-on-save:";
@@ -43,38 +37,9 @@ const LOCK_WAIT_MS = 60_000;
 /** Longest plausible run (`--all`, 15 entries) with margin; older locks are abandoned. */
 const LOCK_STALE_MS = 10 * 60_000;
 
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-interface ChildResult {
-  readonly status: number;
-  readonly output: string;
-}
-
 /** Runs `npm run resurrect -- <args>` from the repo root, capturing stdout and stderr in order. */
-function runResurrect(args: readonly string[]): Promise<ChildResult> {
-  // Under `npm run`, npm_execpath is npm's own CLI; running it with this Node
-  // avoids depending on the hook shell's PATH. No shell is involved, so the
-  // saved path is passed as one argument whatever characters it holds.
-  const npmCli = process.env.npm_execpath;
-  const npmArgs = ["run", "--silent", "resurrect", "--", ...args];
-  const child =
-    npmCli !== undefined && npmCli !== ""
-      ? spawn(process.execPath, [npmCli, ...npmArgs], { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"] })
-      : spawn("npm", npmArgs, { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"] });
-  const chunks: Buffer[] = [];
-  child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
-  child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
-  return new Promise((settle, fail) => {
-    child.on("error", fail);
-    child.on("close", (code, signal) => {
-      const output = Buffer.concat(chunks).toString("utf8");
-      settle({ status: code ?? 1, output: signal === null ? output : `${output}\n(resurrect stopped by ${signal})` });
-    });
-  });
+function runResurrect(args: readonly string[]): Promise<CommandResult> {
+  return runCommand(npmScriptCommand("resurrect", args), { cwd: repoRoot });
 }
 
 async function main(): Promise<{ readonly status: number; readonly report: string }> {
@@ -87,7 +52,7 @@ async function main(): Promise<{ readonly status: number; readonly report: strin
 
   let saved: string;
   try {
-    saved = savedFilePath(parseHookInput(await readStdin()), process.cwd());
+    saved = savedFilePath(parseHookInput(await readAll(process.stdin)), process.cwd());
   } catch (error: unknown) {
     if (error instanceof HookInputError) return { status: 2, report: `${PREFIX} ${error.message}` };
     throw error;

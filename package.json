@@ -29,6 +29,7 @@
     "resurrect": "node tools/resurrect.ts",
     "phase0": "node --env-file=.env tools/phase0/run.ts",
     "hook:resurrect-on-save": "node scripts/hooks/resurrect-on-save.ts",
+    "hook:seed-pairs-on-save": "node scripts/hooks/seed-pairs-on-save.ts",
     "probe:permission": "node scripts/probe-node-permission.ts"
   },
   "devDependencies": {

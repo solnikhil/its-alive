@@ -10,7 +10,7 @@ Design is the source of truth: `.kiro/specs/its-alive/design.md`. Phases and gat
 
 - Static front end: React 19 + Vite 8 SPA (`packages/page`), plus one static Locked_Frame document (`packages/frame`).
 - Cloudflare free plan only: static assets (with `public/_headers` for the Frame_Policy), **one** Worker, **one** D1 database. No other paid or extra services. A custom domain is required (the Cache API is a no-op on `*.workers.dev`); D1 is the source of truth for caching.
-- Model: OpenRouter chat-completions, streamed; model id comes from Server config (`MODEL_ID`), never hard-coded.
+- Model: OpenRouter chat-completions, streamed; model id comes from Server config (`MODEL_ID`), never hard-coded. The chosen id is recorded in the committed `config/model.json` (`{"modelId": null}` until checkpoint 7 sets it; reader `scripts/lib/model-config.ts`); repo tools and hooks read it from there, and the Worker's `MODEL_ID` is set from it.
 - Pinned toolchain (installed versions): Node 26.13.1 (`.nvmrc`, `engines >=26.13.1`, `@types/node` 26; run `nvm use`), TypeScript 6.0.3, Vite 8.4, React 19.3, Vitest 5.1, fast-check 4.11, Playwright 1.65 (`@playwright/test`), Wrangler 4.169, `@cloudflare/vitest-plugin` 1.10 (the deprecated `@cloudflare/vitest-pool-workers` is not used), ESLint 10 with typescript-eslint, acorn 8.19.
 - Language: TypeScript everywhere, ESM (`"type": "module"`). `tsconfig.base.json` is strict with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly` and `allowImportingTsExtensions`. Node scripts run as `.ts` directly via Node's type stripping, so use erasable syntax only (no enums, namespaces or parameter properties) and import with the `.ts` extension.
 
@@ -23,7 +23,7 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 - `packages/page`: React SPA: deck, panels, run controller, parse check, verdict engine, gallery, graveyard.
 - `packages/worker`: the Server: router, run/fetcher, media proxy, generate (SSE tee), publish, quota, provenance, db, prompt, build-time prompt import.
 - `tools`: resurrect CLI, api-morgue MCP server, Phase 0 terminal harness. Never deployed to the edge.
-- `scripts`: repo checks (`check-no-secrets.ts`, `lint-changed.ts`; the CSP hash check `check-csp-hashes.ts` comes later). `scripts/hooks/` holds entry points for Kiro command hooks that need more than a one-line command (`resurrect-on-save.ts`); their logic lives in `scripts/lib/` with unit tests.
+- `scripts`: repo checks (`check-no-secrets.ts`, `lint-changed.ts`; the CSP hash check `check-csp-hashes.ts` comes later). `scripts/hooks/` holds entry points for Kiro command hooks that need more than a one-line command (`resurrect-on-save.ts`, `seed-pairs-on-save.ts`); their logic lives in `scripts/lib/` with unit tests, and the shared hook input, path and lock code in `scripts/lib/file-hook.ts`, child processes in `scripts/lib/run-command.ts`.
 
 ## npm scripts
 
@@ -42,6 +42,7 @@ npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/
 | `phase0` | Phase 0 CLI (`tools/phase0/run.ts`, run as `node --env-file=.env`): `-- <model-id>...` runs the model gate over the Pairs in `docs/phase0/pairs.json` (drawn and saved on first use; `--seed`, `--redraw-pairs`), checks 1–5, up to two repairs, cost cap `--cap` (default and max $1); writes `docs/phase0/report-<model>.md` and `results-<model>.json`. `-- --seed-pairs --model <id>` prints only the survivors (File Save hook). Exit 0 complete, 1 stopped or host error, 2 usage. Makes paid calls: only at checkpoint 7 with the user's approval |
 | `probe:permission` | shows what `--permission` with no grants blocks on the running Node (`scripts/probe-node-permission.ts`); exits 1 if any network, file, process or worker capability is allowed |
 | `hook:resurrect-on-save` | File Save hook entry: reads the hook input JSON on stdin and re-tests the saved catalog file's API |
+| `hook:seed-pairs-on-save` | File Save hook entry for `creature-codegen.md` (`scripts/hooks/seed-pairs-on-save.ts`): reads the hook input JSON on stdin, regenerates the prompt module (fails with no model call on a missing file, unclosed front matter or empty body), then, if `config/model.json` names a model, runs `phase0 -- --seed-pairs --model <id> --cap 0.25` and prints the survivors. Skips while `modelId` is null, within 60 s of the last run (debounce) or while a run holds the lock. Runs without `--env-file`; only the phase0 child loads `.env`. Each run is about ten paid calls |
 
 ## Testing conventions
 
