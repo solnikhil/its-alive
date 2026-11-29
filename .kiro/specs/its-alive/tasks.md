@@ -259,7 +259,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 12.1 Implement `packages/worker/src/media.ts`
     - `assertMediaUrl` as the only path to image `fetch`: host in a Run entry's Allowed_Image_Hosts and exact URL present in a Trimmed_Sample the Server fetched for that Run; 403 with no upstream call otherwise; 4 s fetch; reject non-image content types and bodies over 1.5 MB, storing nothing; store bytes keyed by Run_Id and URL
     - _Requirements: 11.4, 11.5, 12.1, 12.2, 12.3, 12.4, 25.2_
-  - [~]* 12.2 Write property test that no URL outside the catalog is requested
+  - [x]* 12.2 Write property test that no URL outside the catalog is requested
     - **Property 11: Outbound requests stay inside the catalog**
     - Covers both `/api/run` (arbitrary bodies, query strings, headers) and `/api/media` (arbitrary URLs), with a fetch spy asserting every outbound URL
     - **Validates: Requirements 11.3, 11.5, 11.1, 11.4**
