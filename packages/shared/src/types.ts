@@ -151,6 +151,23 @@ export interface FetchFailure {
 /** What the Fetcher returns for one side of a Pair. */
 export type InputOutcome = InputRecord | FetchFailure;
 
+/** One side of a new Run as `/api/run` returns it (R9.1, R9.4). */
+export interface RunInput {
+  /** The Input_Record, or the failure of a Dead_Card (R10.7). */
+  readonly record: InputOutcome;
+  /** The entry's Second_Sample for ALIVE check 3; null for a Dead_Card, which has none (R3.3, R9.4). */
+  readonly secondSample: TrimmedSample | null;
+  /** The entry's Credit_Line, shown outside the Locked_Frame (R9.4, R38.1). */
+  readonly creditLine: CreditLine;
+}
+
+/** The body of a successful `/api/run` response (design "HTTP interface"). */
+export interface RunResponse {
+  readonly runId: string;
+  /** A, then B, in the order the visitor picked them. */
+  readonly inputs: readonly [RunInput, RunInput];
+}
+
 // ---------------------------------------------------------------------------
 // Blocks (R20.4, R20.5)
 

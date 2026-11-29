@@ -14,7 +14,9 @@ import { sql, utcDay } from "./db.ts";
 import { jsonResponse } from "./http.ts";
 import worker from "./index.ts";
 import { createApiRouter, defineRoute } from "./router.ts";
+import { createRoutes } from "./routes.ts";
 import { visitorKey } from "./visitor-key.ts";
+import { catalogAnswer, UpstreamSpy } from "../test/upstream-spy.ts";
 
 const [first, second] = CATALOG;
 if (first === undefined || second === undefined) throw new Error("the Catalog needs two entries");
@@ -94,10 +96,45 @@ describe("validation errors", () => {
 describe("/api/run write guard (R27.5)", () => {
   it("reaches the handler at 94,999 rows written today", async () => {
     await setWritesToday(env.DB, 94_999);
-    expect((await errorOf(await postJson("/api/run", { a: first.id, b: second.id }))).code).toBe("not-implemented");
+    // The real /api/run handler, with its upstreams answered by the spy.
+    const upstream = new UpstreamSpy(catalogAnswer(CATALOG));
+    const router = createApiRouter(createRoutes({ upstreamFetch: upstream.fetch, upstreamTimeoutMs: 1000 }));
+    const ctx = createExecutionContext();
+    const response = await router(
+      new IncomingRequest("https://lab.test/api/run", {
+        method: "POST",
+        body: JSON.stringify({ a: first.id, b: second.id }),
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.50" },
+      }),
+      env,
+      ctx,
+    );
+    await waitOnExecutionContext(ctx);
+    expect(response.status).toBe(200);
+    expect(upstream.urls.sort()).toEqual([first.url, second.url].sort());
   });
 
-  it("stops new Runs with 503 write-limit-reached at 95,000", async () => {
+  it("stops new Runs with 503 write-limit-reached at 95,000, before any upstream request", async () => {
+    await setWritesToday(env.DB, 95_000);
+    const upstream = new UpstreamSpy(catalogAnswer(CATALOG));
+    const router = createApiRouter(createRoutes({ upstreamFetch: upstream.fetch }));
+    const ctx = createExecutionContext();
+    const response = await router(
+      new IncomingRequest("https://lab.test/api/run", {
+        method: "POST",
+        body: JSON.stringify({ a: first.id, b: second.id }),
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.50" },
+      }),
+      env,
+      ctx,
+    );
+    await waitOnExecutionContext(ctx);
+    expect(response.status).toBe(503);
+    expect((await errorOf(response)).code).toBe("write-limit-reached");
+    expect(upstream.calls).toEqual([]);
+  });
+
+  it("stops the production route table at 95,000 too", async () => {
     await setWritesToday(env.DB, 95_000);
     const response = await postJson("/api/run", { a: first.id, b: second.id });
     expect(response.status).toBe(503);

@@ -122,6 +122,13 @@ describe("request validation (R25.1)", () => {
     await expectError(await postJson("/api/report", { creatureId: "c1", reason: "other" }), "not-implemented");
     await expectError(await postJson("/api/publish", { runId: "r1", attempt: 0, state: "buried", stage: "fetch" }), "not-implemented");
   });
+
+  it("routes /api/run to its handler (run.test.ts tests it with a D1)", async () => {
+    // The Node bindings throw on any use, so reaching D1 shows the request got past validation.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await expectError(await postJson("/api/run", { a: first.id, b: second.id }, { "CF-Connecting-IP": "203.0.113.9" }), "internal-error");
+    expect(errors.mock.calls.map((call) => String(call[0]))).toEqual(["[api] POST /api/run: Error"]);
+  });
 });
 
 describe("handlers and the request context", () => {

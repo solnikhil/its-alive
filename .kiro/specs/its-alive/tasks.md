@@ -247,7 +247,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 11.1 Implement `packages/worker/src/fetcher.ts`
     - `assertCatalogUrl` as the only path to upstream `fetch`; parallel fetch with 4 s abort; User-Agent; 1 s per-host spacing and JokeAPI 120/min via `host_last_request`; 10-minute live-sample cache backed by the `fossils` table (Cache API optional on the custom domain); spacing or cache hit returns the cached sample or the labelled Fossil; Live_Card failure returns the Fossil with its original fetch time and real error; Dead_Card failure returns a failure Input_Record with the real error; falls back to the repo baseline Fossil when D1 has none
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 11.1, 11.2, 11.3_
-  - [~] 11.2 Implement `packages/worker/src/run.ts`
+  - [x] 11.2 Implement `packages/worker/src/run.ts`
     - Accept only two ids; 400 naming an unknown id with no upstream call; 400 for the same id twice; ignore any URL, host or path in the request; unguessable Run_Id from `crypto.getRandomValues`; store the run row and both Input_Records; return Input_Records with Second_Samples and Credit_Lines; write a new Fossil at most once per cache lifetime; refuse new Runs past the daily write guard; bot-check hook point (enabled in task 29.4)
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 10.6, 10.8, 25.2, 27.5_
   - [ ]* 11.3 Write unit tests for `/api/run`
