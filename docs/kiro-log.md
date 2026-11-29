@@ -127,3 +127,11 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **What happened:** The task 1 entries and two spec entries were dated 2026-11-28, but commit `2f691ca` was made at 16:44 IST on 29 Nov 2026 and the design, tasks and repository files were all created on 29 Nov. `docs/node-permission-model.md` already said 29 Nov.
 - **What changed:** Those entries are now dated 2026-11-29. The umbrella-spec entry stays on 28 Nov (`requirements.md` was created at 23:49 IST that day). The MCP permission entry keeps 28 Nov because no file records when it happened.
 - **Links:** commit `8fb366c`; files `docs/kiro-log.md`
+
+### 2026-11-29 17:27 IST — Shared types depart from the design's data models in three places
+
+- **Trigger:** spec change
+- **Kiro feature:** spec (design)
+- **What happened:** Writing `packages/shared/src/types.ts` (task 3.1) against the design, the requirements and `creature-codegen.md` found three mismatches. The design's `TrimmedSample` is `{ data: unknown }`, but `alive.fetch` resolves to the sample itself and PoetryDB's sample is an array. The design's `InputRecord` has `source: "live" | "fossil" | "failed"` with a required sample, but the glossary defines an Input_Record as a sample and R22.6 treats a failed fetch as having no Input_Record. R25.4 requires an "error type from a fixed list" that no document defines.
+- **What changed:** `TrimmedSample` is a readonly `JsonValue`. `InputRecord` is `LiveInputRecord | FossilInputRecord`, and a failed fetch is a separate `FetchFailure`, with `InputOutcome` as their union. `ERROR_TYPES` (18 values) and their cause texts are now defined in `creature-contract.ts`, using the exact phrases from R22.8, R23.2 and R40.3.
+- **Links:** files `packages/shared/src/types.ts`, `packages/shared/src/creature-contract.ts`
