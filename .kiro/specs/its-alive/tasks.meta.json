@@ -113,6 +113,11 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795950788151
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950919027
       }
     ],
     "2.1 Write `product.md` and `tech.md` (inclusion: always)": [
@@ -120,6 +125,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948518992
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950924390
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795951183628
       }
     ],
     "2.2 Write `sandbox-rules.md` (inclusion: fileMatch)": [
@@ -127,6 +142,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948518995
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950924896
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795951183718
       }
     ],
     "2.3 Write `creature-codegen.md` holding the creature contract": [
@@ -134,6 +159,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948518998
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950926403
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795951184728
       }
     ],
     "2.4 Write `build-plan.md` (inclusion: manual)": [
@@ -141,6 +176,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519001
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950926535
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795951184939
       }
     ],
     "2.5 Commit the steering files and add an evidence-log entry": [
@@ -148,6 +193,11 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519004
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795951188922
       }
     ],
     "3.1 Write `packages/shared/types.ts` and `packages/shared/creature-contract.ts`": [
@@ -666,6 +716,13 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519216
+      }
+    ],
+    "1. Set up the repository foundation": [
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795950919034
       }
     ]
   }

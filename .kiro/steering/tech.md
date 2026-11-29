@@ -1,0 +1,68 @@
+---
+inclusion: always
+---
+
+# Tech: IT'S ALIVE!
+
+Design is the source of truth: `.kiro/specs/its-alive/design.md`. Phases and gates: `#build-plan`. Sandbox rules load from `sandbox-rules.md` when frame/worker files are touched; the creature contract lives in `creature-codegen.md`.
+
+## Stack (R41.1, R41.4)
+
+- Static front end: React 19 + Vite 8 SPA (`packages/page`), plus one static Locked_Frame document (`packages/frame`).
+- Cloudflare free plan only: static assets (with `public/_headers` for the Frame_Policy), **one** Worker, **one** D1 database. No other paid or extra services. A custom domain is required (the Cache API is a no-op on `*.workers.dev`); D1 is the source of truth for caching.
+- Model: OpenRouter chat-completions, streamed; model id comes from Server config (`MODEL_ID`), never hard-coded.
+- Pinned toolchain (installed versions): Node 24.12.0 (`.nvmrc`, `engines >=24.12.0`), TypeScript 6.0.3, Vite 8.4, React 19.3, Vitest 5.1, fast-check 4.11, Playwright 1.65 (`@playwright/test`), Wrangler 4.169, `@cloudflare/vitest-plugin` 1.10 (the deprecated `@cloudflare/vitest-pool-workers` is not used), ESLint 10 with typescript-eslint, acorn 8.19.
+- Language: TypeScript everywhere, ESM (`"type": "module"`). `tsconfig.base.json` is strict with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly` and `allowImportingTsExtensions`. Node scripts run as `.ts` directly via Node's type stripping, so use erasable syntax only (no enums, namespaces or parameter properties) and import with the `.ts` extension.
+
+## Module layout
+
+npm workspaces: `packages/shared`, `packages/frame`, `packages/page`, `packages/worker`, `tools`. Source lives under each package's `src/`.
+
+- `packages/shared`: anything that must behave identically in two runtimes. Catalog, fossils, worked examples and build-time validation; Block_Checker (Page and Server use the same function, R20.9); Pair_Scorer; Marker_Formatter + Stream_Splitter; Trimmed_Sample builder (1,536-byte cap); Bundle schema and serialiser; creature contract; types. Pure, no platform APIs.
+- `packages/frame`: Locked_Frame HTML (inline script and style only, hashed into the CSP), Harness (built to one string), Renderer.
+- `packages/page`: React SPA: deck, panels, run controller, parse check, verdict engine, gallery, graveyard.
+- `packages/worker`: the Server: router, run/fetcher, media proxy, generate (SSE tee), publish, quota, provenance, db, prompt, build-time prompt import.
+- `tools`: resurrect CLI, api-morgue MCP server, Phase 0 terminal harness. Never deployed to the edge.
+- `scripts`: repo checks (`check-no-secrets.ts`, `lint-changed.ts`; the CSP hash check `check-csp-hashes.ts` comes later).
+
+## npm scripts
+
+| Script | Does |
+| --- | --- |
+| `build` | builds every workspace that has a build script |
+| `typecheck` | `tsc` at the root and in every workspace |
+| `test` | `vitest --run` over all projects |
+| `test:props` | `vitest --run` on `*.prop.test.ts` only (run by the PostTaskExec hook) |
+| `lint` / `lint:changed` | ESLint on the repo / on files changed against HEAD (run by the Stop hook) |
+| `check:secrets` | scans staged files and the built front-end bundle for OpenRouter key patterns |
+| `with-key` | `node --env-file=.env`; the only way Node tools get the key |
+
+## Testing conventions
+
+- Vitest projects in `vitest.config.ts`: `shared`, `frame`, `page`, `tools`, `scripts`. The Worker project is added with `wrangler.toml` and runs under `@cloudflare/vitest-plugin`.
+- Unit tests: `*.test.ts(x)`, co-located with the code. Property tests: `*.prop.test.ts`, one property per file. Browser tests: Playwright `*.spec.ts` on Chromium, WebKit and Firefox, never collected by Vitest.
+- Property tests use fast-check with at least 100 runs and carry the tag comment `Feature: its-alive, Property N: <text>` plus `**Validates: Requirements X.Y**`. Implement only the numbered properties in design.md.
+- No mocks or fake data to make a test pass; tests check real behaviour of the code under test.
+- Every property-test counterexample goes into `docs/kiro-log.md` with the shrunk value.
+
+## Secrets (R29)
+
+- The OpenRouter key exists only in `.env` as `OPENROUTER_API_KEY`, in Wrangler's local secret loading for `wrangler dev`, and in production via a user-run `wrangler secret put OPENROUTER_API_KEY`. The Worker binding is `OPENROUTER_API_KEY`.
+- Never open, read, print, log, copy or commit `.env`, `.dev.vars` or the key. Never put it in responses, error messages, the front-end bundle or the repo. OpenRouter errors surface as a category only, never raw provider headers.
+- `IP_SALT` is a secret too. Store only `Visitor_Key = HMAC-SHA256(IP, IP_SALT)`, never the raw IP.
+- Node 24's `--permission` restricts file system, child processes and workers but does **not** block the network (no `--allow-net` until Node 25). Never rely on it for network isolation; see `docs/node-permission-model.md`.
+
+## Platform limits (Workers + D1 free plan, R27)
+
+- **10 ms CPU** per request. Stream bytes, don't parse them: `/api/generate` tees the OpenRouter SSE and stores the raw text; text extraction happens in the browser.
+- **50 D1 queries** and **50 outgoing subrequests** per invocation. `db.batch()` counts as one query. At most 100 bound parameters per query.
+- **2 MB** max per row/BLOB: Bundles, Generation_Text and images each in rows of at most 2 MB; upstream images over 1.5 MB are refused.
+- **100,000 rows written per UTC day** (account-wide, resets 00:00 UTC). At 95,000 the Server stops creating Runs and shows the quota message. 500 MB per database.
+- Model quota: 150 calls/day global, 10/day per Visitor_Key, `max_tokens = 2000`, OpenRouter key capped at USD 1/day.
+- Upstream politeness: User-Agent naming IT'S ALIVE! with a contact URL, 4 s timeout, at least 1 s between requests to one host, 10-minute sample cache, JokeAPI at most 120 req/min. Outbound URLs come only from the Catalog, never from client input.
+- `compatibility_date` 2026-11-17 or later so `request.signal` fires on client disconnect.
+
+## Licence constraints
+
+- Repo is MIT. Open-Meteo's free tier is non-commercial and requires CC BY 4.0 credit: no ads, payments or subscriptions, ever.
+- Museum images only from CC0/public-domain sources (Cleveland `cc0=1`, Met public-domain objects).

@@ -24,7 +24,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
 
 ### Phase 0: Foundation and model gate
 
-- [ ] 1. Set up the repository foundation
+- [x] 1. Set up the repository foundation
   - [x] 1.1 Initialise git and write `.gitignore` before the first commit
     - Run `git init` in `/Users/nikhil/its-alive`
     - `.gitignore` ignores `.env*`, `.dev.vars*`, `node_modules/`, `dist/`, `.wrangler/`, `coverage/`, `playwright-report/`, `test-results/`; it never ignores `.kiro/` (add an explicit `!.kiro/` and `!.kiro/**` after any broad pattern)
@@ -50,27 +50,27 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 1.6 Create the Agent Stop hook that lints changed files
     - `.kiro/hooks/lint-on-stop.json`: trigger `Stop`, command `npm run lint:changed`
     - _Requirements: 29.2_
-  - [-] 1.7 Make the first commit
+  - [x] 1.7 Make the first commit
     - Re-run the `git check-ignore` checks from 1.1, then stage files by name and commit
     - _Requirements: 43.1, 43.2_
 
 - [ ] 2. Write the steering files in `.kiro/steering/`
-  - [~] 2.1 Write `product.md` and `tech.md` (inclusion: always)
+  - [x] 2.1 Write `product.md` and `tech.md` (inclusion: always)
     - `product.md`: audience, tone, the Frankenstein-lab voice, the creature loop, what ALIVE means, the out-of-scope list
     - `tech.md`: stack (React + Vite, one Worker, one D1, static assets), module layout, testing conventions, the secret rules above, platform limits (10 ms CPU, 50 queries, 50 subrequests, 2 MB rows, 100,000 writes/day)
     - _Requirements: 27.2, 27.3, 27.4, 29.2, 41.1, 41.4_
-  - [~] 2.2 Write `sandbox-rules.md` (inclusion: fileMatch)
+  - [x] 2.2 Write `sandbox-rules.md` (inclusion: fileMatch)
     - fileMatch on `packages/frame/**`, `packages/page/src/run/frame-host*`, `public/_headers`, `packages/worker/src/**`, `tools/phase0/sandbox-runner*`
     - States the exact iframe attributes, the Frame_Policy verbatim, the Harness stub list, the 10 s watchdog, the Port-only rule, outbound URL rules, and "never loosen without the user's approval"
     - _Requirements: 11.1, 11.4, 15.2, 15.3, 15.6, 16.1, 16.2, 16.3, 16.4, 16.5, 17.3, 17.4_
-  - [~] 2.3 Write `creature-codegen.md` holding the creature contract
+  - [x] 2.3 Write `creature-codegen.md` holding the creature contract
     - Self-contained, with no file references or `#[[file:...]]` includes, because the Worker imports the body as text at build time with front matter stripped
     - Covers: the four Marker_Lines and their order; EARS-form requirements ("WHEN ... THE SYSTEM SHALL ..."); the four top-level names and `meta` shape; purity of `view` and `on`; no network, eval, timers or DOM; random numbers and the clock must not affect output; `alive.fetch("A")`/`alive.fetch("B")` exactly once each; JSON-safe state; the eight Block kinds and their fields; 3–8 Blocks with one leading title, a button and a Result_Block; the real-combination instruction with one good and one side-by-side (unwanted) example; the DESIGN statement of which value from which input changes which Block; the repair instruction to return a complete replacement with all four markers
     - _Requirements: 13.10, 19.1, 19.8, 20.1, 20.2, 20.3, 20.4, 22.3, 24.1, 24.2, 24.3, 42.1_
-  - [~] 2.4 Write `build-plan.md` (inclusion: manual)
+  - [x] 2.4 Write `build-plan.md` (inclusion: manual)
     - Phases 0–3 and final checks with IST deadlines, the Phase 0 gate (7 of 10 ALIVE on one model, one prompt improvement allowed), the Phase 2 gate (by 7 PM IST 2 Dec), feature freeze (11 PM IST 3 Dec), the stop-and-ask list, the cost caps, the cut order and the never-cut list
     - _Requirements: 41.2_
-  - [~] 2.5 Commit the steering files and add an evidence-log entry
+  - [-] 2.5 Commit the steering files and add an evidence-log entry
     - _Requirements: 43.2_
 
 - [ ] 3. Build shared types, the catalog and its saved samples
@@ -189,6 +189,8 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - _Requirements: 13.2, 13.3, 13.5, 13.6, 13.8, 13.9, 28.7, 29.2_
   - [~] 6.8 Implement the Phase 0 CLI in `tools/phase0/run.ts`
     - Run as `node --env-file=.env` via an npm script; draws 10 Pairs of Live_Cards from a recorded seed (seed and pairs saved to `docs/phase0/pairs.json`); for each candidate model id passed on the command line, generates, splits, parse-checks, runs and applies checks 1–5 with up to two repairs; prints the three panels; keeps a running cost total and aborts before any call that would take the whole run past $1; writes a per-model report to `docs/phase0/report-<model>.md` without any key material
+    - Each per-model report records: ALIVE count out of 10; first-attempt ALIVE count (no repair used); failed checks and repairs used per Pair; median time to first token; median and total generation time; output tokens; cost; and the full source of every creature that reached ALIVE, so task 7 can pick examples
+    - Checks 1–5 only: check 6 (replay) needs the Bundle code from task 22 and is not run in Phase 0
     - A `--seed-pairs --model <id>` mode prints only survivors, for the hook in 6.9
     - _Requirements: 13.1, 13.2, 14.1, 14.4, 19.2, 21.2, 22.1, 22.4, 22.5, 28.7, 37.2_
   - [~] 6.9 Create the File Save hook on `creature-codegen.md`
@@ -199,7 +201,10 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - _Requirements: 43.2_
 
 - [~] 7. Checkpoint - Phase 0 model gate
-  - Ask the user to approve the candidate model list and the $1 spend before the first paid run. Run the CLI and report per-model results: ALIVE count out of 10, failed checks, repairs used, cost.
+  - Ask the user to approve the candidate model list and the $1 spend before the first paid run. Run the CLI and write the Phase 0 report for the user in `docs/phase0/report.md`.
+  - Per model, the report gives: ALIVE count out of 10; first-attempt ALIVE count; failed checks and repairs used; median time to first token; median and total generation time; output tokens; cost.
+  - The report also gives: the recommended model and why; three example creatures, including the weakest one that passed; and anything in the brief that turned out wrong.
+  - The gate counts checks 1–5 only. Check 6 (replay) is not part of the Phase 0 gate because it needs the Bundle code from task 22; the Verdict_Engine (task 21.3) adds it.
   - Gate: at least one model reaches 7 of 10 ALIVE. If none does, one prompt improvement to `creature-codegen.md` and one re-run are allowed (log the change). If the gate still fails, stop and ask the user. Do not spend past the cap without approval.
   - Record the chosen model id for `MODEL_ID` and log the result.
 

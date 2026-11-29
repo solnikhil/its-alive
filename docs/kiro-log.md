@@ -25,7 +25,7 @@ All times are India time (IST). Newest entries go at the bottom.
 
 ## Entries
 
-Entries dated 28 Nov 2026 were written after the fact on the same day. Their exact times were not recorded.
+Entries dated 28 and 29 Nov 2026 without a time were written after the fact on the same day. Their exact times were not recorded. Their dates come from file creation times and the commit time of `2f691ca` (29 Nov 2026 16:44 IST).
 
 ### 2026-11-28 — Spec scope changed from three specs to one umbrella spec
 
@@ -35,7 +35,7 @@ Entries dated 28 Nov 2026 were written after the fact on the same day. Their exa
 - **What changed:** The planned vibe-coding vs. spec comparison for the write-up no longer exists in its original form.
 - **Links:** files `.kiro/specs/its-alive/requirements.md`, `.kiro/specs/its-alive/design.md`, `.kiro/specs/its-alive/tasks.md`
 
-### 2026-11-28 — Spec settled the brief's open questions
+### 2026-11-29 — Spec settled the brief's open questions
 
 - **Trigger:** spec change
 - **Kiro feature:** spec
@@ -54,7 +54,7 @@ Entries dated 28 Nov 2026 were written after the fact on the same day. Their exa
 - **What changed:** Kiro did not work around the rule. It wrote a setup script for the user to run instead.
 - **Links:** none
 
-### 2026-11-28 — Tasks phase deviated from the design
+### 2026-11-29 — Tasks phase deviated from the design
 
 - **Trigger:** spec change
 - **Kiro feature:** spec
@@ -64,7 +64,7 @@ Entries dated 28 Nov 2026 were written after the fact on the same day. Their exa
 - **What changed:** `tasks.md` carries both changes; the design update is due in task 10.2.
 - **Links:** files `.kiro/specs/its-alive/tasks.md`
 
-### 2026-11-28 — Repository created
+### 2026-11-29 — Repository created
 
 - **Trigger:** none (milestone)
 - **Kiro feature:** spec (task 1.1)
@@ -72,26 +72,58 @@ Entries dated 28 Nov 2026 were written after the fact on the same day. Their exa
 - **What changed:** The repository exists with no commits yet.
 - **Links:** files `.gitignore`
 
-### 2026-11-28 — Deprecated Workers test package replaced; TypeScript pinned
+### 2026-11-29 — Deprecated Workers test package replaced; TypeScript pinned
 
 - **Trigger:** corrected mistake
 - **Kiro feature:** spec (tasks)
 - **What happened:** `tasks.md` named `@cloudflare/vitest-pool-workers`, which is deprecated. Its pinned old `wrangler`/`miniflare` brought 6 high-severity `npm audit` findings. Separately, `typescript-eslint` supports only TypeScript below 6.1.
 - **What changed:** Task 1.4 installed the successor `@cloudflare/vitest-plugin` instead (`npm audit`: 0 findings) and pinned TypeScript to `~6.0.3`. `tasks.md` (tasks 1.4 and 10.5) and the comment in `vitest.config.ts` now name the new package.
-- **Links:** commit for task 1.7; files `package.json`, `package-lock.json`, `vitest.config.ts`, `.kiro/specs/its-alive/tasks.md`
+- **Links:** commit `2f691ca`; files `package.json`, `package-lock.json`, `vitest.config.ts`, `.kiro/specs/its-alive/tasks.md`
 
-### 2026-11-28 — Node `--permission` does not block the network on Node 24
+### 2026-11-29 — Node `--permission` does not block the network on Node 24
 
 - **Trigger:** spec change (finding, decision pending)
 - **Kiro feature:** spec (Phase 0 sandbox isolation)
 - **What happened:** On the pinned Node 24.12.0, `--permission` blocked file reads, child processes and worker threads, but `fetch('https://example.com')` returned HTTP 200, and `--allow-net` is not a recognised flag.
 - **What changed:** Task 6.2 cannot rely on `--permission` alone to keep model-written code off the network. The isolation approach is pending a decision with the user.
-- **Links:** commit for task 1.7; files `docs/node-permission-model.md`, `.nvmrc`
+- **Links:** commit `2f691ca`; files `docs/node-permission-model.md`, `.nvmrc`
 
-### 2026-11-28 — Hook commands adjusted for Kiro's hook I/O contract
+### 2026-11-29 — Hook commands adjusted for Kiro's hook I/O contract
 
 - **Trigger:** spec change
 - **Kiro feature:** hook
 - **What happened:** On Stop hooks, Kiro reads stdout as a JSON stop decision and uses stderr as the reason on exit 1, so plain `npm run lint:changed` output on stdout would be misread. The default 60 s hook timeout is too short for the property test suite.
 - **What changed:** The Agent Stop hook runs `npm run --silent lint:changed 1>&2` instead of `npm run lint:changed`. The Post Task Execution hook has `timeout: 300`.
-- **Links:** commit for task 1.7; files `.kiro/hooks/lint-on-stop.json`, `.kiro/hooks/property-tests-after-task.json`
+- **Links:** commit `2f691ca`; files `.kiro/hooks/lint-on-stop.json`, `.kiro/hooks/property-tests-after-task.json`
+
+### 2026-11-29 16:46 IST — Five steering files written
+
+- **Trigger:** none (milestone)
+- **Kiro feature:** steering (tasks 2.1–2.4)
+- **What happened:** Wrote `.kiro/steering/`: `product.md` and `tech.md` (inclusion: always), `sandbox-rules.md` (fileMatch on the frame, frame host, `_headers`, Worker and Phase 0 sandbox runner), `creature-codegen.md` (fileMatch) and `build-plan.md` (manual).
+- **What changed:** Product voice, stack, secret rules, platform limits, sandbox rules, the creature contract and the phase plan now load into Kiro's context where they apply.
+- **Links:** commit for task 2.5; files `.kiro/steering/product.md`, `.kiro/steering/tech.md`, `.kiro/steering/sandbox-rules.md`, `.kiro/steering/creature-codegen.md`, `.kiro/steering/build-plan.md`
+
+### 2026-11-29 16:48 IST — `creature-codegen.md` is both steering and the model's system prompt
+
+- **Trigger:** spec change
+- **Kiro feature:** steering
+- **What happened:** The body of `creature-codegen.md` is the system prompt the Worker sends to the model (imported as text at build time with front matter stripped), so it is self-contained with no file references. The task list did not fix its inclusion mode; manual inclusion was considered.
+- **What changed:** It uses inclusion `fileMatch` on the prompt, creature contract, Block checker, markers, Harness, Parse_Check, verdict and `tools/phase0/**` files. Kiro then sees the same contract the model sees whenever it edits code that builds or checks creatures, without relying on someone remembering to include it by hand.
+- **Links:** commit for task 2.5; files `.kiro/steering/creature-codegen.md`
+
+### 2026-11-29 16:49 IST — Phase 0 report requirements were missing from tasks 6.8 and 7
+
+- **Trigger:** spec change
+- **Kiro feature:** spec (tasks), found while writing steering
+- **What happened:** Writing `build-plan.md` showed that tasks 6.8 and 7 asked only for ALIVE count, failed checks, repairs and cost, which is less than the user's Phase 0 report needs. Neither task said that check 6 (replay) cannot run in Phase 0.
+- **What changed:** Task 6.8's per-model report now records first-attempt ALIVE count, median time to first token, median and total time, output tokens, cost and every ALIVE creature's source. Task 7 now writes `docs/phase0/report.md` with those per-model figures, the recommended model and why, three example creatures including the weakest that passed, and anything in the brief that turned out wrong. Both tasks state that the Phase 0 gate counts checks 1–5 only, because check 6 needs the Bundle code from task 22.
+- **Links:** commit for task 2.5; files `.kiro/specs/its-alive/tasks.md`, `.kiro/steering/build-plan.md`
+
+### 2026-11-29 16:50 IST — Evidence-log dates corrected
+
+- **Trigger:** corrected mistake
+- **Kiro feature:** spec (evidence log)
+- **What happened:** The task 1 entries and two spec entries were dated 2026-11-28, but commit `2f691ca` was made at 16:44 IST on 29 Nov 2026 and the design, tasks and repository files were all created on 29 Nov. `docs/node-permission-model.md` already said 29 Nov.
+- **What changed:** Those entries are now dated 2026-11-29. The umbrella-spec entry stays on 28 Nov (`requirements.md` was created at 23:49 IST that day). The MCP permission entry keeps 28 Nov because no file records when it happened.
+- **Links:** commit for task 2.5; files `docs/kiro-log.md`
