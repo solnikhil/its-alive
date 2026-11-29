@@ -92,7 +92,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Live fetch of the fixed and second URL with a 4 s limit each and the IT'S ALIVE! User-Agent with contact URL; trim; replace `fossils/<id>.fossil.json` and `fossils/<id>.second.json` and record the test time only when both succeed with every field; otherwise keep files and print the real error; report alive-flag mismatch and change it only with `--update-alive`; non-zero exit with the valid-id list for an unknown id; print id, HTTP status, response time and whether the Fossil was refreshed
     - Accept either an id or a catalog file path, so the hook in 3.8 can pass the saved file
     - _Requirements: 4.1, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
-  - [ ]* 3.6 Write unit tests for the Resurrect_Script with a mocked fetch
+  - [x]* 3.6 Write unit tests for the Resurrect_Script with a mocked fetch
     - Files untouched on failure, timeout and missing field; report fields; unknown id exit status; alive flag unchanged without the flag
     - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6_
   - [x] 3.7 Capture a Fossil and a Second_Sample for every Live_Card

@@ -185,6 +185,166 @@ describe("retestEntry", () => {
   });
 });
 
+describe("retestEntry with files that already exist (R7.3)", () => {
+  const hangUntilAborted: () => typeof fetch = () => (_input, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => {
+        reject(init.signal?.reason as Error);
+      });
+    });
+
+  it("keeps the old Fossil, Second_Sample and test record when the second request times out", async () => {
+    await writeFile(join(dir, "dog-ceo.fossil.json"), "OLD FOSSIL");
+    await writeFile(join(dir, "dog-ceo.second.json"), "OLD SECOND");
+    await writeFile(join(dir, "dog-ceo.tested.json"), "OLD RECORD");
+    const hang = hangUntilAborted();
+    const fetcher: typeof fetch = (input, init) =>
+      input === dog.url ? Promise.resolve(json({ message: "https://images.dog.ceo/new.jpg" })) : hang(input, init);
+    const report = await retestEntry(dog, { ...options(fetcher, systemClock), timeoutMs: 20, spacer: new HostSpacer(fakeClock()) });
+
+    const [fixed, second] = report.requests;
+    expect(fixed.ok).toBe(true);
+    expect(second.ok).toBe(false);
+    if (!second.ok) expect(second.error).toBe("timed out after 0.02 s");
+    expect(report.fossilRefreshed).toBe(false);
+    expect(report.notes).toContain("not refreshed: the existing Fossil and Second_Sample are unchanged");
+    expect(await readFile(join(dir, "dog-ceo.fossil.json"), "utf8")).toBe("OLD FOSSIL");
+    expect(await readFile(join(dir, "dog-ceo.second.json"), "utf8")).toBe("OLD SECOND");
+    expect(await readFile(join(dir, "dog-ceo.tested.json"), "utf8")).toBe("OLD RECORD");
+    expect((await readdir(dir)).sort()).toEqual(["dog-ceo.fossil.json", "dog-ceo.second.json", "dog-ceo.tested.json"]);
+  });
+
+  it("keeps the old files when the fixed URL answers without a field to keep", async () => {
+    await writeFile(join(dir, "dog-ceo.fossil.json"), "OLD FOSSIL");
+    await writeFile(join(dir, "dog-ceo.second.json"), "OLD SECOND");
+    const fetch = tableFetch({
+      [dog.url]: () => json({ status: "success" }),
+      [dog.secondUrl]: () => json({ message: "https://images.dog.ceo/b.jpg" }),
+    });
+    const report = await retestEntry(dog, options(fetch));
+    const [fixed] = report.requests;
+    expect(fixed.ok).toBe(false);
+    if (!fixed.ok) {
+      expect(fixed.error).toContain('missing field "message"');
+      expect(fixed.httpStatus).toBe(200);
+    }
+    expect(report.fossilRefreshed).toBe(false);
+    expect(await readFile(join(dir, "dog-ceo.fossil.json"), "utf8")).toBe("OLD FOSSIL");
+    expect(await readFile(join(dir, "dog-ceo.second.json"), "utf8")).toBe("OLD SECOND");
+    expect(await readdir(dir)).not.toContain("dog-ceo.tested.json");
+  });
+});
+
+describe("the printed report (R7.6)", () => {
+  // Each request takes `stepMs` on the monotonic clock, so response times are known.
+  function steppingFetch(clock: { advance(ms: number): void }, stepMs: number, table: Readonly<Record<string, () => Response>>): typeof fetch {
+    const inner = tableFetch(table);
+    return async (input, init) => {
+      clock.advance(stepMs);
+      return inner(input, init);
+    };
+  }
+
+  function steppingClock(): Clock & { advance(ms: number): void } {
+    let t = 0;
+    return {
+      now: () => new Date("2026-11-29T12:00:00.000Z"),
+      monotonicMs: () => t,
+      sleep: (ms) => {
+        t += ms;
+        return Promise.resolve();
+      },
+      advance: (ms) => {
+        t += ms;
+      },
+    };
+  }
+
+  it("gives the id, each request's HTTP status and response time, and that the Fossil was refreshed", async () => {
+    const clock = steppingClock();
+    const fetch = steppingFetch(clock, 250, {
+      [dog.url]: () => json({ message: "https://images.dog.ceo/breeds/beagle/1.jpg" }),
+      [dog.secondUrl]: () => json({ message: "https://images.dog.ceo/breeds/pug/2.jpg" }),
+    });
+    const report = await retestEntry(dog, options(fetch, clock));
+    expect(report.entryId).toBe("dog-ceo");
+    expect(report.requests.map((r) => [r.role, r.httpStatus, r.responseMs])).toEqual([
+      ["fixed", 200, 250],
+      ["second", 200, 250],
+    ]);
+    expect(report.fossilRefreshed).toBe(true);
+
+    const lines = formatReport(report).split("\n");
+    expect(lines[0]).toBe(`dog-ceo (${dog.name}) tested 2026-11-29T12:00:00.000Z`);
+    expect(lines[1]).toMatch(/^ {2}fixed {3}HTTP 200 {4}\s+250 ms {2}ok, \d+ bytes$/);
+    expect(lines[2]).toBe(`          ${dog.url}`);
+    expect(lines[3]).toMatch(/^ {2}second {2}HTTP 200 {4}\s+250 ms {2}ok, \d+ bytes$/);
+    expect(lines[4]).toBe(`          ${dog.secondUrl}`);
+    expect(lines).toContain("  Fossil refreshed: yes");
+  });
+
+  it("says the Fossil was not refreshed, with the status or 'no response' of each failed request", async () => {
+    const clock = steppingClock();
+    const fetch = steppingFetch(clock, 40, {
+      [dog.url]: () => new Response("busy", { status: 503, statusText: "Service Unavailable" }),
+    });
+    const report = await retestEntry(dog, options(fetch, clock));
+    expect(report.requests.map((r) => [r.httpStatus, r.responseMs, r.ok])).toEqual([
+      [503, 40, false],
+      [undefined, 40, false],
+    ]);
+    const printed = formatReport(report);
+    expect(printed).toMatch(/fixed {3}HTTP 503 {4}\s+40 ms {2}error: HTTP 503 Service Unavailable/);
+    expect(printed).toMatch(/second {2}no response\s+40 ms {2}error: fetch failed: no route for /);
+    expect(printed).toContain("  Fossil refreshed: no");
+    expect(printed).toContain("  alive flag: true; re-test: dead");
+  });
+});
+
+describe("the alive flag (R7.4)", () => {
+  const realEntries = new URL("../../packages/shared/src/catalog/entries.ts", import.meta.url);
+  let entriesPath: string;
+  beforeEach(async () => {
+    entriesPath = join(dir, "entries.ts");
+    await writeFile(entriesPath, await readFile(realEntries, "utf8"));
+  });
+
+  const answersAgain = () =>
+    tableFetch({
+      [quotable.url]: () => json({ content: "one", author: "Ada" }),
+      [quotable.secondUrl]: () => json({ content: "two", author: "Ada" }),
+    });
+
+  it("leaves entries.ts byte-for-byte unchanged without --update-alive, for a Dead_Card that answers", async () => {
+    const before = await readFile(entriesPath, "utf8");
+    const report = await retestEntry(quotable, { ...options(answersAgain()), entriesPath });
+    expect(report.aliveFlag).toBe(false);
+    expect(report.retestAlive).toBe(true);
+    expect(report.aliveFlagUpdated).toBe(false);
+    expect(await readFile(entriesPath, "utf8")).toBe(before);
+    expect(formatReport(report)).toContain("  alive flag: false; re-test: alive");
+  });
+
+  it("leaves entries.ts byte-for-byte unchanged without --update-alive, for a Live_Card that fails", async () => {
+    const before = await readFile(entriesPath, "utf8");
+    const report = await retestEntry(dog, { ...options(tableFetch({})), entriesPath });
+    expect(report.retestAlive).toBe(false);
+    expect(report.aliveFlagUpdated).toBe(false);
+    expect(await readFile(entriesPath, "utf8")).toBe(before);
+  });
+
+  it("changes only that entry's flag with --update-alive", async () => {
+    const before = await readFile(entriesPath, "utf8");
+    const report = await retestEntry(quotable, { ...options(answersAgain()), entriesPath, updateAlive: true });
+    expect(report.aliveFlagUpdated).toBe(true);
+    expect(report.fossilRefreshed).toBe(true);
+    const after = await readFile(entriesPath, "utf8");
+    const changed = before.split("\n").filter((line, i) => line !== after.split("\n")[i]);
+    expect(changed).toEqual(["  alive: false,"]);
+    expect(formatReport(report)).toContain("  alive flag: false -> true; re-test: alive");
+  });
+});
+
 describe("describeFetchError", () => {
   it("keeps every message in the cause chain with its error code", () => {
     const cause = Object.assign(new Error("certificate has expired"), { code: "CERT_HAS_EXPIRED" });
