@@ -38,6 +38,35 @@ export interface CreditLine {
 }
 
 /**
+ * A path naming one value to keep from an upstream JSON response when
+ * building a Trimmed_Sample (R1.1, R10.3). The full grammar and semantics are
+ * documented on `trimSample` in trim.ts; in short:
+ *
+ * - `a.b.c`: object keys, separated by dots.
+ * - `[]`: every item of an array, e.g. `data[].t` or a root array `[].title`.
+ * - `[n]`: the item at index n of an array, e.g. `[][1]` (column 1 of every row).
+ * - `{x,y,z}`: as the last step only, shorthand for several sibling keys,
+ *   e.g. `features[].properties.{mag,place,time}`.
+ */
+export type FieldPath = string;
+
+/**
+ * Per-entry trimming rules applied while building a Trimmed_Sample, before
+ * the 1,536-byte budget (R2.6, R10.4).
+ */
+export interface TrimRules {
+  /**
+   * Caps arrays at a maximum length by keeping their first items. Each key is
+   * a FieldPath (no `{...}` group) naming an array inside the kept fields;
+   * paths through `[]` cap every matching array, a final `[]` is optional
+   * (`features` and `features[]` are the same cap) and the root array is
+   * `[]`. Example for PoetryDB:
+   * `{ "[]": 1, "[].lines": 12 }` keeps the first poem and its first 12 lines.
+   */
+  readonly maxItems?: Readonly<Record<FieldPath, number>>;
+}
+
+/**
  * One API in the Catalog (R1.1). The Fossil and Second_Sample are stored
  * beside the entry in `catalog/fossils/`, not in this record (R1.3).
  */
@@ -48,8 +77,10 @@ export interface CatalogEntry {
   readonly description: string;
   /** The fixed URL, with its fixed parameter set (R1.1). */
   readonly url: string;
-  /** The fields to keep when building a Trimmed_Sample (R1.1, R10.3). */
-  readonly fields: readonly string[];
+  /** The fields to keep when building a Trimmed_Sample (R1.1, R10.3). See `FieldPath`. */
+  readonly fields: readonly FieldPath[];
+  /** Optional per-entry trimming rules, e.g. PoetryDB's 12-line cap (R2.6). */
+  readonly trimRules?: TrimRules;
   /** The second URL or parameter set, used to take the Second_Sample (R1.1). */
   readonly secondUrl: string;
   /** Hosts the Media_Proxy may fetch images from for this entry (R1.1, R11.4). */
