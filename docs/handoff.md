@@ -166,7 +166,7 @@ local D1 with `migrations/` applied: the 50-query budget, batch counting, the
 `writes_day` counter and the 95,000 write guard on `/api/run`, Visitor_Key
 rows holding no raw IP, unknown routes, validation errors, the assets
 fall-through and the scheduled handler. Since tasks 11 and 12 it also runs
-`run.runtime.test.ts` (32 cases) and `media.runtime.test.ts` (32 cases): the
+`run.runtime.test.ts` (32 cases) and `media.runtime.test.ts` (25 cases): the
 same `/api/run` and `/api/media` cases the Node `worker` project runs over
 `packages/worker/test/node-d1.ts`, from `packages/worker/test/cases/`, with
 the upstreams answered by a recording spy, so nothing reaches the network.
