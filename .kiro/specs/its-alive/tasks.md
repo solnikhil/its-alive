@@ -154,7 +154,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Lives in shared code so the Phase 0 harness and the Page run the same check; the Page's `parse-check/` module re-exports it
     - Parse without executing; exactly the four top-level declarations; `setup` the only async function; `meta` an object literal with string `name` and valid `mood`; failures carry the broken rule or the parser's message, line and column
     - _Requirements: 18.3, 18.4, 19.2, 19.3, 19.4, 19.5_
-  - [ ]* 4.14 Write unit tests for the Parse_Check
+  - [x]* 4.14 Write unit tests for the Parse_Check
     - Syntax error with line/column; extra top-level statement; second async function; bad mood; `meta` not a literal
     - _Requirements: 18.4, 19.2, 19.3, 19.4, 19.5_
 

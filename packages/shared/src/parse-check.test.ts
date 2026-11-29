@@ -221,6 +221,139 @@ describe("clock and randomness are warnings, not failures (R16.6)", () => {
   });
 });
 
+describe("Parse_Check edge cases (task 4.14)", () => {
+  /** The single issue of a failing check. */
+  function onlyIssue(code: string) {
+    const result = parseCheck(code);
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("accepted");
+    expect(result.issues).toHaveLength(1);
+    return result.issues[0];
+  }
+
+  describe("a syntax error carries the parser's message, line and column (R18.4)", () => {
+    it.each([
+      ["an unterminated string", `${META}\nfunction view(state) {\n  return ["oops];\n}`, "Unterminated string constant", 3, 11],
+      ["an unclosed brace at the end", `${META}\n${SETUP}\n${VIEW}\nfunction on(action, state) {\n  return state;`, "Unexpected token", 5, 16],
+      // In a classic script `await` is an identifier, so acorn stops at the word after it.
+      ["await outside an async function", `${META}\n${SETUP}\nfunction view(state) {\n  await state;\n  return [];\n}\n${ON}`, "Unexpected token", 4, 9],
+      ["a reserved word as a name", `${META}\n${SETUP}\nfunction view(class) { return []; }\n${ON}`, "Unexpected keyword 'class'", 3, 15],
+    ])("for %s", (_name, code, message, line, column) => {
+      expect(onlyIssue(code)).toEqual({ rule: "syntax", errorType: "syntax", message, line, column });
+    });
+
+    it("counts lines across CRLF line endings", () => {
+      const code = `${META}\r\nfunction view(state) {\r\n  return [;\r\n}`;
+      expect(onlyIssue(code)).toMatchObject({ rule: "syntax", line: 3, column: 11 });
+    });
+
+    it("renders the syntax error as one located line", () => {
+      const result = parseCheck(`${META}\nfunction view(state) {\n  return [;\n}`);
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(describeParseFailure(result)).toBe("line 3, column 11: Unexpected token [syntax]");
+    });
+
+    it("reports only the syntax error, not contract rules the broken code would also break", () => {
+      const code = `const meta = make();\nasync function view(state) { return [ }`;
+      expect(rules(parseCheck(code))).toEqual(["syntax"]);
+    });
+  });
+
+  describe("an extra top-level statement is named where it starts (R19.2)", () => {
+    // A variable declaration is located at the name it declares.
+    it.each([
+      ["an if statement", "if (true) {}", 1],
+      ["a for loop", "for (;;) {}", 1],
+      ["a var", "var x = 1;", 5],
+      ["a labelled statement", "lab: {}", 1],
+      ["an assignment", "x = 1;", 1],
+      ["a const arrow helper", "const helper = () => 1;", 7],
+      ["a block", "{ }", 1],
+    ])("rejects %s after the four declarations", (_name, extra, column) => {
+      const issue = onlyIssue(creature({ extra }));
+      expect(issue).toMatchObject({ rule: "extra-statement", errorType: "contract", line: 5, column });
+    });
+
+    it("names each extra statement, in order, with its line", () => {
+      const result = parseCheck(`let a = 1;\n${creature({ extra: "if (a) {}" })}`);
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.issues.map((i) => [i.rule, i.line, i.column])).toEqual([
+        ["extra-statement", 1, 5],
+        ["extra-statement", 6, 1],
+      ]);
+    });
+  });
+
+  describe("a second async function (R19.4)", () => {
+    it("rejects a second top-level async function", () => {
+      const result = parseCheck(creature({ extra: "async function load() { return 1; }" }));
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.issues.map((i) => [i.rule, i.line])).toEqual([
+        ["extra-statement", 5],
+        ["only-setup-async", 5],
+      ]);
+      expect(result.issues[1]?.message).toBe("function load must not be async; setup is the only async function");
+    });
+
+    it("rejects an async on, with its location", () => {
+      const issue = onlyIssue(creature({ on: "async function on(action, state) { return state; }" }));
+      expect(issue).toMatchObject({ rule: "only-setup-async", line: 4, column: 1 });
+    });
+
+    it("rejects an async function nested inside setup", () => {
+      const setup = 'async function setup(alive) {\n  async function more() { return alive.fetch("B"); }\n  return { a: await alive.fetch("A"), b: await more() };\n}';
+      const issue = onlyIssue(creature({ setup }));
+      expect(issue).toMatchObject({ rule: "only-setup-async", line: 3, column: 3 });
+    });
+  });
+
+  describe("a bad mood (R19.3)", () => {
+    it.each([
+      ["in the wrong case", '"Cute"'],
+      ["with spaces", '" cute"'],
+      ["empty", '""'],
+      ["a number", "1"],
+      ["a variable", "cute"],
+      ["a template with a substitution", "`${'cute'}`"],
+      ["a call", 'String("cute")'],
+      ["null", "null"],
+    ])("rejects a mood %s", (_name, mood) => {
+      const issue = onlyIssue(creature({ meta: `const meta = { name: "Blob", mood: ${mood} };` }));
+      expect(issue).toMatchObject({ rule: "meta-shape", errorType: "contract", line: 1 });
+      expect(issue.message).toContain("meta.mood");
+    });
+
+    it("accepts each of the three moods", () => {
+      for (const mood of ["cute", "ominous", "absurd"]) {
+        expect(parseCheck(creature({ meta: `const meta = { name: "Blob", mood: "${mood}" };` }))).toMatchObject({ ok: true, meta: { name: "Blob", mood } });
+      }
+    });
+  });
+
+  describe("meta not an object literal (R19.3)", () => {
+    it.each([
+      ["an identifier", "const meta = base;"],
+      ["a frozen literal", 'const meta = Object.freeze({ name: "a", mood: "cute" });'],
+      ["an array", 'const meta = ["a", "cute"];'],
+      ["a string", 'const meta = "a cute blob";'],
+      ["a constructed object", "const meta = new Object();"],
+      ["a conditional", 'const meta = true ? { name: "a", mood: "cute" } : {};'],
+      ["a sequence", 'const meta = (0, { name: "a", mood: "cute" });'],
+      ["a function", "const meta = () => ({});"],
+    ])("rejects meta as %s", (_name, meta) => {
+      const issue = onlyIssue(creature({ meta }));
+      expect(issue).toMatchObject({ rule: "meta-shape", errorType: "contract", line: 1 });
+    });
+
+    it("rejects a meta with no initialiser as the wrong form with no literal", () => {
+      expect(rules(parseCheck(creature({ meta: "let meta;" })))).toEqual(["declaration-form", "meta-shape"]);
+    });
+  });
+});
+
 describe("describeParseFailure", () => {
   it("renders one located line per issue", () => {
     const result = parseCheck(creature({ extra: "let x = 1;" }));
