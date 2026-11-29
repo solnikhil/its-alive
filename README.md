@@ -13,7 +13,7 @@ The research and the brief were prepared outside Kiro, before the build started.
 
 ## Running locally
 
-Use the Node version pinned in `.nvmrc`.
+Use Node 26.13.1, the version in `.nvmrc` (`nvm use`). Older Nodes are refused, because their `--permission` does not block the network and the Phase 0 sandbox depends on it.
 
 ```sh
 npm install
@@ -25,6 +25,17 @@ npm run lint        # lint the code
 ```
 
 Node tools that need the OpenRouter key read it from a local `.env` file (`OPENROUTER_API_KEY`) through `node --env-file=.env`, which the npm scripts already pass. The key is never committed, and `.env` is ignored by git.
+
+## Phase 0 build status
+
+The Phase 0 model gate is built but has not been run yet. It runs at checkpoint 7, after the user approves the spend.
+
+```sh
+npm run phase0 -- <model-id>...                  # 10 recorded Pairs per model, checks 1-5, up to two repairs
+npm run phase0 -- --seed-pairs --model <model-id> # print only the Pairs that come out ALIVE
+```
+
+It makes paid OpenRouter calls with the key from `.env`. The whole run is capped at $1 (`--cap`). The Pairs are in `docs/phase0/pairs.json`, and each model's report goes to `docs/phase0/`. See `tools/phase0/cli.ts` for every flag.
 
 ## Licence
 

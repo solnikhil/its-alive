@@ -31,6 +31,10 @@
     "4.4 Write property test for pair score monotonicity": {
       "status": "passed",
       "lastRunTimestamp": 1795972890281
+    },
+    "6.6 Write property test for front-matter stripping": {
+      "status": "passed",
+      "lastRunTimestamp": 1795974680838
     }
   },
   "executionHistory": {
@@ -452,6 +456,11 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795972910763
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795973207545
       }
     ],
     "6.1 Implement the Harness in `packages/frame/harness.ts`": [
@@ -459,6 +468,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519036
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795973214176
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795974524318
       }
     ],
     "6.2 Implement the Node sandbox runner in `tools/phase0/sandbox-runner.ts`": [
@@ -466,6 +485,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519038
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795974532802
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795975676121
       }
     ],
     "6.3 Implement the shared verdict module `packages/shared/verdict.ts`": [
@@ -473,6 +502,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519040
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795973215157
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795974524865
       }
     ],
     "6.4 Prove the checks can fail using hand-written creatures": [
@@ -480,6 +519,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519042
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795975682423
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795977194615
       }
     ],
     "6.5 Implement the build-time prompt import and the Prompt_Builder": [
@@ -487,6 +536,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519044
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795973216159
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795974525866
       }
     ],
     "6.7 Implement the OpenRouter client in `packages/shared/openrouter.ts`": [
@@ -494,6 +553,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519047
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795973216738
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795974526404
       }
     ],
     "6.8 Implement the Phase 0 CLI in `tools/phase0/run.ts`": [
@@ -501,6 +570,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519050
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795977199488
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795979527283
       }
     ],
     "6.9 Create the File Save hook on `creature-codegen.md`": [
@@ -508,6 +587,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519052
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795979531988
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795980038550
       }
     ],
     "6.10 Commit Phase 0 work and write evidence-log entries": [
@@ -515,6 +604,11 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795948519055
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795980038563
       }
     ],
     "7. Checkpoint - Phase 0 model gate": [
@@ -1036,6 +1130,16 @@
         "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
         "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
         "timestamp": 1795953218166
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795974533317
+      },
+      {
+        "executionId": "b469b51e-860e-456f-90c8-22256df16e88",
+        "chatSessionId": "sess_7717bda8-268b-4ad6-a684-0587e9b4fe81",
+        "timestamp": 1795975676106
       }
     ],
     "12.2 Write property test that no URL outside the catalog is requested": [

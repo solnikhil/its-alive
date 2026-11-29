@@ -158,45 +158,45 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Syntax error with line/column; extra top-level statement; second async function; bad mood; `meta` not a literal
     - _Requirements: 18.4, 19.2, 19.3, 19.4, 19.5_
 
-- [-] 5. Checkpoint - Ensure all shared-code tests pass
+- [x] 5. Checkpoint - Ensure all shared-code tests pass
   - Ensure all tests pass, ask the user if questions arise. Commit, and log any property counterexamples found in tasks 3–4.
 
 - [ ] 6. Build the Phase 0 terminal generation harness
-  - [~] 6.1 Implement the Harness in `packages/frame/harness.ts`
+  - [x] 6.1 Implement the Harness in `packages/frame/harness.ts`
     - Written once and built to a single string used by both the Node sandbox runner and the Locked_Frame
     - Shadows and freezes `fetch`, `XMLHttpRequest`, `importScripts`, dynamic `import`, `WebSocket`, `EventSource`, `Worker`, `setTimeout`, `setInterval`, `eval`, `Function` and DOM globals with stubs that report a fault; seeded xorshift `Math.random`; fixed `Date`; provides `alive.fetch("A"|"B")` over a message channel; catches errors and unhandled rejections and reports type, message (at most 2,000 characters) and running function; checks JSON round-trip of `setup` and `on` state
     - _Requirements: 16.3, 16.4, 16.6, 18.1, 18.5, 19.6, 19.7_
-  - [~] 6.2 Implement the Node sandbox runner in `tools/phase0/sandbox-runner.ts`
+  - [x] 6.2 Implement the Node sandbox runner in `tools/phase0/sandbox-runner.ts`
     - Runs each Execution in a fresh child process started with an empty environment (`env: {}`, so `OPENROUTER_API_KEY` is absent), `--permission` with no filesystem, child-process or worker grants, and `--disallow-code-generation-from-strings`; loads Harness + Creature_Code; kills the child after 10 s and reports a timeout fault; records every `alive.fetch` in a Fetch_Log in the parent
     - _Requirements: 16.3, 16.5, 17.5, 21.7_
-  - [~] 6.3 Implement the shared verdict module `packages/shared/verdict.ts`
+  - [x] 6.3 Implement the shared verdict module `packages/shared/verdict.ts`
     - Pure checks 1–5 over Fetch_Logs, Results and fault reports, plus a slot for check 6 supplied by the caller; stops at the first failure with number, name and error text; compares image Blocks by `src`; ignores anything the creature claims
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.9, 21.10, 24.4_
-  - [~] 6.4 Prove the checks can fail using hand-written creatures
+  - [x] 6.4 Prove the checks can fail using hand-written creatures
     - Fixtures in `tools/phase0/fixtures/`: one good creature, and broken ones that show undefined, ignore one input, have a dead button, throw, never fetch B, loop forever and try the network
     - Tests (required, not optional) run each through the sandbox runner and verdict module: the good one passes checks 1–5; each broken one fails the expected check (2, 3, 4, 5, 1, 5 timeout, 5 fault); a test asserts the child process sees no `OPENROUTER_API_KEY`
     - Log in the evidence log any check that wrongly passes a broken creature, and fix it before continuing
     - _Requirements: 16.3, 16.5, 21.3, 21.4, 21.5, 21.6, 21.7_
-  - [~] 6.5 Implement the build-time prompt import and the Prompt_Builder
+  - [x] 6.5 Implement the build-time prompt import and the Prompt_Builder
     - `packages/worker/src/prompt-import.ts` (used by the Worker build and the Phase 0 CLI): reads `.kiro/steering/creature-codegen.md`, strips front matter, embeds the body; fails naming the file when it is missing or the body is empty
     - `packages/worker/src/prompt.ts`: builds first-generation prompts from the body, both Trimmed_Samples and the Block list, and repair prompts adding the previous Creature_Code, failed check name and error text truncated to 2,000 characters
     - _Requirements: 13.1, 22.2, 42.1, 42.2_
-  - [~]* 6.6 Write property test for front-matter stripping
+  - [x]* 6.6 Write property test for front-matter stripping
     - **Property 13: Front-matter stripping yields the body**
     - **Validates: Requirements 42.3**
-  - [~] 6.7 Implement the OpenRouter client in `packages/shared/openrouter.ts`
+  - [x] 6.7 Implement the OpenRouter client in `packages/shared/openrouter.ts`
     - Fetch-based so it runs in Node and the Worker; one streamed chat-completions call with low reasoning effort and `max_tokens: 2000`; model id passed in; 45 s/10 s-idle and 30 s/10 s-idle timeouts; abort signal support; maps errors and credit-limit responses to categories; never logs or returns the key or raw provider headers; returns usage cost when the provider reports it
     - _Requirements: 13.2, 13.3, 13.5, 13.6, 13.8, 13.9, 28.7, 29.2_
-  - [~] 6.8 Implement the Phase 0 CLI in `tools/phase0/run.ts`
+  - [x] 6.8 Implement the Phase 0 CLI in `tools/phase0/run.ts`
     - Run as `node --env-file=.env` via an npm script; draws 10 Pairs of Live_Cards from a recorded seed (seed and pairs saved to `docs/phase0/pairs.json`); for each candidate model id passed on the command line, generates, splits, parse-checks, runs and applies checks 1–5 with up to two repairs; prints the three panels; keeps a running cost total and aborts before any call that would take the whole run past $1; writes a per-model report to `docs/phase0/report-<model>.md` without any key material
     - Each per-model report records: ALIVE count out of 10; first-attempt ALIVE count (no repair used); failed checks and repairs used per Pair; median time to first token; median and total generation time; output tokens; cost; and the full source of every creature that reached ALIVE, so task 7 can pick examples
     - Checks 1–5 only: check 6 (replay) needs the Bundle code from task 22 and is not run in Phase 0
     - A `--seed-pairs --model <id>` mode prints only survivors, for the hook in 6.9
     - _Requirements: 13.1, 13.2, 14.1, 14.4, 19.2, 21.2, 22.1, 22.4, 22.5, 28.7, 37.2_
-  - [~] 6.9 Create the File Save hook on `creature-codegen.md`
+  - [x] 6.9 Create the File Save hook on `creature-codegen.md`
     - `.kiro/hooks/seed-pairs-on-prompt-save.json`: trigger `PostFileSave`, matcher `\.kiro/steering/creature-codegen\.md$`, command `npm run phase0 -- --seed-pairs --model "$MODEL_ID"`, timeout 900 seconds; the CLI's cost cap still applies
     - _Requirements: 42.1, 42.3_
-  - [~] 6.10 Commit Phase 0 work and write evidence-log entries
+  - [-] 6.10 Commit Phase 0 work and write evidence-log entries
     - Sweep for hook catches, counterexamples, spec changes and corrected mistakes not yet logged
     - _Requirements: 43.2_
 
