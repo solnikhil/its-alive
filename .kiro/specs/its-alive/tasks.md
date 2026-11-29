@@ -285,8 +285,8 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Drifted hash, extra sandbox token, extra policy token, `allow-same-origin` added, `connect-src` relaxed, hash-only change allowed
     - _Requirements: 15.5, 15.7_
 
-- [ ] 14. Prepare the first deploy
-  - [~] 14.1 Write the deployed smoke script `tools/smoke.ts`
+- [x] 14. Prepare the first deploy
+  - [x] 14.1 Write the deployed smoke script `tools/smoke.ts`
     - Against a base URL: Frame_Policy header served verbatim on the frame path; `/api/run` with an unknown id returns 400 naming it; `/api/gallery` and `/api/graveyard` respond; front-end bundle passes `check:secrets`
     - _Requirements: 9.2, 15.3, 29.2, 41.2_
   - [x] 14.2 Build a placeholder Page shell with Vite
