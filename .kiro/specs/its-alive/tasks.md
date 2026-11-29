@@ -208,7 +208,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - Gate: at least one model reaches 7 of 10 ALIVE. If none does, one prompt improvement to `creature-codegen.md` and one re-run are allowed (log the change). If the gate still fails, stop and ask the user. Do not spend past the cap without approval.
   - Record the chosen model id for `MODEL_ID` and log the result.
 
-- [-] 8. Checkpoint - Approve GitHub repository creation and first push
+- [x] 8. Checkpoint - Approve GitHub repository creation and first push
   - Stop and ask the user before creating the GitHub repo or pushing. Before the push, run `npm run check:secrets` and confirm `.env*` and `.dev.vars*` are ignored and `.kiro/` is tracked.
 
 ### Phase 1: Catalog, Worker, D1 and deploy
