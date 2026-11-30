@@ -9,9 +9,11 @@
 import type { ApiErrorBody, ApiErrorCode } from "@its-alive/shared";
 import { expect } from "vitest";
 import type { WorkerEnv } from "../../src/env.ts";
+import type { GenerationDeadlines } from "../../src/generate.ts";
 import { createApiRouter, type ApiRouter } from "../../src/router.ts";
 import { createRoutes } from "../../src/routes.ts";
 import type { BotCheck } from "../../src/run.ts";
+import { FakeOpenRouter } from "../fake-openrouter.ts";
 import { TestClock, UpstreamSpy } from "../upstream-spy.ts";
 
 export interface WorkerHarness {
@@ -29,6 +31,17 @@ export interface LabOptions {
   /** The upstream deadline; short so timeout cases finish quickly. */
   readonly timeoutMs?: number;
   readonly botCheck?: BotCheck;
+  /** Bindings to set over the harness's, e.g. a MODEL_ID and a test key for the Generator. */
+  readonly env?: Partial<WorkerEnv>;
+  /** Short generation deadlines, so deadline cases finish quickly. Default: the real ones. */
+  readonly generationDeadlines?: GenerationDeadlines;
+}
+
+/** A request the router is handling: its response, and the context's waitUntil work. */
+export interface Dispatched {
+  readonly response: Response;
+  /** Resolves when everything the handler passed to `waitUntil` has finished. */
+  readonly settled: Promise<void>;
 }
 
 export class Lab {
@@ -36,6 +49,7 @@ export class Lab {
   readonly clock: TestClock;
   readonly upstream: UpstreamSpy;
   readonly images: UpstreamSpy;
+  readonly openRouter: FakeOpenRouter;
   readonly router: ApiRouter;
   readonly #harness: WorkerHarness;
 
@@ -45,14 +59,17 @@ export class Lab {
     this.clock = new TestClock();
     this.upstream = new UpstreamSpy();
     this.images = new UpstreamSpy();
+    this.openRouter = new FakeOpenRouter();
     this.router = createApiRouter(
       createRoutes({
         upstreamFetch: this.upstream.fetch,
         imageFetch: this.images.fetch,
+        openRouterFetch: this.openRouter.fetch,
         clock: this.clock.now,
         sleep: this.clock.sleep,
         upstreamTimeoutMs: options.timeoutMs ?? 100,
         ...(options.botCheck === undefined ? {} : { botCheck: options.botCheck }),
+        ...(options.generationDeadlines === undefined ? {} : { generationDeadlines: options.generationDeadlines }),
       }),
       { now: this.clock.now },
     );
@@ -62,12 +79,18 @@ export class Lab {
     return this.env.DB;
   }
 
-  async send(path: string, init: RequestInit = {}): Promise<Response> {
+  /** Hands a request to the router and returns at once, without waiting for its waitUntil work. */
+  async dispatch(path: string, init: RequestInit = {}): Promise<Dispatched> {
     const context = this.#harness.executionContext();
     const headers = new Headers(init.headers);
     if (!headers.has("CF-Connecting-IP")) headers.set("CF-Connecting-IP", CLIENT_IP);
     const response = await this.router(new Request(`https://lab.test${path}`, { ...init, headers }), this.env, context);
-    await this.#harness.settle(context);
+    return { response, settled: this.#harness.settle(context) };
+  }
+
+  async send(path: string, init: RequestInit = {}): Promise<Response> {
+    const { response, settled } = await this.dispatch(path, init);
+    await settled;
     return response;
   }
 
@@ -75,6 +98,13 @@ export class Lab {
     const headers = new Headers(init.headers);
     headers.set("Content-Type", "application/json");
     return this.send(`/api/run${query}`, { ...init, method: "POST", headers, body: JSON.stringify(body) });
+  }
+
+  /** POST /api/generate, returning as soon as the response starts (the stream and its stored copy may still be running). */
+  startGenerate(body: unknown, init: RequestInit = {}): Promise<Dispatched> {
+    const headers = new Headers(init.headers);
+    headers.set("Content-Type", "application/json");
+    return this.dispatch("/api/generate", { ...init, method: "POST", headers, body: JSON.stringify(body) });
   }
 
   getMedia(runId: string, url: string): Promise<Response> {
@@ -88,7 +118,8 @@ export class Lab {
 }
 
 export async function openLab(harness: WorkerHarness, options: LabOptions = {}): Promise<Lab> {
-  return new Lab(harness, await harness.env(), options);
+  const env = await harness.env();
+  return new Lab(harness, options.env === undefined ? env : { ...env, ...options.env }, options);
 }
 
 /** The error body of `response`, checked against the code's status. */
