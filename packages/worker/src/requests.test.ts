@@ -92,14 +92,46 @@ describe("parseRunRequest (R9.1-R9.3, R11.2)", () => {
 });
 
 describe("parseGenerateRequest", () => {
+  const repair = { kind: "check", check: 3, errorText: "check 3 failed: the creature ignored sample B" };
+
   it("accepts a Run id and Attempt 0, 1 or 2 only", () => {
-    expect(parseGenerateRequest({ runId: "0123abcd", attempt: 2 })).toEqual({ runId: "0123abcd", attempt: 2 });
+    expect(parseGenerateRequest({ runId: "0123abcd", attempt: 0 })).toEqual({ runId: "0123abcd", attempt: 0 });
+    expect(parseGenerateRequest({ runId: "0123abcd", attempt: 2, repair })).toEqual({ runId: "0123abcd", attempt: 2, repair });
     for (const attempt of [-1, 3, 1.5, "1", null]) {
       expect(failure(() => parseGenerateRequest({ runId: "r1", attempt })).detail.field).toBe("attempt");
     }
     for (const runId of ["", "a/b", "a.b", "x".repeat(65), 12]) {
       expect(failure(() => parseGenerateRequest({ runId, attempt: 0 })).detail.field).toBe("runId");
     }
+  });
+
+  it("requires the failure report on a repair and refuses it on a first generation (R22.2)", () => {
+    expect(failure(() => parseGenerateRequest({ runId: "r1", attempt: 1 })).detail).toEqual({ field: "repair", reason: "is required when attempt is 1 or 2" });
+    expect(failure(() => parseGenerateRequest({ runId: "r1", attempt: 0, repair })).detail).toEqual({ field: "repair", reason: "must be absent when attempt is 0" });
+  });
+
+  it("takes the failed check from the fixed lists and the error text as sent, never any code", () => {
+    expect(parseGenerateRequest({ runId: "r1", attempt: 1, repair: { kind: "format", errorText: "", previousCode: "evil()" } })).toEqual({
+      runId: "r1",
+      attempt: 1,
+      repair: { kind: "format", errorText: "" },
+    });
+    expect(parseGenerateRequest({ runId: "r1", attempt: 1, repair: { kind: "parse", errorText: "Unexpected token (3:4)" } })).toMatchObject({ repair: { kind: "parse" } });
+    for (const check of [1, 2, 3, 4, 5, 6]) {
+      expect(parseGenerateRequest({ runId: "r1", attempt: 2, repair: { kind: "check", check, errorText: "x" } })).toMatchObject({ repair: { check } });
+    }
+  });
+
+  it("rejects an unknown kind, a missing or extra check number and an over-long or non-string error text", () => {
+    const field = (body: unknown): string | undefined => failure(() => parseGenerateRequest(body)).detail.field;
+    expect(field({ runId: "r1", attempt: 1, repair: { kind: "fetch", errorText: "x" } })).toBe("repair.kind");
+    expect(field({ runId: "r1", attempt: 1, repair: { kind: "check", errorText: "x" } })).toBe("repair.check");
+    expect(field({ runId: "r1", attempt: 1, repair: { kind: "check", check: 7, errorText: "x" } })).toBe("repair.check");
+    expect(field({ runId: "r1", attempt: 1, repair: { kind: "parse", check: 2, errorText: "x" } })).toBe("repair.check");
+    expect(field({ runId: "r1", attempt: 1, repair: { kind: "parse", errorText: "x".repeat(8_001) } })).toBe("repair.errorText");
+    expect(field({ runId: "r1", attempt: 1, repair: { kind: "parse", errorText: 5 } })).toBe("repair.errorText");
+    expect(field({ runId: "r1", attempt: 1, repair: { kind: "parse" } })).toBe("repair.errorText");
+    expect(field({ runId: "r1", attempt: 1, repair: "parse" })).toBe("repair");
   });
 });
 

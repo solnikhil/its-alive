@@ -65,6 +65,12 @@ export const GENERATION_DEADLINES = {
 } as const;
 export type AttemptKind = keyof typeof GENERATION_DEADLINES;
 
+/** One Attempt's deadlines: total time since the call started, and time without a new token. */
+export interface GenerationDeadline {
+  readonly totalMs: number;
+  readonly idleMs: number;
+}
+
 /** Attempt 0 is the first generation; attempts 1 and 2 are repairs (R22). */
 export function attemptKindFor(attempt: Attempt): AttemptKind {
   return attempt === 0 ? "first" : "repair";
@@ -139,6 +145,12 @@ export interface OpenRouterRequestOptions {
   readonly appUrl?: string;
   /** Replaces the global fetch, for tests. */
   readonly fetch?: WebFetch;
+  /**
+   * Replaces GENERATION_DEADLINES[attemptKind], so tests that cannot move a
+   * fake clock (the Workers runtime) can use short deadlines. The Worker's
+   * production routes never set it; R13.5 and R13.6 fix the real values.
+   */
+  readonly deadlines?: GenerationDeadline;
 }
 
 /** How a returned stream ended, known once the stream has been read to its end or cut off. */
@@ -160,6 +172,11 @@ export type OpenRouterResponse =
   | { readonly ok: false; readonly failure: OpenRouterFailure };
 
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/~@+-]{0,199}$/;
+
+/** Whether `model` has the shape of an OpenRouter model id, e.g. `vendor/model-name`. */
+export function isOpenRouterModelId(model: string): boolean {
+  return MODEL_ID.test(model);
+}
 const ROLE_SET: ReadonlySet<unknown> = new Set(CHAT_ROLES);
 
 /** Checks the caller's inputs; returns a failure message, or null when they are usable. */
@@ -198,6 +215,10 @@ function errorName(error: unknown): string {
   return error instanceof Error && /^[A-Za-z]{1,40}$/.test(error.name) ? error.name : "error";
 }
 
+function validDeadline(ms: number): boolean {
+  return Number.isSafeInteger(ms) && ms > 0;
+}
+
 /**
  * Makes one streamed chat-completions call. Never rejects: every failure,
  * before or during the stream, comes back as data with a category.
@@ -211,7 +232,10 @@ export async function openRouterRequest(options: OpenRouterRequestOptions): Prom
     return { ok: false, failure: openRouterFailure("aborted", "The call was cancelled before it started.") };
   }
 
-  const deadlines = GENERATION_DEADLINES[attemptKind];
+  const deadlines = options.deadlines ?? GENERATION_DEADLINES[attemptKind];
+  if (!validDeadline(deadlines.totalMs) || !validDeadline(deadlines.idleMs)) {
+    return { ok: false, failure: openRouterFailure("bad-request", "The generation deadlines must be positive whole milliseconds.") };
+  }
   const controller = new web.AbortController();
   let failure: OpenRouterFailure | null = null;
   let onFail: ((failure: OpenRouterFailure) => void) | null = null;

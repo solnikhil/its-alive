@@ -62,12 +62,17 @@ export function object<S extends Shape>(shape: S): Check<ShapeOutput<S>> {
   };
 }
 
-/** A string of 1 to `maxLength` UTF-16 units, optionally matching `pattern` (described by `patternText`). */
-export function string(options: { readonly maxLength: number; readonly pattern?: RegExp; readonly patternText?: string }): Check<string> {
-  const { maxLength, pattern, patternText } = options;
+/** A string of 1 (or 0 with `allowEmpty`) to `maxLength` UTF-16 units, optionally matching `pattern` (described by `patternText`). */
+export function string(options: {
+  readonly maxLength: number;
+  readonly pattern?: RegExp;
+  readonly patternText?: string;
+  readonly allowEmpty?: boolean;
+}): Check<string> {
+  const { maxLength, pattern, patternText, allowEmpty } = options;
   return (value, field) => {
     if (typeof value !== "string") throw invalid(field, "must be a string");
-    if (value.length === 0) throw invalid(field, "must not be empty");
+    if (value.length === 0 && allowEmpty !== true) throw invalid(field, "must not be empty");
     if (value.length > maxLength) throw invalid(field, `must be at most ${maxLength} characters`);
     if (pattern !== undefined && !pattern.test(value)) throw invalid(field, patternText ?? "has an invalid format");
     return value;

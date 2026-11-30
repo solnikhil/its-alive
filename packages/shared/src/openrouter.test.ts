@@ -287,6 +287,28 @@ describe("deadlines and cancellation", () => {
     expect(transport.aborted()).toBe(true);
   });
 
+  it("uses replacement deadlines when a caller passes them, for both the idle and the total limit", async () => {
+    const idle = fakeTransport(200, [{ wait: 10, text: chunk("a") }, "hang"]);
+    const idlePending = runOpenRouterCompletion({ key, model, messages, attemptKind: "first", fetch: idle.fetch, deadlines: { totalMs: 1_000, idleMs: 200 } });
+    await vi.advanceTimersByTimeAsync(209);
+    expect(idle.aborted()).toBe(false);
+    await vi.advanceTimersByTimeAsync(2);
+    expect((await idlePending).failure?.kind).toBe("idle-timeout");
+
+    const total = fakeTransport(200, Array.from({ length: 20 }, () => ({ wait: 100, text: chunk("x") })));
+    const totalPending = runOpenRouterCompletion({ key, model, messages, attemptKind: "repair", fetch: total.fetch, deadlines: { totalMs: 450, idleMs: 200 } });
+    await vi.advanceTimersByTimeAsync(451);
+    expect((await totalPending).failure?.kind).toBe("total-timeout");
+  });
+
+  it("refuses unusable replacement deadlines without calling", async () => {
+    for (const deadlines of [{ totalMs: 0, idleMs: 10 }, { totalMs: 10, idleMs: -1 }, { totalMs: Number.NaN, idleMs: 10 }, { totalMs: 10, idleMs: 1.5 }]) {
+      const transport = fakeTransport(200, []);
+      expect(await openRouterRequest({ key, model, messages, attemptKind: "first", fetch: transport.fetch, deadlines })).toMatchObject({ ok: false, failure: { kind: "bad-request" } });
+      expect(transport.calls).toHaveLength(0);
+    }
+  });
+
   it("cancels the model call when the caller's signal fires mid-stream", async () => {
     const caller = new web.AbortController();
     const transport = fakeTransport(200, [{ wait: 100, text: chunk("a") }, "hang"]);

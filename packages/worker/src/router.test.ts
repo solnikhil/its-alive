@@ -115,7 +115,6 @@ describe("request validation (R25.1)", () => {
   });
 
   it("reaches the not-implemented handler once a request is valid", async () => {
-    await expectError(await postJson("/api/generate", { runId: "r1", attempt: 0, url: "https://evil.test/" }), "not-implemented");
     await expectError(await send("/api/gallery?page=2"), "not-implemented");
     await expectError(await send("/api/graveyard"), "not-implemented");
     await expectError(await postJson("/api/report", { creatureId: "c1", reason: "other" }), "not-implemented");
@@ -128,6 +127,12 @@ describe("request validation (R25.1)", () => {
     await expectError(await postJson("/api/run", { a: first.id, b: second.id }, { "CF-Connecting-IP": "203.0.113.9" }), "internal-error");
     await expectError(await send(`/api/media?runId=r1&url=${encodeURIComponent("https://images.dog.ceo/a.jpg")}`), "internal-error");
     expect(errors.mock.calls.map((call) => String(call[0]))).toEqual(["[api] POST /api/run: Error", "[api] GET /api/media: Error"]);
+  });
+
+  it("routes /api/generate to the Generator, which checks the model configuration first (generate.test.ts tests it with a D1)", async () => {
+    // These bindings have no MODEL_ID, so the Generator answers before touching D1; a URL in the body is never read.
+    const error = await expectError(await postJson("/api/generate", { runId: "r1", attempt: 0, url: "https://evil.test/" }), "model-not-configured");
+    expect(error.reason).toBe("model-id");
   });
 });
 

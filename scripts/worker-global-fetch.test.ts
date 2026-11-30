@@ -1,9 +1,10 @@
 // Static check for sandbox-rules.md "Server outbound requests": no module in
 // packages/worker/src calls the platform's global `fetch` except the
 // Fetcher (fetcher.ts) and the Media_Proxy (media.ts), each of which
-// reaches it only behind its outbound guard. The OpenRouter client (task
-// 18) joins this list when it lands, with its fixed endpoint. Everything
-// else that needs the network takes an injected, budgeted fetch.
+// reaches it only behind its outbound guard, and the OpenRouter client's
+// path (openrouter-fetch.ts, task 18.1), which reaches only the fixed
+// endpoint. Everything else that needs the network takes an injected,
+// budgeted fetch.
 
 import { readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -19,6 +20,7 @@ const tsconfig = join(root, "packages/worker/tsconfig.json");
 const ALLOWED = new Map([
   ["packages/worker/src/fetcher.ts", "assertCatalogUrl"],
   ["packages/worker/src/media.ts", "assertMediaUrl"],
+  ["packages/worker/src/openrouter-fetch.ts", "assertOpenRouterUrl"],
 ]);
 
 function workerSourceFiles(dir: string): string[] {
@@ -30,7 +32,7 @@ function workerSourceFiles(dir: string): string[] {
 }
 
 describe("global fetch in packages/worker/src", () => {
-  it("is referenced only by fetcher.ts and media.ts, once each", { timeout: 60_000 }, () => {
+  it("is referenced only by fetcher.ts, media.ts and openrouter-fetch.ts, once each", { timeout: 60_000 }, () => {
     const files = workerSourceFiles(workerSrc);
     expect(files.length).toBeGreaterThan(10);
     const uses = findGlobalFetchUses(programFor(tsconfig), files).map((use) => `${relative(root, use.file)}:${use.line}: ${use.text}`);

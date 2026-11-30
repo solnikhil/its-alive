@@ -26,6 +26,7 @@ import {
   type Stage,
 } from "@its-alive/shared";
 import { ApiError } from "./http.ts";
+import type { RepairFailure } from "./prompt.ts";
 import { anyArray, httpUrl, integerString, invalid, member, object, optional, readQuery, string } from "./validate.ts";
 
 // ---------------------------------------------------------------------------
@@ -98,17 +99,54 @@ export function parseRunRequest(body: unknown): RunRequest {
 }
 
 // ---------------------------------------------------------------------------
-// POST /api/generate  { runId, attempt }  (R13, R22)
+// POST /api/generate  { runId, attempt, repair? }  (R13, R22.2)
 
-export interface GenerateRequest {
-  readonly runId: string;
-  readonly attempt: Attempt;
-}
+/** What a repair request reports about the previous Attempt's failure (R22.2): a format, parse or ALIVE check failure. */
+export const REPAIR_FAILURE_KINDS = ["format", "parse", "check"] as const;
+export type RepairFailureKind = (typeof REPAIR_FAILURE_KINDS)[number];
 
-const generateBody = object({ runId, attempt });
+/**
+ * Longest error text a repair request may carry, in UTF-16 units. The Page
+ * sends at most the 2,000 characters the Harness and Parse_Check report
+ * (R18.5); the Server cuts it to 2,000 again for the prompt (R22.2). The
+ * extra room only keeps a slightly longer report from failing the request.
+ */
+export const REPAIR_ERROR_TEXT_MAX_LENGTH = 8_000;
+
+/**
+ * Attempt 0 is the first generation and carries nothing else. Attempts 1 and
+ * 2 are repairs and carry the previous Attempt's failure, from fixed lists
+ * plus the reported error text (R22.2, R25.4). The previous Attempt's code
+ * is never taken from the browser: the Server reads its own copy.
+ */
+export type GenerateRequest =
+  | { readonly runId: string; readonly attempt: 0 }
+  | { readonly runId: string; readonly attempt: 1 | 2; readonly repair: RepairFailure };
+
+const isRepairFailureKind = (value: unknown): value is RepairFailureKind => REPAIR_FAILURE_KINDS.some((kind) => kind === value);
+
+const repairBody = object({
+  kind: member(isRepairFailureKind, REPAIR_FAILURE_KINDS),
+  check: optional(member(isAliveCheckNumber, ALIVE_CHECK_NUMBERS)),
+  errorText: string({ maxLength: REPAIR_ERROR_TEXT_MAX_LENGTH, allowEmpty: true }),
+});
+
+const generateBody = object({ runId, attempt, repair: optional(repairBody) });
 
 export function parseGenerateRequest(body: unknown): GenerateRequest {
-  return generateBody(body, "");
+  const input = generateBody(body, "");
+  if (input.attempt === 0) {
+    if (input.repair !== undefined) throw invalid("repair", "must be absent when attempt is 0");
+    return { runId: input.runId, attempt: 0 };
+  }
+  if (input.repair === undefined) throw invalid("repair", "is required when attempt is 1 or 2");
+  const { kind, check, errorText } = input.repair;
+  if (kind === "check") {
+    if (check === undefined) throw invalid("repair.check", 'is required when kind is "check"');
+    return { runId: input.runId, attempt: input.attempt, repair: { kind, check, errorText } };
+  }
+  if (check !== undefined) throw invalid("repair.check", 'must be absent unless kind is "check"');
+  return { runId: input.runId, attempt: input.attempt, repair: { kind, errorText } };
 }
 
 // ---------------------------------------------------------------------------
