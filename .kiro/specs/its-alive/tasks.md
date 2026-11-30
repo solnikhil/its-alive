@@ -356,7 +356,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Crafted Fetch_Logs, Results and faults for each check; first-failure reporting; image comparison by src
     - _Requirements: 21.3, 21.4, 21.5, 21.6, 21.7, 21.9, 21.10_
 
-- [ ] 22. Build Bundles, publishing and replay
+- [x] 22. Build Bundles, publishing and replay
   - [x] 22.1 Implement `packages/shared/bundle.ts`
     - Bundle schema version 1; `serialiseBundle`/`parseBundle` with canonical key order; loader rejects unknown versions
     - _Requirements: 30.1, 30.6_
@@ -372,9 +372,10 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 22.5 Implement replay in `packages/page/src/run/replay.ts`
     - Load the Bundle and its image bytes only; no model, upstream or other Server request; run in the Locked_Frame; compare with the expected Result; show "failed to replay" with a gravestone badge outside the frame on mismatch or fault; button presses run `on` in a new Execution
     - _Requirements: 30.2, 30.3, 30.4, 30.5, 30.7_
-  - [~]* 22.6 Write property test for replay determinism (Playwright)
+  - [x]* 22.6 Write property test for replay determinism (Playwright)
     - **Property 10: Replay reproduces the expected Result**
     - Generated and seed Bundles replayed twice in the real Locked_Frame with the network blocked
+    - Written as `tests/e2e/replay.prop.spec.ts` (100 generated Bundles per engine plus fixed examples; Seed_Creatures join the fixed examples with task 37), type-checked, linted and listed by `npx playwright test --list`. No browser can launch in the agent sandbox, so it has not run in a browser here; the run is handed to the user (`npm run test:e2e`, `docs/handoff.md`). In Node, `packages/page/src/run/replay.test.ts` checks the same template generator over 100 runs and replays fixed templates twice
     - **Validates: Requirements 30.4, 21.8, 16.6**
 
 - [ ] 23. Build the minimal run screen and the deployed gate script

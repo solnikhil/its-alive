@@ -8,9 +8,10 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { serialiseBundle, type Bundle } from "@its-alive/shared";
-import { TEMPLATE_EXAMPLES, TEMPLATE_TEXT, templateCreature, templateFacts } from "../testing/creature-templates.ts";
+import { TEMPLATE_EXAMPLES, TEMPLATE_TEXT, templateCreature, templateFacts, templateParams } from "../testing/creature-templates.ts";
 import type { InProcessFrame } from "../testing/in-process-frame.ts";
 import { openInProcessFrame, settle } from "../testing/in-process-frame.ts";
 import { ATTEMPT_TEXT, fixture, liveFacts } from "../testing/run-facts.ts";
@@ -167,6 +168,22 @@ describe("replayBundle (R30.4, R30.5)", () => {
 });
 
 describe("replay determinism in Node (companion to Property 10)", () => {
+  it("every generated template creature is ALIVE in Node and replays to its expected Result (the generator Property 10 draws from)", async () => {
+    const frame = await open();
+    await fc.assert(
+      fc.asyncProperty(templateParams, async (params) => {
+        const evaluation = await evaluateAttempt(frame.host, templateCreature(params), templateFacts(params), TEMPLATE_TEXT);
+        expect(evaluation).toMatchObject({ stage: "check", verdict: { alive: true } });
+        if (evaluation.stage !== "check" || evaluation.bundle === null) return;
+        const text = serialiseBundle(evaluation.bundle);
+        const load = await loadBundle(params.runId, () => Promise.resolve(response(text)));
+        if (!load.ok) throw new Error(load.detail);
+        expect(await replayBundle(frame.host, load.bundle)).toMatchObject({ status: "replayed", result: evaluation.bundle.expectedResult });
+      }),
+      { numRuns: 100 },
+    );
+  }, 120_000);
+
   it.each(TEMPLATE_EXAMPLES.map((params) => [params.runId, params] as const))("%s replays to its expected Result twice, in two fresh frames", async (_id, params) => {
     const bundle = await aliveBundle(templateCreature(params), templateFacts(params), TEMPLATE_TEXT);
     const text = serialiseBundle(bundle);

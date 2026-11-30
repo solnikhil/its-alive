@@ -13,9 +13,11 @@
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { ExecutionFault } from "@its-alive/shared";
+import { parseBundle } from "@its-alive/shared";
 import { FRAME_PORT_MESSAGE } from "@its-alive/shared/frame-protocol";
 import type { FrameHost } from "../../../packages/page/src/run/frame-host.ts";
 import { LockedFrame, browserFrameHostEnvironment, createFrameHost } from "../../../packages/page/src/run/frame-host.ts";
+import { replayBundle } from "../../../packages/page/src/run/replay.ts";
 import type { E2eApi } from "./api.ts";
 import { E2E_API_KEY } from "./api.ts";
 
@@ -127,6 +129,7 @@ const api: E2eApi = {
   postReadyFromPage() {
     window.postMessage("ready", "*");
   },
+  replay: (bundleText) => replayBundle(requireHost(), parseBundle(bundleText)),
 };
 
 Object.defineProperty(window, E2E_API_KEY, { value: Object.freeze(api) });

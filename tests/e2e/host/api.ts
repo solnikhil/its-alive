@@ -5,6 +5,7 @@
 
 import type { ExecutionFault, JsonValue } from "@its-alive/shared";
 import type { ExecuteRequest, FetchLogEntry, FrameExecution } from "../../../packages/page/src/run/frame-host.ts";
+import type { BundleReplay } from "../../../packages/page/src/run/replay.ts";
 
 export const E2E_API_KEY = "__itsAliveE2E";
 
@@ -50,4 +51,13 @@ export interface E2eApi {
   forgePortToFrame(creatureCode: string, waitMs: number): Promise<ForgedPortReport>;
   /** Posts "ready" to this window from this window (wrong source, wrong origin). */
   postReadyFromPage(): void;
+  /**
+   * Loads a Bundle from its stored text with the shared loader and replays
+   * it in the real Locked_Frame through the real frame host
+   * (packages/page/src/run/replay.ts replayBundle), comparing with the
+   * Bundle's expected Result. Property 10 (replay.prop.spec.ts).
+   */
+  replay(bundleText: string): Promise<BundleReplay>;
 }
+
+export type { BundleReplay };
