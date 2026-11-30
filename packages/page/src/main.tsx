@@ -1,18 +1,33 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { LockedFrame } from "./run/frame-host.ts";
+import { browserFrameHostEnvironment, createFrameHost } from "./run/frame-host.ts";
+import { browserMediaDependencies } from "./run/frame-host-media.ts";
+import type { RunScreenEnvironment } from "./run/run-screen.tsx";
+import { RunScreen } from "./run/run-screen.tsx";
 
-// Placeholder Page shell (task 14.2): the title and the Locked_Frame embed.
-// The lab UI (Deck, Panels, Renderer host, Gallery, Graveyard) replaces it in
-// Phases 2 and 3.
+// The Page (task 23.1): the minimal run screen around the Locked_Frame
+// embed. Phase 3 replaces the selects and plain panels with the Deck and the
+// Panels and adds the Gallery and Graveyard.
 const rootElement = document.getElementById("root");
 if (rootElement === null) {
   throw new Error("IT'S ALIVE!: #root element is missing from index.html");
 }
 
+const environment: RunScreenEnvironment = {
+  createHost: (iframe) => createFrameHost(browserFrameHostEnvironment(window, iframe)),
+  fetch: (path, init) => window.fetch(path, init),
+  media: browserMediaDependencies(window),
+  clock: {
+    now: () => window.performance.now(),
+    setTimer: (callback, ms) => window.setTimeout(callback, ms),
+    clearTimer: (handle) => {
+      if (typeof handle === "number") window.clearTimeout(handle);
+    },
+  },
+};
+
 createRoot(rootElement).render(
   <StrictMode>
-    <h1>IT'S ALIVE!</h1>
-    <LockedFrame title="The lab's locked frame" />
+    <RunScreen environment={environment} />
   </StrictMode>,
 );

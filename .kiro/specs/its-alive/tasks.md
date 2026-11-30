@@ -379,7 +379,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - **Validates: Requirements 30.4, 21.8, 16.6**
 
 - [ ] 23. Build the minimal run screen and the deployed gate script
-  - [~] 23.1 Implement a minimal run screen in the Page
+  - [x] 23.1 Implement a minimal run screen in the Page
     - Two catalog selects and a Start button posting the ids to `/api/run`; three plain panels filled with textContent; final state and publish; replaced by the Deck and Panels in Phase 3
     - _Requirements: 31.7, 32.3_
   - [~] 23.2 Write the gate script `tools/gate/run-pairs.ts`
