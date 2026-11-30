@@ -1,6 +1,7 @@
 /* The Locked_Frame's one inline stylesheet (R15.1). Its SHA-256 is the
    style-src hash in the Frame_Policy, so any change here needs
-   `npm run csp:update`. The Renderer's styles are added in tasks 19.2 and 27.1. */
+   `npm run csp:update`. Task 19.2's basic Renderer styles each Block kind;
+   moods, shake and glow motion and reduced motion are task 27.1. */
 :root {
   color-scheme: dark;
 }
@@ -12,4 +13,85 @@ body {
   background: transparent;
   color: #e8f5e9;
   font: 16px/1.4 system-ui, sans-serif;
+}
+
+.creature {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.block {
+  margin: 0;
+}
+
+.block-title {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.block-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.stat-label,
+.meter-label {
+  opacity: 0.8;
+}
+
+.stat-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.block-meter {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.meter-bar {
+  width: 100%;
+}
+
+.block-list {
+  padding-left: 1.25rem;
+}
+
+.block-quote {
+  border-left: 3px solid currentColor;
+  padding-left: 0.75rem;
+  font-style: italic;
+}
+
+.quote-by::before {
+  content: "\2014\00a0";
+}
+
+.block-image .image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.image-missing {
+  display: block;
+  padding: 1rem;
+  border: 1px dashed currentColor;
+  opacity: 0.8;
+}
+
+.block-button {
+  align-self: flex-start;
+  font: inherit;
+  padding: 0.4rem 1rem;
+  border-radius: 0.4rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }

@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./parse-check": "./src/parse-check.ts",
     "./harness-protocol": "./src/harness-protocol.ts",
+    "./frame-protocol": "./src/frame-protocol.ts",
     "./catalog-samples": "./src/catalog/samples.ts",
     "./testing/openrouter-stream": "./src/testing/openrouter-stream-fixture.ts"
   },

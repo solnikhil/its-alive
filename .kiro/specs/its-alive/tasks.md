@@ -325,10 +325,10 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - _Requirements: 27.4_
 
 - [ ] 19. Build the Locked_Frame runtime and the Page host
-  - [~] 19.1 Implement the frame runtime in `packages/frame/runtime.ts`
+  - [x] 19.1 Implement the frame runtime in `packages/frame/runtime.ts`
     - Post `ready` to the parent; accept one transferred Port and use only the Port afterwards; per Execution start a new Worker from a Blob of Harness + Creature_Code; relay `alive.fetch` over the Port; 10 s watchdog terminates and reports a timeout fault; terminate on finish; `securitypolicyviolation` listener reports directive and blocked resource type as a fault
     - _Requirements: 16.1, 16.2, 16.5, 16.7, 17.1, 17.4, 17.5, 18.2_
-  - [~] 19.2 Implement a basic Renderer in `packages/frame/renderer.ts`
+  - [x] 19.2 Implement a basic Renderer in `packages/frame/renderer.ts`
     - Draws all eight Block kinds with textContent only; images only from the Page-supplied data: URL with alt text; button activation sends the action over the Port (full visuals in task 27.1)
     - _Requirements: 33.2, 33.3, 33.6_
   - [~] 19.3 Implement the Page frame host in `packages/page/src/run/frame-host.ts`

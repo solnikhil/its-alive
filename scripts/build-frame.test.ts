@@ -2,17 +2,19 @@
 // under Node, as `npm run build` runs it. It emits the same bytes every
 // time, the document has one inline script and one inline stylesheet, the
 // script carries the exact Harness string Node builds, running it posts
-// "ready" to the parent once, and the committed public/_headers holds this
-// document's two hashes.
+// "ready" to the parent once and runs an Execution end to end (through
+// fake-frame-window.ts, which supplies the browser globals), and the
+// committed public/_headers holds this document's two hashes.
 
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import vm from "node:vm";
 import { afterAll, describe, expect, it } from "vitest";
 import { readFrameDocument } from "../packages/frame/src/frame-document.ts";
 import { cspSha256 } from "../packages/frame/src/frame-policy.ts";
+import { fakeFrameWindow } from "../packages/frame/src/node-tests/fake-frame-window.ts";
+import { SAMPLES as FRAME_SAMPLES, fixture } from "../packages/frame/src/node-tests/frame-rig.ts";
 import { readFrameDelivery } from "./lib/frame-delivery.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -62,13 +64,83 @@ describe("scripts/build-frame.ts", () => {
     expect(parts.script).not.toContain("__ITS_ALIVE_HARNESS_SOURCE__");
   });
 
-  it("posts ready to the parent once when the script runs, and touches nothing else", () => {
-    const posted: unknown[][] = [];
-    const context = vm.createContext({
-      window: { parent: { postMessage: (...args: unknown[]) => posted.push(args) } },
+  it("posts ready to the parent once when the script runs, and otherwise only adds the creature root and listens", () => {
+    const frame = fakeFrameWindow();
+    frame.run(parts.script);
+    expect(frame.posted).toEqual([["ready", "*"]]);
+    expect(frame.body.map((element) => [element.tagName, element.getAttribute("class"), element.children.length])).toEqual([["main", "creature", 0]]);
+    expect(Object.fromEntries(frame.windowListeners)).toEqual({ message: 1 });
+    expect(Object.fromEntries(frame.documentListeners)).toEqual({ securitypolicyviolation: 1 });
+    expect(frame.blobs).toEqual([]);
+    expect(frame.workers).toEqual([]);
+    expect(frame.timers).toEqual([]);
+  });
+
+  it("runs an Execution end to end as built: one Port, a Blob worker of Harness + code, the fetch relay, the watchdog timer and termination", async () => {
+    const frame = fakeFrameWindow();
+    frame.run(parts.script);
+    const stray = new MessageChannel();
+    frame.windowMessage({ source: {}, ports: [stray.port2] });
+    frame.windowMessage({ origin: "null", ports: [stray.port2] });
+    const channel = new MessageChannel();
+    frame.windowMessage({ ports: [channel.port2] });
+    // One Port, then the frame stops listening to window messages (R17.4).
+    expect(Object.fromEntries(frame.windowListeners)).toEqual({ message: 0 });
+
+    const received: { type: string; [key: string]: unknown }[] = [];
+    const page = channel.port1;
+    const terminal = new Promise<void>((resolve) => {
+      page.addEventListener("message", (event: MessageEvent) => {
+        const message = event.data as { type: string; execId: number; requestId: number; slot: "A" | "B" };
+        received.push(message);
+        if (message.type === "fetch") page.postMessage({ type: "fetchResult", execId: message.execId, requestId: message.requestId, slot: message.slot, sample: FRAME_SAMPLES[message.slot] });
+        if (message.type === "result" || message.type === "fault" || message.type === "frameError") resolve();
+      });
     });
-    vm.runInContext(parts.script, context);
-    expect(posted).toEqual([["ready", "*"]]);
+    page.start();
+    const code = fixture("good");
+    page.postMessage({ type: "init", creatureCode: code });
+    page.postMessage({ type: "exec", execId: 1, mode: "setup" });
+    await terminal;
+
+    expect(received.filter((message) => message.type === "frameError")).toEqual([]);
+    expect(received.map((message) => message.type)).toEqual(["fetch", "fetch", "result"]);
+    expect(received[2]).toMatchObject({ execId: 1, mode: "setup", state: { mag: 4.2, verse: 0 } });
+    expect(frame.blobs).toEqual([{ parts: [nodeHarness + code], options: { type: "text/javascript" } }]);
+    expect(frame.workers.map((worker) => [worker.url, worker.terminated])).toEqual([[frame.objectUrls.created[0], true]]);
+    expect(frame.objectUrls.revoked).toEqual(frame.objectUrls.created);
+    expect(frame.timers.map((timer) => [timer.ms, timer.cleared])).toEqual([[10_000, true]]);
+
+    // The rendered button's action comes back over the Port (R33.6).
+    const action = new Promise<unknown>((resolve) => {
+      page.addEventListener("message", (event: MessageEvent) => {
+        if ((event.data as { type?: unknown }).type === "action") resolve(event.data);
+      });
+    });
+    page.postMessage({ type: "render", blocks: [{ kind: "title", text: "<b>Seismic</b>" }, { kind: "button", label: "Aftershock", action: "aftershock" }], images: {} });
+    for (let i = 0; i < 20 && (frame.body[0]?.children.length ?? 0) === 0; i++) {
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
+    }
+    const drawn = frame.body[0]?.elements() ?? [];
+    expect(drawn.map((element) => [element.tagName, element.textContent])).toEqual([
+      ["h1", "<b>Seismic</b>"],
+      ["button", "Aftershock"],
+    ]);
+    drawn[1]?.click();
+    expect(await action).toEqual({ type: "action", action: "aftershock" });
+
+    // A CSP violation outside an Execution is reported as a fault (R18.2).
+    const violation = new Promise<unknown>((resolve) => {
+      page.addEventListener("message", (event: MessageEvent) => {
+        if ((event.data as { type?: unknown }).type === "fault") resolve(event.data);
+      });
+    });
+    frame.policyViolation({ effectiveDirective: "connect-src", violatedDirective: "connect-src", blockedURI: "https://evil.example/x" });
+    expect(await violation).toMatchObject({ execId: null, kind: "policy-violation", message: expect.stringContaining("connect-src") as unknown });
+    page.close();
+    stray.port1.close();
   });
 
   it("is the document whose hashes the committed public/_headers serves on /frame", () => {
