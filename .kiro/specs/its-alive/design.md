@@ -103,12 +103,13 @@ graph TB
 │  ├─ frame/                  # Locked_Frame static document + Harness + Renderer
 │  │  ├─ frame-document.ts    # the document template and reader: one inline script + one inline style only (R15.4)
 │  │  ├─ frame-policy.ts      # FRAME_PATH /frame, the Frame_Policy template (R15.3), hashing, token check (R15.7)
-│  │  ├─ runtime.ts frame-entry.ts frame.css # the inline script's runtime (R17.1) and stylesheet
+│  │  ├─ runtime.ts frame-entry.ts frame.css # the inline script's runtime (R16.1, R16.5, R16.7, R17, R18.2) and stylesheet
 │  │  ├─ harness.ts           # built to a string embedded by the frame (R16)
 │  │  └─ renderer.ts          # eight blocks, three moods (R33)
 │  ├─ page/                   # React + Vite SPA
 │  │  ├─ deck/ panels/ run/ gallery/ graveyard/ verdict/ parse-check/
-│  │  ├─ run/frame-host.ts    # the Locked_Frame embed (R15.2) and, later, the Port host (R17)
+│  │  ├─ run/frame-host.ts    # the Locked_Frame embed (R15.2) and the Port host with the Fetch_Log (R17)
+│  │  ├─ run/frame-host-media.ts # /api/media images scaled to ≤512 px data: URLs (R12.5)
 │  │  └─ main.tsx
 │  └─ worker/                 # the Server
 │     ├─ index.ts             # entry: /api/* to the router, the rest to ASSETS; scheduled sweep
@@ -286,18 +287,21 @@ Every Run ends in exactly one terminal state, ALIVE or Buried (R23.1). A global 
 
 **Frozen clock and seeded randomness (R16.6).** Before loading creature code the Harness overwrites `Math.random` with a seeded PRNG (a small xorshift seeded by a fixed constant) and `Date.now`/`new Date()` with a fixed instant, and freezes the overrides. Every Execution and every replay therefore sees identical time and randomness, which is what makes check 3 (both inputs matter) and check 6 (replays) deterministic (R21.5, R21.8, R30.4).
 
-**Port protocol (R17).** On load the frame posts `ready` to its parent (R17.1). The Page accepts the `ready` only when its source is the frame's own window and its origin is `"null"`, then transfers one `MessagePort` (R17.2); any other window message is ignored (R17.3). All later traffic is Port-only (R17.4). Message types over the Port:
+**Port protocol (R17).** On load the frame posts `ready` to its parent (R17.1). The Page accepts the `ready` only when its source is the frame's own window and its origin is `"null"`, then transfers one `MessagePort` with the window message `port` (R17.2); any other window message is ignored (R17.3). The frame accepts the first `port` message from its parent window, from the parent's origin, carrying exactly one port, and then stops listening to window messages; the Page stops listening after its transfer. All later traffic is Port-only (R17.4). The types, limits and validators are `packages/shared/src/frame-protocol.ts` (`@its-alive/shared/frame-protocol`); each side validates every message it receives (`parsePageMessage` in the frame, `parseFrameMessage` in the Page). Message types over the Port:
 
 | Direction | type | payload |
 | --- | --- | --- |
-| Page→Frame | `init` | harness+creature source, samples keyed "A"/"B", image data: URLs |
-| Page→Frame | `exec` | `{ phase: "setup"|"on", action?, state? }` |
-| Frame→Page | `fetch` | `{ which: "A"|"B" }` (creature called `alive.fetch`) |
-| Page→Frame | `fetchResult` | the matching Trimmed_Sample |
-| Frame→Page | `result` | `{ blocks, state }` |
-| Frame→Page | `fault` | `{ kind, message≤2000, fn }` |
+| Page→Frame | `init` | `{ creatureCode }`: the Creature_Code only; the frame prepends its own build-time Harness |
+| Page→Frame | `exec` | `{ execId, mode: "setup" }`, `{ execId, mode: "on", action, state }` or `{ execId, mode: "view", state }` |
+| Frame→Page | `fetch` | `{ execId, requestId, slot: "A"|"B" }` (creature called `alive.fetch`) |
+| Page→Frame | `fetchResult` | `{ execId, requestId, slot, sample }`: the matching Trimmed_Sample, sent after the Fetch_Log entry |
+| Frame→Page | `result` | `{ execId, mode, blocks, state }` |
+| Frame→Page | `fault` | `{ execId \| null, kind, errorName, message≤2000, fn }`; `execId` null for a CSP violation outside an Execution |
+| Frame→Page | `frameError` | `{ execId \| null, reason, message }`: the frame, not the creature, could not run the Execution (`worker-unavailable`, `harness-error`, `protocol`, `busy`, `no-creature`); never a pass |
+| Page→Frame | `render` | `{ blocks, images }`: Block_Checker-approved blocks and Block src → scaled image `data:` URL |
+| Frame→Page | `action` | `{ action }`: a rendered button was activated (R33.6) |
 
-When a creature calls `alive.fetch("A"|"B")` the frame forwards a `fetch` request; the Page records it in the Fetch_Log before answering with the matching sample (R17.5). The Page hands over every sample and image `data:` URL the creature needs so the frame needs no network (R17.6, R12.5).
+When a creature calls `alive.fetch("A"|"B")` the frame forwards a `fetch` request; the Page records it in the Fetch_Log before answering with the matching sample (R17.5). `init` carries no samples, so every sample the frame ever holds arrived in a `fetchResult` the Fetch_Log saw. The Page hands over every sample and image `data:` URL the creature needs so the frame needs no network (R17.6, R12.5): samples through `fetchResult`, images through `render`, after the Page fetched them from `/api/media` and scaled them on a canvas to at most 512 px on the longer side (`packages/page/src/run/frame-host-media.ts`). `execId` ties each message to one Execution, and both sides drop messages that name another. The Page's frame host (`createFrameHost` in `packages/page/src/run/frame-host.ts`) resolves each Execution as `ran` (an `ExecutionRecord` built from its own Fetch_Log, the reported fault and its own clock, plus the state) or `frame-error`; it adds a backstop of the watchdog plus 2 s for a frame that stops answering, which never replaces the frame's 10 s watchdog.
 
 **Errors as data (R18).** The Harness catches thrown errors and unhandled rejections inside the worker and sends the Page the error type, message and running function name (R18.1); the frame reports CSP violations as faults with the violated directive and blocked resource type (R18.2); every reported message is capped at 2,000 chars (R18.5). Parse errors are caught in the Page by the Parse_Check before any Execution (R18.3).
 
@@ -617,6 +621,8 @@ Frame isolation and rendering are verified in all three engines, because the Fra
 - The 10 s watchdog terminates a hanging creature (R16.5); the Port handshake rejects foreign-origin/foreign-source messages (R17.2–17.3).
 - Renderer draws all eight block kinds and three moods, uses `textContent` only, draws images only from the supplied `data:` URL, and shows `shake`/`glow` as static styling under `prefers-reduced-motion` (R33).
 - Gallery and Graveyard list and replay with the network blocked (R35.4, R36.3).
+
+The suites live in `tests/e2e` with `playwright.config.ts` at the root (`npm run test:e2e`). Its webServer builds the app, adds a test-only frame host page under `/e2e/` to a copy of the shipped assets (`scripts/build-e2e-assets.ts`; the shipped Page never contains it) and serves the copy with `wrangler dev --local --assets`, so the real local assets service applies the real `_headers`. The host page uses the real `LockedFrame` and `createFrameHost`; creature code reaches the frame only through `init` over the Port. The spy records every request, response and WebSocket of the browser context and aborts any request to another origin.
 
 ### Deployed-build and platform checks
 

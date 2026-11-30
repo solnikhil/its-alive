@@ -314,6 +314,78 @@ invocation. The budget is 10 ms; Node measured a median of
 2.02 ms for a first generation and 4.05 ms for a repair. Record the
 deployed figure in `docs/kiro-log.md`.
 
+## Locked_Frame isolation in Chromium, WebKit and Firefox (tasks 19 and 20)
+
+**Status: written, type-checked and linted; never run in a browser.** The
+agent sandbox denies sockets (`connect EPERM 127.0.0.1:8799`) and has none
+of the browser builds Playwright 1.65 needs (Chromium 1255, Firefox 1572,
+WebKit 2388; the cache holds older revisions and the CDN answers 403). What
+did run there: the frame runtime, the Harness and the Renderer in Node
+(`packages/frame/src/node-tests/`), the built frame script itself
+(`scripts/build-frame.test.ts`), and the Page frame host against the real
+frame runtime (`packages/page/src/run/frame-host.test.ts`). Checkpoint 20
+stays `[~]` in `tasks.md` until this suite passes in all three engines.
+
+On your machine, from `/Users/nikhil/its-alive`:
+
+```
+npx playwright install chromium webkit firefox
+npm run test:e2e
+```
+
+`npm run test:e2e` runs `playwright test`. Its webServer runs `npm run
+build`, then `npm run e2e:assets` (the shipped `packages/page/dist` copied
+byte for byte into `tests/e2e/.assets`, plus the test-only frame host page
+under `/e2e/`), then `npx wrangler dev --local --assets tests/e2e/.assets
+--ip 127.0.0.1 --port 8799`. The first start takes up to a few minutes. To
+see one engine: `npm run test:e2e -- --project=webkit`. The HTML report is
+in `playwright-report/` (`npx playwright show-report`).
+
+Expected: `84 passed` (28 tests in each of 3 engines) from four spec files:
+
+- `frame-policy.spec.ts`: `/frame` carries the Frame_Policy verbatim with
+  the served document's hashes as its only CSP; `/frame.html` answers 307;
+  the iframe has exactly `sandbox="allow-scripts"` and
+  `referrerpolicy="no-referrer"`; the host page has the app CSP.
+- `isolation.spec.ts`: a good creature runs in a Blob worker with the
+  Fetch_Log `A, B`; `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
+  `importScripts`, a nested `Worker`, `setTimeout`, `setInterval`, `eval`,
+  `new Function`, `document`, `window` and `navigator` each give one
+  `forbidden-api` fault and no request; a dynamic `import()` is refused by
+  the policy before any request; `loops-forever` is stopped at 10 s; an
+  `https:` image put into the frame is reported as a `policy-violation`.
+- `handshake.spec.ts`: one Port in the production order; a `ready` from
+  the Page's own window and other words from the frame are ignored; the
+  frame window's `ready` is accepted once; a forged second Port gets no
+  answer.
+- `renderer.spec.ts`: the eight Block kinds, hostile text kept as text, an
+  image only from the supplied `data:` URL, a button's action reaching the
+  Page.
+
+Every spec records every request, response and WebSocket of the browser
+context and aborts any request to another origin; the after-each check
+fails a spec on any such request or socket.
+
+If an engine fails:
+
+- `frame-error` with reason `worker-unavailable` in the good-creature test
+  means that engine cannot start the Blob Creature_Worker under the
+  Frame_Policy. This is checkpoint 20's stop condition: do not loosen the
+  sandbox. Copy the failure into `docs/kiro-log.md` and ask; the design's
+  answer is the in-character "this creature can't wake up in this browser"
+  message outside the frame (design departure 5).
+- Any request in a `leaksSince` or `since` list, a `blockedForeign` entry
+  or a WebSocket is a leak. Stop, log it, and ask for a fix of the code.
+  Never change the Frame_Policy, the iframe attributes, the Harness stubs or
+  the watchdog to make a spec pass (`.kiro/steering/sandbox-rules.md`).
+- Behind a proxy that sets `NODE_USE_ENV_PROXY`, Playwright's webServer
+  check of `http://127.0.0.1:8799` can go through the proxy and fail with
+  `The property 'Host in options.headers' must match the request
+  authority`. Run with that variable unset.
+
+When all 84 pass, tick checkpoint 20 in `tasks.md` and add a dated entry to
+`docs/kiro-log.md` naming the three browser versions Playwright printed.
+
 ## First deploy (tasks 15 and 16)
 
 **Status: not started; needs your approval.** Wrangler is not logged in, no
