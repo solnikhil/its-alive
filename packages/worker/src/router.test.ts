@@ -118,15 +118,15 @@ describe("request validation (R25.1)", () => {
     await expectError(await send("/api/gallery?page=2"), "not-implemented");
     await expectError(await send("/api/graveyard"), "not-implemented");
     await expectError(await postJson("/api/report", { creatureId: "c1", reason: "other" }), "not-implemented");
-    await expectError(await postJson("/api/publish", { runId: "r1", attempt: 0, state: "buried", stage: "fetch" }), "not-implemented");
   });
 
-  it("routes /api/run and /api/media to their handlers (run.test.ts and media.test.ts test them with a D1)", async () => {
+  it("routes /api/run, /api/media and /api/publish to their handlers (run, media and publish tests test them with a D1)", async () => {
     // The Node bindings throw on any use, so reaching D1 shows the request got past validation into the handler.
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await expectError(await postJson("/api/run", { a: first.id, b: second.id }, { "CF-Connecting-IP": "203.0.113.9" }), "internal-error");
     await expectError(await send(`/api/media?runId=r1&url=${encodeURIComponent("https://images.dog.ceo/a.jpg")}`), "internal-error");
-    expect(errors.mock.calls.map((call) => String(call[0]))).toEqual(["[api] POST /api/run: Error", "[api] GET /api/media: Error"]);
+    await expectError(await postJson("/api/publish", { runId: "r1", attempt: 0, state: "buried", stage: "fetch", errorType: "fetch-failed" }), "internal-error");
+    expect(errors.mock.calls.map((call) => String(call[0]))).toEqual(["[api] POST /api/run: Error", "[api] GET /api/media: Error", "[api] POST /api/publish: Error"]);
   });
 
   it("routes /api/generate to the Generator, which checks the model configuration first (generate.test.ts tests it with a D1)", async () => {

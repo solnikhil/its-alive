@@ -4,10 +4,10 @@
 //
 // Endpoints whose handler is not built yet answer 501 `not-implemented`
 // after full validation. Each later task replaces `notImplemented` with its
-// handler module (22.3 publish.ts, 28.x gallery/graveyard, 30.x report)
-// and keeps the parse function, body cap and flags unless the design
-// changes. /api/run (task 11.2), /api/media (task 12.1) and /api/generate
-// (task 18.1) are built.
+// handler module (28.x gallery/graveyard, 30.x report) and keeps the parse
+// function, body cap and flags unless the design changes. /api/run (task
+// 11.2), /api/media (task 12.1), /api/generate (task 18.1) and /api/publish
+// (task 22.3) are built.
 //
 // `createRoutes(deps)` takes what the handlers reach outside the Worker: the
 // upstream, image and OpenRouter fetches, the clock and the bot check.
@@ -21,6 +21,7 @@ import { errorResponse } from "./http.ts";
 import { createGenerateHandler, type GenerationDeadlines } from "./generate.ts";
 import { createMediaHandler, platformImageFetch } from "./media.ts";
 import { platformOpenRouterFetch } from "./openrouter-fetch.ts";
+import { createPublishHandler } from "./publish.ts";
 import {
   parseGenerateRequest,
   parseMediaRequest,
@@ -102,7 +103,7 @@ export function createRoutes(deps: RouteDeps = {}): readonly Route[] {
     }),
     defineRoute({ method: "POST", path: "/api/generate", maxBodyBytes: BODY_LIMITS.generate, parseBody: parseGenerateRequest, handle: handleGenerate }),
     defineRoute({ method: "GET", path: "/api/media", parseQuery: parseMediaRequest, handle: handleMedia }),
-    defineRoute({ method: "POST", path: "/api/publish", maxBodyBytes: BODY_LIMITS.publish, parseBody: parsePublishRequest, handle: notImplemented }),
+    defineRoute({ method: "POST", path: "/api/publish", maxBodyBytes: BODY_LIMITS.publish, parseBody: parsePublishRequest, handle: createPublishHandler() }),
     defineRoute({ method: "POST", path: "/api/report", maxBodyBytes: BODY_LIMITS.report, parseBody: parseReportRequest, handle: notImplemented }),
     defineRoute({ method: "GET", path: "/api/gallery", parseQuery: parsePageRequest, handle: notImplemented }),
     defineRoute({ method: "GET", path: "/api/graveyard", parseQuery: parsePageRequest, handle: notImplemented }),

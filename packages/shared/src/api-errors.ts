@@ -51,6 +51,9 @@ export const API_ERRORS = {
   "attempt-already-made": { status: 409, message: "That Attempt already had its one model call." },
   "previous-attempt-unfinished": { status: 409, message: "The Server holds no cleanly finished copy of the previous Attempt, so no repair is made." },
   "generation-failed": { status: 502, message: "The model call failed before its stream started; the reason names the category." },
+
+  // Publishing (R25.3, R25.4, R26.3; task 22.3). Appended after the generation codes.
+  "claim-mismatch": { status: 409, message: "The claimed final state contradicts the Server's own records for that Run." },
 } as const satisfies Readonly<Record<string, { readonly status: number; readonly message: string }>>;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;
@@ -95,3 +98,25 @@ export type QuotaRefusalReason = (typeof QUOTA_REFUSAL_REASONS)[number];
  */
 export const PREVIOUS_ATTEMPT_PROBLEMS = ["missing", "in-progress", "failed"] as const;
 export type PreviousAttemptProblem = (typeof PREVIOUS_ATTEMPT_PROBLEMS)[number];
+
+/**
+ * The `reason` of a `no-generation-text` refusal of an ALIVE claim (R25.5):
+ * the Server holds no copy of that Attempt, its stream is still being
+ * stored, the stream did not complete, its text lacks the four markers, or
+ * its Creature_Code fails the Server's own Parse_Check. In every case the
+ * Server holds no complete creature for that Attempt.
+ */
+export const NO_GENERATION_TEXT_REASONS = ["missing", "in-progress", "failed", "format", "parse"] as const;
+export type NoGenerationTextReason = (typeof NO_GENERATION_TEXT_REASONS)[number];
+
+/**
+ * The `reason` of a `claim-mismatch` refusal (R25.1, R25.3): the claim names
+ * a Stage the Server's records rule out. `inputs-missing`: an input failed,
+ * so the Run can only be buried at fetch; `inputs-present`: a fetch burial
+ * while both inputs are stored; `attempt-not-made`: the Stage implies an
+ * Attempt (for generate and repair, the previous one) that the Server holds
+ * no copy of or whose stream failed; `later-attempt`: the Server holds a
+ * copy of a later Attempt than the one claimed.
+ */
+export const CLAIM_MISMATCH_REASONS = ["inputs-missing", "inputs-present", "attempt-not-made", "later-attempt"] as const;
+export type ClaimMismatchReason = (typeof CLAIM_MISMATCH_REASONS)[number];
