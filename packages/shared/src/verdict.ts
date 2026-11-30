@@ -101,7 +101,7 @@ import {
   type ErrorType,
   type SampleSlot,
 } from "./creature-contract.ts";
-import type { Block, ButtonBlock } from "./types.ts";
+import type { Block, ButtonBlock, Result } from "./types.ts";
 
 // ---------------------------------------------------------------------------
 // Input types (host-side records)
@@ -385,11 +385,24 @@ function onlyTheButtonChanged(rest: readonly Block[], after: readonly Block[]): 
  * list, with no replay fault. Assumes checks 1–5 passed.
  */
 export function checkReplays(input: VerdictInput, replay: ReplayRecord): VerdictFailure | undefined {
+  return compareReplay(liveResult(input), input.samples.first, replay);
+}
+
+/**
+ * Compares a replay with an expected Result (R21.8, R30.4): every replayed
+ * Execution fault-free and within 10 s, the same number of Block lists, and
+ * each list accepted by the Block_Checker against `samples` (the Bundle's
+ * Trimmed_Samples) and equal to the expected one (images by `src`, R21.10).
+ * Check 6 compares with the live Result; the Gallery with the Bundle's
+ * expected Result (`packages/page/src/run/replay.ts`). The failure is
+ * reported as check 6, "replays".
+ */
+export function compareReplay(expected: Result, samples: Readonly<Record<SampleSlot, unknown>>, replay: ReplayRecord): VerdictFailure | undefined {
   if (replay.kind === "could-not-run") {
     return failure(6, "check-failed", `the creature could not be replayed from its bundle: ${replay.errorText}`);
   }
-  const contexts = sampleContexts(input.samples);
-  const live = liveResult(input);
+  const context = createBlockCheckContext([samples.A, samples.B]);
+  const live = expected;
   const replayed: { label: string; record: ExecutionRecord }[] = [{ label: `the replay of ${BASE_LABEL}`, record: replay.base }];
   for (const [i, button] of replay.buttons.entries()) {
     replayed.push({ label: `the replay of the press of button ${String(i + 1)} (action ${quote(button.action)})`, record: button.execution });
@@ -409,7 +422,7 @@ export function checkReplays(input: VerdictInput, replay: ReplayRecord): Verdict
     const value = viewOf(label, record);
     const liveView = live[i];
     if (liveView === undefined) throw new VerdictInputError("live Result is shorter than its own length");
-    if (!checkBlocks(value, contexts.first).ok || !sameBlocks(liveView, value as readonly Block[])) {
+    if (!checkBlocks(value, context).ok || !sameBlocks(liveView, value as readonly Block[])) {
       return failure(
         6,
         "check-failed",

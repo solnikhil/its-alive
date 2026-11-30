@@ -96,24 +96,46 @@ export function scaleToDataUrl<I extends DecodedImage>(image: I, createCanvas: (
  * Media_Proxy, one at a time. Never throws for one image; failures are
  * reported and the image is left out.
  */
-export async function loadFrameImages<I extends DecodedImage>(runId: string, sources: readonly string[], deps: MediaDependencies<I>): Promise<MediaImages> {
+export function loadFrameImages<I extends DecodedImage>(runId: string, sources: readonly string[], deps: MediaDependencies<I>): Promise<MediaImages> {
+  return loadImages(
+    [...new Set(sources)].map((src) => ({ src, path: mediaRequestPath(runId, src) })),
+    deps,
+  );
+}
+
+/** One image to load: the Block src it is shown for and the same-origin path its bytes come from. */
+export interface ImageRequest {
+  readonly src: string;
+  readonly path: string;
+}
+
+/**
+ * Fetches, scales and encodes each image from its same-origin path, one at a
+ * time: the Media_Proxy for a live Run, the Bundle_Store's image bytes for a
+ * replay (replay.ts). Never throws for one image; failures are reported and
+ * the image is left out.
+ */
+export async function loadImages<I extends DecodedImage>(requests: readonly ImageRequest[], deps: MediaDependencies<I>): Promise<MediaImages> {
   const images: Record<string, string> = Object.create(null) as Record<string, string>;
   const failures: MediaFailure[] = [];
-  for (const src of new Set(sources)) {
+  const seen = new Set<string>();
+  for (const { src, path } of requests) {
+    if (seen.has(src)) continue;
+    seen.add(src);
     let response: Response;
     try {
-      response = await deps.fetch(mediaRequestPath(runId, src), { method: "GET", credentials: "same-origin", cache: "no-store" });
+      response = await deps.fetch(path, { method: "GET", credentials: "same-origin", cache: "no-store" });
     } catch (error: unknown) {
       failures.push({ src, reason: "network", detail: error instanceof Error ? error.message : String(error) });
       continue;
     }
     if (!response.ok) {
-      failures.push({ src, reason: "http", detail: `the Media_Proxy answered ${String(response.status)}` });
+      failures.push({ src, reason: "http", detail: `the Server answered ${String(response.status)} for ${path}` });
       continue;
     }
     const type = response.headers.get("content-type") ?? "";
     if (!type.toLowerCase().startsWith("image/")) {
-      failures.push({ src, reason: "not-image", detail: `the Media_Proxy answered ${type === "" ? "with no content type" : type}` });
+      failures.push({ src, reason: "not-image", detail: `the Server answered ${type === "" ? "with no content type" : type} for ${path}` });
       continue;
     }
     let image: I;

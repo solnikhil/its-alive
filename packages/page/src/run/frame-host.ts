@@ -49,9 +49,10 @@
 // answering altogether; it never replaces or lengthens the frame's watchdog.
 
 import { createElement, type ReactElement, type Ref } from "react";
-import type { CreatureFunction, ExecutionFault, ExecutionRecord, JsonValue, SampleSlot } from "@its-alive/shared";
+import type { CreatureFunction, ExecutionFault, SampleSlot } from "@its-alive/shared";
 import { HARNESS_LIMITS } from "@its-alive/shared";
-import type { ExecMessage, FrameErrorReason, FrameFaultMessage, FrameToPageMessage, PageToFrameMessage } from "@its-alive/shared/frame-protocol";
+import type { ExecMessage, FrameFaultMessage, FrameToPageMessage, PageToFrameMessage } from "@its-alive/shared/frame-protocol";
+import type { ExecuteRequest, ExecutionDriver, ExecutionSamples, FrameExecution, FrameHostErrorReason } from "./execution.ts";
 import { FRAME_MESSAGE_ORIGIN, FRAME_PORT_MESSAGE, FRAME_READY_MESSAGE, parseFrameMessage } from "@its-alive/shared/frame-protocol";
 import { FRAME_PATH } from "@its-alive/frame/policy";
 
@@ -131,41 +132,9 @@ export class FetchLog {
 }
 
 // ---------------------------------------------------------------------------
-// Executions
+// Executions (the types live in execution.ts, apart from the DOM)
 
-/** One Execution to run: setup, or on with an action and state, or view with state. */
-export type ExecuteRequest =
-  | { readonly mode: "setup" }
-  | { readonly mode: "on"; readonly action: string; readonly state: JsonValue }
-  | { readonly mode: "view"; readonly state: JsonValue };
-
-/** The Trimmed_Samples one Execution may read, keyed by slot. */
-export type ExecutionSamples = Readonly<Record<SampleSlot, JsonValue>>;
-
-/** Why the frame could not run an Execution; "unresponsive" is the host's own backstop. */
-export type FrameHostErrorReason = FrameErrorReason | "unresponsive";
-
-/**
- * The outcome of one Execution, shaped like the Phase 0 runner's
- * SandboxExecution so the Verdict_Engine reads both the same way.
- */
-export type FrameExecution =
-  | {
-      readonly status: "ran";
-      readonly execId: number;
-      readonly record: ExecutionRecord;
-      /** The state view was called with, for a result; null after a fault. Feed it to the next on Execution. */
-      readonly state: JsonValue | null;
-    }
-  | {
-      readonly status: "frame-error";
-      readonly execId: number;
-      /** Never the creature's fault, and never a pass. */
-      readonly reason: FrameHostErrorReason;
-      readonly message: string;
-      readonly fetchLog: readonly SampleSlot[];
-      readonly elapsedMs: number;
-    };
+export type { ExecuteRequest, ExecutionDriver, ExecutionSamples, FrameExecution, FrameHostErrorReason } from "./execution.ts";
 
 /**
  * The host's backstop for a frame that stops answering: the frame's own
@@ -201,7 +170,7 @@ export interface FrameHostEnvironment {
   now(): number;
 }
 
-export interface FrameHost {
+export interface FrameHost extends ExecutionDriver {
   /** Resolves once the Port has been transferred. */
   readonly connected: Promise<void>;
   isConnected(): boolean;

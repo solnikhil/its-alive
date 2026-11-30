@@ -168,7 +168,7 @@ describe("loadFrameImages", () => {
       ["https://x.test/empty.png", "decode"],
       ["https://x.test/offline.png", "network"],
     ]);
-    expect(result.failures[0]?.detail).toBe("the Media_Proxy answered 403");
+    expect(result.failures[0]?.detail).toMatch(/^the Server answered 403 for \/api\/media\?runId=/);
   });
 
   it("closes a decoded image even when drawing it fails", async () => {

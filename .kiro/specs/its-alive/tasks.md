@@ -341,7 +341,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
 - [~] 20. Checkpoint - Sandbox rules hold in every engine
   - Ensure all tests pass, ask the user if questions arise. If any engine cannot start the Blob worker or a test shows a leak, stop and ask the user. Never loosen the iframe attributes, Frame_Policy, Harness stubs or worker isolation without approval; the fallback is the in-character "can't wake up in this browser" message from design departure 5.
 
-- [ ] 21. Build the Run_Controller and wire the ALIVE checks in the Page
+- [x] 21. Build the Run_Controller and wire the ALIVE checks in the Page
   - [x] 21.1 Implement the Run_Controller reducer in `packages/page/src/run/controller.ts`
     - Pure reducer over the design's state diagram: stages fetch, generate, parse, run, check, repair; repair on parse, format or check failure at Attempts 0 and 1; bury at Attempt 2; bury at fetch with no model call when an input is missing; bury at generate on timeout or OpenRouter error; bury at repair with "out of quota"; 300 s deadline buries with "ran out of time"; lost connection buries with "lost connection to the lab"; no effects after a terminal state except publish
     - Cut point: two repairs may become one only with the user's approval
@@ -349,10 +349,10 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x]* 21.2 Write property test for exactly one terminal state within the limit
     - **Property 12: Every Run reaches exactly one terminal state within its limit**
     - **Validates: Requirements 23.1, 23.4, 23.3**
-  - [~] 21.3 Wire the Verdict_Engine in `packages/page/src/verdict/engine.ts`
+  - [x] 21.3 Wire the Verdict_Engine in `packages/page/src/verdict/engine.ts`
     - Drives Executions through the frame host: first Execution, A-swapped and B-swapped Executions with Second_Samples, one `on` Execution per button in Block order; assembles the Result; runs shared checks 1–5 and check 6 by building and replaying the Bundle offline; runs the Parse_Check before any Execution
     - _Requirements: 18.3, 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.9, 21.10_
-  - [ ]* 21.4 Write unit tests for the Verdict_Engine
+  - [x]* 21.4 Write unit tests for the Verdict_Engine
     - Crafted Fetch_Logs, Results and faults for each check; first-failure reporting; image comparison by src
     - _Requirements: 21.3, 21.4, 21.5, 21.6, 21.7, 21.9, 21.10_
 
