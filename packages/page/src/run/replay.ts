@@ -48,12 +48,15 @@ import {
   type ExecutionRecord,
   type JsonValue,
   type ReplayRecord,
+  type Result,
   type VerdictFailure,
 } from "@its-alive/shared";
 import type { ExecutionDriver, ExecutionSamples, FrameHostErrorReason } from "./execution.ts";
 import { buttonsOf, failsCheck5 } from "./execution.ts";
 import type { DecodedImage, MediaDependencies, MediaImages } from "./frame-host-media.ts";
 import { loadImages } from "./frame-host-media.ts";
+import type { CreaturePlayer, CreatureSurface, PlayerStatus } from "./player.ts";
+import { startCreaturePlayer } from "./player.ts";
 
 // ---------------------------------------------------------------------------
 // The Server contract (R30.3)
@@ -172,6 +175,8 @@ export const FAILED_TO_REPLAY = "failed to replay";
 export type BundleReplay =
   | {
       readonly status: "replayed";
+      /** The replayed Result: equal to the Bundle's expected Result. */
+      readonly result: Result;
       /** The first view, equal to the Bundle's expected first view. */
       readonly view: readonly Block[];
       /** The state button presses start from. */
@@ -196,13 +201,73 @@ export async function replayBundle(driver: ExecutionDriver, bundle: Bundle, opti
   if (replayed.status !== "ran") return replayed;
   const failure = compareReplay(bundle.expectedResult, bundleSamples(bundle), replayed.record);
   if (failure !== undefined) return { status: "failed-to-replay", failure };
-  const view = viewOf(replayed.record.base);
-  if (view === undefined || replayed.setupState === null) throw new Error("a matching replay has a first view and a setup state");
-  return { status: "replayed", view, state: replayed.setupState };
+  const views = [replayed.record.base, ...replayed.record.buttons.map((button) => button.execution)].map(viewOf);
+  const [view] = views;
+  if (view === undefined || replayed.setupState === null || views.some((entry) => entry === undefined)) throw new Error("a matching replay has a view for every Execution and a setup state");
+  return { status: "replayed", result: views as Result, view, state: replayed.setupState };
 }
 
 function viewOf(record: ExecutionRecord): readonly Block[] | undefined {
   return record.view === null ? undefined : (record.view.value as readonly Block[]);
+}
+
+// ---------------------------------------------------------------------------
+// The whole replay of a stored creature (R30.2-R30.5, R30.7)
+
+export interface ReplayDependencies<I extends DecodedImage> {
+  /** The Page's fetch, for the Bundle. */
+  readonly fetch: ReplayFetch;
+  /** Fetch, decode and canvas for the stored images (frame-host-media.ts). */
+  readonly media: MediaDependencies<I>;
+  /** The Locked_Frame. */
+  readonly surface: CreatureSurface;
+  readonly signal?: AbortSignal;
+  /** Called on every change of the player's status after the replay matched. */
+  readonly onPlayerChange?: (status: PlayerStatus) => void;
+}
+
+export type StoredReplay =
+  /** The Bundle could not be loaded: nothing ran. */
+  | { readonly status: "unavailable"; readonly load: Extract<BundleLoad, { ok: false }> }
+  /** The replay matched; the creature is drawn and its buttons are live. */
+  | { readonly status: "replayed"; readonly bundle: Bundle; readonly images: MediaImages; readonly player: CreaturePlayer }
+  /** A mismatch or fault: show FAILED_TO_REPLAY with a gravestone badge outside the frame (R30.5). */
+  | { readonly status: "failed-to-replay"; readonly bundle: Bundle; readonly failure: VerdictFailure }
+  | { readonly status: "frame-error"; readonly bundle: Bundle; readonly reason: FrameHostErrorReason; readonly message: string }
+  | { readonly status: "halted" };
+
+/**
+ * Replays a stored creature from its Bundle alone: one request for the
+ * Bundle, one per stored image, nothing else (R30.3). When the replay
+ * matches the expected Result, draws the first view and hands button
+ * presses to the creature player, which runs each in a new Execution
+ * (R30.7).
+ */
+export async function replayStoredCreature<I extends DecodedImage>(runId: string, deps: ReplayDependencies<I>): Promise<StoredReplay> {
+  const load = await loadBundle(runId, deps.fetch);
+  if (!load.ok) return { status: "unavailable", load };
+  const { bundle } = load;
+  const images = await loadBundleImages(bundle, deps.media);
+  const replayed = await replayBundle(deps.surface, bundle, deps.signal === undefined ? {} : { signal: deps.signal });
+  switch (replayed.status) {
+    case "halted":
+      return HALTED;
+    case "frame-error":
+      return { status: "frame-error", bundle, reason: replayed.reason, message: replayed.message };
+    case "failed-to-replay":
+      return { status: "failed-to-replay", bundle, failure: replayed.failure };
+    case "replayed": {
+      const player = startCreaturePlayer(deps.surface, {
+        creatureCode: bundle.creatureCode,
+        samples: bundleSamples(bundle),
+        view: replayed.view,
+        state: replayed.state,
+        images: images.images,
+        ...(deps.onPlayerChange === undefined ? {} : { onChange: deps.onPlayerChange }),
+      });
+      return { status: "replayed", bundle, images, player };
+    }
+  }
 }
 
 const HALTED = Object.freeze({ status: "halted" }) satisfies ReplayExecutions & BundleReplay;

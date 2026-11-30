@@ -369,7 +369,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x]* 22.4 Write unit tests for publishing
     - Each rejection status; browser-sent text never stored; Dead_Card Tombstone shows the real upstream error; abandoned runs excluded
     - _Requirements: 23.5, 25.5, 25.6, 25.8, 26.3, 26.4_
-  - [~] 22.5 Implement replay in `packages/page/src/run/replay.ts`
+  - [x] 22.5 Implement replay in `packages/page/src/run/replay.ts`
     - Load the Bundle and its image bytes only; no model, upstream or other Server request; run in the Locked_Frame; compare with the expected Result; show "failed to replay" with a gravestone badge outside the frame on mismatch or fault; button presses run `on` in a new Execution
     - _Requirements: 30.2, 30.3, 30.4, 30.5, 30.7_
   - [~]* 22.6 Write property test for replay determinism (Playwright)
