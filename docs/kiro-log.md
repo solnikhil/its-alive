@@ -530,3 +530,27 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **What happened:** `npx playwright test --project=chromium` loaded the config and all four spec files (`--list` shows 84 tests). With the sandbox's proxy variables set, the webServer check failed with `The property 'Host in options.headers' must match the request authority`. With `NODE_USE_ENV_PROXY` unset, every request failed with `connect EPERM 127.0.0.1:8799`, because the sandbox denies sockets. The browser builds Playwright 1.65 needs are not in the cache either.
 - **What changed:** Nothing was loosened or stubbed to make the suite pass. The specs are type-checked (`tests/e2e/tsconfig.json`, now part of `npm run typecheck`) and linted. The run is in `docs/handoff.md` "Locked_Frame isolation in Chromium, WebKit and Firefox (tasks 19 and 20)", and checkpoint 20 stays `[~]`.
 - **Links:** commit `cfe311c`; files `playwright.config.ts`, `tests/e2e/`, `docs/handoff.md`
+
+### 2026-11-30 10:09 IST — Property 12 caught a Run_Controller with no deadline check
+
+- **Trigger:** mutation check (deliberate, reverted)
+- **Kiro feature:** spec task execution (task 21.2)
+- **What happened:** To confirm Property 12 can fail, the deadline check before each event in `packages/page/src/run/controller.ts` was removed. fast-check failed on the first run with Counterexample `[[]]` (an empty move list, so only the deadline tick arrives), Shrunk 0 times: the Run never reached a terminal state.
+- **What changed:** The mutation was reverted, and the property passes over 1,000 runs with every way to end reached at least 10 times.
+- **Links:** commit `0949641`; files `packages/page/src/run/controller.terminal.prop.test.ts`
+
+### 2026-11-30 10:16 IST — Property 9's first run failed on a null-prototype record drawn by fast-check
+
+- **Trigger:** property counterexample (test generator fault)
+- **Kiro feature:** spec task execution (task 22.2)
+- **What happened:** The first run of the Bundle round-trip property failed. The shrunk counterexample, after Shrunk 93 times, was the minimal Bundle with runId `"0"`, pair `["a","0"]` and one title Block `{__proto__:null,"kind":"title","text":"a"}`. `fc.record` may build objects with a null prototype, and the Bundle loader rejects them because they are not JSON data that a parse could produce. The Bundle code was right; the generator drew values outside the property's domain.
+- **What changed:** Every record generator passes `{ noNullPrototype: true }`. Lone surrogates are injected through a text-unit arbitrary so that strings still cover them, with a unit test for the lone-surrogate case. A second mutation check, in which `canonicalBlock` dropped `glow`, was caught by the property and then reverted. The property passes over 300 runs.
+- **Links:** commit `eaf267e`; files `packages/shared/src/bundle.roundtrip.prop.test.ts`, `packages/shared/src/bundle.test.ts`
+
+### 2026-11-30 11:09 IST — Publish contract made explicit in design.md: error type required, claim-mismatch added
+
+- **Trigger:** spec change
+- **Kiro feature:** spec task execution (tasks 21.1, 22.1, 22.3)
+- **What happened:** The design's publish row said only "fixed-list fields + expectedResult" and "200 / 409 / 422". Built as written, a burial could omit its error type or send one that does not belong to its Stage, and a browser could claim a state that the Server's own records rule out (a fetch burial with both inputs stored, a burial at an Attempt that was never made, or a claim for an Attempt older than one the Server holds). R25.1 and R25.3 require the Server to treat such claims as untrusted.
+- **What changed:** design.md now holds the publish contract. A burial must carry an `errorType` that belongs to its Stage (`STAGE_ERROR_TYPES`, plus `ran-out-of-time` and `lost-connection`), and a `check` exactly when the error type names one. A new append-only error code, 409 `claim-mismatch`, has the reasons `inputs-missing`, `inputs-present`, `attempt-not-made` and `later-attempt`. 409 `no-generation-text` carries a reason (`missing`, `in-progress`, `failed`, `format`, `parse`), and a Run 300 s old is 404 before the sweep runs. The response is `{ runId, state }`, and the budget is at most 6 queries. The design also gains the Run_Controller's events and effects and the Bundle's validation rules. Requirements are unchanged. Two findings came from mutation checks of the publish tests: they first passed with the 300 s comparison loosened, because a helper advanced the clock after creating the Run. Tests now pin 299,999 ms and 300,000 ms for publish, the sweep and `isExpired`. The write condition re-checks the limit as well, so a change to `isExpired` alone is caught only by its own test.
+- **Links:** commits `ad0b7a6`, `5f1e587`, `a5053a8`, `8e90161` and the docs commit that adds this entry; files `.kiro/specs/its-alive/design.md`, `packages/shared/src/api-errors.ts`, `packages/worker/src/publish.ts`, `packages/worker/src/sweep.ts`

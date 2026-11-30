@@ -263,6 +263,11 @@ in workerd:
   paths inside workerd. workerd has no CPU clock, so it checks that the
   paths run there; the number comes from Node (`npm run test:cpu`) and,
   after deploy, from Cloudflare.
+- `packages/worker/src/publish.runtime.test.ts` (task 22.4): the publish
+  cases of `packages/worker/test/cases/publish-cases.ts` against the real
+  local D1, including the batch that lets only one of two concurrent
+  publishes land, the 300 s limit and the scheduled sweep. They pass in
+  Node (`publish.test.ts`: the 25 shared cases plus a query-count test) but have never run in workerd.
 
 On your machine, from `/Users/nikhil/its-alive`:
 
