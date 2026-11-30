@@ -110,6 +110,11 @@ graph TB
 │  │  ├─ deck/ panels/ run/ gallery/ graveyard/ verdict/ parse-check/
 │  │  ├─ run/frame-host.ts    # the Locked_Frame embed (R15.2) and the Port host with the Fetch_Log (R17)
 │  │  ├─ run/frame-host-media.ts # /api/media images scaled to ≤512 px data: URLs (R12.5)
+│  │  ├─ run/execution.ts     # DOM-free Execution types and the ExecutionDriver the engine, replay and session use
+│  │  ├─ verdict/engine.ts    # the Verdict_Engine: Parse_Check first, Executions, checks 1-6 (R18.3, R21)
+│  │  ├─ run/replay.ts player.ts replay-badge.tsx # replay from a Bundle, button presses, "failed to replay" (R30)
+│  │  ├─ run/api.ts session.ts # Server requests mapped to error types; the Run_Controller's host (R22, R23, R40.3)
+│  │  ├─ run/run-screen.tsx   # the minimal run screen until Phase 3 (R31.7, R32.3)
 │  │  └─ main.tsx
 │  └─ worker/                 # the Server
 │     ├─ index.ts             # entry: /api/* to the router, the rest to ASSETS; scheduled sweep
@@ -126,6 +131,8 @@ graph TB
 │  ├─ resurrect.ts            # Resurrect_Script (R7)
 │  ├─ mcp/                    # api-morgue MCP server (R8)
 │  ├─ phase0/                 # terminal generation harness (R37.2)
+│  ├─ gate/run-pairs.ts       # Phase 2 gate: the recorded Pairs through the deployed run screen (task 23.2)
+│  ├─ lib/gate.ts gate-driver.ts # the gate's logic and its Playwright driver
 │  └─ smoke.ts                # deployed smoke checks (R15.3, R29.2, R41.2)
 ├─ public/_headers            # Frame_Policy on /frame, app headers on /* (R15.3)
 ├─ scripts/build-frame.ts     # writes the frame document (R15.1, R15.4)
@@ -265,6 +272,14 @@ The Verdict_Engine decides every verdict in the Page from the Page's own Fetch_L
 
 Block comparison compares image Blocks by `src` URL, not by `data:` URL (R21.10). There is no extra "real combination" check; the prompt alone pushes for it (R24.4, OD-3).
 
+**Verdict_Engine contract (tasks 21.3 and 21.4; `packages/page/src/verdict/engine.ts`).**
+
+- *Parse first.* `checkCreature(code)` runs the shared Parse_Check and is the only source of a `CheckedCreature`. The engine records every value it made in a WeakSet, and `runExecutions` throws `EngineInputError` for anything else, so no Creature_Code reaches the frame unchecked (R18.3).
+- *Executions.* `runExecutions(driver, creature, facts, { signal })` runs, one at a time through one `ExecutionDriver` (the frame host allows one Execution at a time): the first Execution (setup, then view), the A-swapped and B-swapped Executions with the Second_Samples, then one `on` Execution per button in Block order. It stops at the first Execution that fails check 5. It returns an `AttemptRun` (the creature, the samples, the first input, the setup state and the logged Executions), a `FrameUnavailable` (the frame, not the creature, could not run an Execution) or `Halted`.
+- *Judgement.* `judgeAttempt(driver, run, facts, text, { signal })` runs the shared checks 1-5 on the logged Executions. Check 6 builds the live Bundle (`buildLiveBundle`, the shared bundle code), serialises it and loads it back with the shared loader, then replays it from the Bundle alone (`replayBundleExecutions` in `run/replay.ts`) and compares with the shared `compareReplay`, the same comparison the Gallery replay uses. A Bundle that cannot be built fails check 6 as a replay that could not run. The verdict comes from the shared `decideVerdict`, so checks run in order and the first failure is reported (R21.9).
+- *Frame errors are never verdicts.* A `FrameUnavailable` or `Halted` from either step is returned beside the verdict types, never as a check failure, so a browser that cannot run the Locked_Frame never buries a creature (design departure 5).
+- *One call for tools.* `evaluateAttempt(driver, code, facts, text)` composes the three steps and returns a `stage` union: `parse`, `check` (with the verdict, the expected Result and the Bundle), `frame-error` or `halted`. The e2e Property 10 spec uses it to make its Bundles in Node.
+
 #### Run_Controller state machine (R22, R23)
 
 ```mermaid
@@ -299,6 +314,14 @@ Every Run ends in exactly one terminal state, ALIVE or Buried (R23.1). A global 
 - *Repair.* The repair Stage is the wait for the Quota_Guard's answer. Entering it moves to the next Attempt and emits its `generate` request in the same step, with the failure's error text cut to 2,000 characters (the full text stays in state). `generationStarted` moves repair to generate; `generationRefused` buries at repair.
 - *Terminal step.* The terminal transition emits `halt`, then one `publish` when a Run_Id exists. After that the state never changes again except to record `publishSettled`.
 - *Robustness.* An event for another Attempt or Stage is stale and is ignored with no effects. A fitting event whose cause is outside its Stage's `STAGE_ERROR_TYPES` is a host bug and throws `ControllerInputError`.
+
+**Run session and the minimal run screen (task 23.1; `packages/page/src/run/session.ts`, `api.ts`, `run-screen.tsx`).**
+
+- *The host.* `createRunSession({ fetch, frame, media, clock })` holds the controller's state, carries out each effect and reports what it observed as an event with the clock's time. `generate` decodes the SSE body with the shared `decodeOpenRouterStream` and feeds its text to the shared `StreamSplitter`, whose events fill the three panels. `parse`, `execute` and `check` call the Verdict_Engine. `halt` aborts every request, stream and Execution. After ALIVE the creature is drawn with its Media_Proxy images and its buttons run `on` in new Executions (`run/player.ts`).
+- *Server answers to error types (`api.ts`).* `/api/run`: `write-limit-reached` is `out-of-quota`, any other refusal `fetch-failed`. `/api/generate` before any stream: `quota-exceeded` is `out-of-quota`, or `provider-credit-limit` when its reason is `credit-limit`; `generation-failed` maps its reason through `errorTypeForFailure`; any other refusal is `provider-error`. No answer at all is `connectionLost` (R40.3). `/api/publish`: a 4xx is `refused` with the Server's words, a 5xx or no answer `failed`.
+- *A frame error ends the session.* The screen says `CANNOT_WAKE_UP` outside the frame, the deadline is cleared and nothing is published. The Server's sweep marks the Run abandoned after 300 s (R23.5).
+- *What the snapshot shows.* The controller state, the three panels (with the active panel and the repair label "Repair N: <check name | format | parse check>", R32.4), each input's source, time and Credit_Line, every repair asked for (Attempt, kind, failed check), the frame status, the player and the publish text.
+- *The screen.* Two Catalog selects and Start, the panels written with `textContent` only (R32.3), the status, inputs, repairs, Tombstone (Stage, failed check, full error text, R22.9) and publish outcome outside the frame. The test ids are listed in tech.md; the gate script and `tests/e2e/run-screen.spec.ts` read them. Phase 3 replaces the selects with the Deck (task 25) and the panels with the Panels (task 26).
 
 ### Locked_Frame, Harness and the Port protocol (R15–R18)
 
@@ -421,6 +444,13 @@ interface Bundle {
   - Each `images` entry must name an image Block that `expectedResult` shows, no URL may appear twice, and each entry needs a `bytesKey`. An image Block whose bytes were never stored has no entry.
   - Credit links must be http(s).
   - `expectedResult` must pass `checkExpectedResult`: the Block_Checker accepts each list against the Bundle's samples, and the lists are the base view plus exactly one per button. `/api/publish` runs the same function.
+
+**Replay (task 22.5; `packages/page/src/run/replay.ts`).** The endpoints below are the contract task 28.1 implements on the Server.
+
+- *Requests.* Exactly one `GET /api/bundle?runId=<id>` for the Bundle text, then one `GET /api/bundle/image?runId=<id>&key=<encodeURIComponent(bytesKey)>` per `images` entry, where `bytesKey` is the image's URL. Both are same-origin. Nothing else: no model, upstream or other Server request (R30.2, R30.3).
+- *Loading.* `loadBundle` validates the text with the shared loader; HTTP, network, format and schema failures are returned as data. `loadBundleImages` scales each image as the live Run does (`loadImages` in `frame-host-media.ts`); an image that cannot load is left out with its reason.
+- *Replaying.* `replayBundle` runs setup, then one `on` per button, from the Bundle's samples alone, in the Locked_Frame, and compares with the expected Result through the shared `compareReplay`. The outcome is `replayed { result, view, state }`, `failed-to-replay { failure }` (a difference, a fault or the 10 s limit), `frame-error` or `halted`. A `failed-to-replay` shows "failed to replay" with the gravestone badge outside the frame (`FailedToReplayBadge`, R30.5).
+- *Pressing buttons.* `replayStoredCreature` composes the three and hands the drawn view to the creature player, which runs each accepted press as a new `on` Execution from the current state and acts only on buttons of the drawn view (R30.7).
 
 ### D1 schema
 
@@ -657,6 +687,8 @@ Frame isolation and rendering are verified in all three engines, because the Fra
 - The 10 s watchdog terminates a hanging creature (R16.5); the Port handshake rejects foreign-origin/foreign-source messages (R17.2–17.3).
 - Renderer draws all eight block kinds and three moods, uses `textContent` only, draws images only from the supplied `data:` URL, and shows `shake`/`glow` as static styling under `prefers-reduced-motion` (R33).
 - Gallery and Graveyard list and replay with the network blocked (R35.4, R36.3).
+- Property 10 (`replay.prop.spec.ts`): Bundles made in Node by the real Verdict_Engine replay twice to their expected Result in each engine's Locked_Frame with no request (R30.4, R21.8, R16.6).
+- The run screen (`run-screen.spec.ts`): the shipped Page against the local Worker, with `/api/generate` played from the Phase 0 fixtures, reaches ALIVE and a Tombstone after two repairs, through the same driver the gate script uses.
 
 The suites live in `tests/e2e` with `playwright.config.ts` at the root (`npm run test:e2e`). Its webServer builds the app, adds a test-only frame host page under `/e2e/` to a copy of the shipped assets (`scripts/build-e2e-assets.ts`; the shipped Page never contains it) and serves the copy with `wrangler dev --local --assets`, so the real local assets service applies the real `_headers`. The host page uses the real `LockedFrame` and `createFrameHost`; creature code reaches the frame only through `init` over the Port. The spy records every request, response and WebSocket of the browser context and aborts any request to another origin.
 
@@ -665,6 +697,7 @@ The suites live in `tests/e2e` with `playwright.config.ts` at the root (`npm run
 - CI fails the build on: catalog invariant violation (R1.6), missing worked example (R6.3), CSP hash drift or extra sandbox/policy token (R15.5, R15.7), missing/empty steering prompt (R42.2).
 - A CPU-budget harness asserts the generation tee/accumulate path stays under 10 ms for a full `max_tokens=2000` stream (R27.4, OD-2 measurement plan).
 - A smoke test against the deployed custom-domain URL confirms the Frame_Policy response header is served verbatim (R15.3) and that `/api/*` endpoints respond, run before submission and periodically until 29 Jan 2027 (R41.2).
+- The Phase 2 gate script (`npm run gate -- <base URL>`, task 23.2) runs the 10 recorded Phase 0 Pairs through the deployed run screen, the visitor's pipeline, and reports the ALIVE count, failed checks and repairs. It plans within the Quota_Guard's limits: a per-UTC-day ledger counts every `/api/generate` request its Runs send, a Run starts only when `MAX_MODEL_CALLS_PER_RUN` (3) calls still fit in 10 a day, and a Run the Server buries as `out-of-quota` or `provider-credit-limit` (the key's USD 1/day cap) stops the gate without a result. Results go to `docs/phase2/gate-results.json` after every Run, so a stopped gate resumes at the first pending Pair. From one machine, so one Visitor_Key, at most 8 Runs start in one UTC day (8 calls used leaves fewer than 3), and fewer when Runs need repairs, so the 10 Pairs take at least two UTC days, and up to four when every Run needs both repairs (3 Runs a day). The user plans the start accordingly (00:00 UTC is 05:30 IST) or decides to accept fewer Pairs by the 7 PM IST deadline. The user decides whether the gate passes.
 
 ## Departures from the requirements and brief
 

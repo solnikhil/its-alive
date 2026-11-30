@@ -346,7 +346,7 @@ under `/e2e/`), then `npx wrangler dev --local --assets tests/e2e/.assets
 see one engine: `npm run test:e2e -- --project=webkit`. The HTML report is
 in `playwright-report/` (`npx playwright show-report`).
 
-Expected: `84 passed` (28 tests in each of 3 engines) from four spec files:
+Expected: `96 passed` (32 tests in each of 3 engines) from six spec files:
 
 - `frame-policy.spec.ts`: `/frame` carries the Frame_Policy verbatim with
   the served document's hashes as its only CSP; `/frame.html` answers 307;
@@ -366,6 +366,24 @@ Expected: `84 passed` (28 tests in each of 3 engines) from four spec files:
 - `renderer.spec.ts`: the eight Block kinds, hostile text kept as text, an
   image only from the supplied `data:` URL, a button's action reaching the
   Page.
+- `replay.prop.spec.ts` (task 22.6, Property 10): 100 generated Bundles per
+  engine, plus the fixed templates and the Phase 0 good creature, each made
+  live in Node by the real Verdict_Engine and replayed twice in the
+  browser's Locked_Frame; both replays must equal the expected Result and
+  each other, with no request after the frame connected. It takes several
+  minutes per engine. A failure names the template parameters: copy them
+  into `docs/kiro-log.md` as a counterexample before changing any code.
+- `run-screen.spec.ts` (tasks 23.1 and 23.2): the shipped Page at `/`
+  against the local Worker, through the gate script's own driver.
+  `/api/generate` is played in the page from the Phase 0 fixtures (no model
+  call, no quota); `/api/run` and `/api/publish` are the real Worker. One
+  Run lives on the first Attempt and a button press asks the Server
+  nothing; one dies at check 4 after two repairs. The real `/api/publish`
+  refuses both with `409 claim-mismatch (attempt-not-made)`, because the
+  Server never saw the played streams; that refusal is expected. This spec
+  needs `npm run db:migrate:local` and a `.dev.vars` with `IP_SALT` first
+  (see "A live generation through `wrangler dev`"), and USGS and PoetryDB
+  reachable or their Fossils in place.
 
 Every spec records every request, response and WebSocket of the browser
 context and aborts any request to another origin; the after-each check
@@ -388,7 +406,7 @@ If an engine fails:
   `The property 'Host in options.headers' must match the request
   authority`. Run with that variable unset.
 
-When all 84 pass, tick checkpoint 20 in `tasks.md` and add a dated entry to
+When all 96 pass, tick checkpoint 20 in `tasks.md` and add a dated entry to
 `docs/kiro-log.md` naming the three browser versions Playwright printed.
 
 ## First deploy (tasks 15 and 16)
@@ -455,3 +473,71 @@ above, on the real domain.
 Then add an evidence-log entry with the deploy (domain, Worker version id
 that `wrangler deploy` prints, the smoke output and the commit hash), commit
 `wrangler.toml`, the test change and the log, and tick tasks 15 and 16.
+
+## Phase 2 gate (task 24)
+
+**Status: the gate script is written and its Node half tested; it has never
+run against a deployment or in a browser.** Checkpoint 24 stays `[~]` in
+`tasks.md`. The gate is due on the deployed build by 7 PM IST, Wed 2 Dec.
+It makes paid model calls, so it needs your approval, and it needs:
+
+- the Phase 0 gate done (task 7): `docs/phase0/pairs.json` exists and
+  `MODEL_ID` in `wrangler.toml` names the chosen model (until then
+  `/api/generate` answers 503 and every Run is buried at generate);
+- the first deploy done (tasks 15 and 16, "First deploy" above), with
+  `OPENROUTER_API_KEY` and `IP_SALT` set and the key's USD 1/day credit
+  limit confirmed in the OpenRouter dashboard;
+- Playwright's Chromium: `npx playwright install chromium`.
+
+### Commands
+
+From `/Users/nikhil/its-alive`, after deploying the Phase 2 build as in
+"First deploy" (`npm run build`, `npx wrangler deploy`):
+
+```
+npm run smoke -- https://<your domain>
+npm run gate -- https://<your domain>
+```
+
+(`npm run gate` is `node tools/gate/run-pairs.ts`.) The smoke run must pass
+all its checks before the gate. The gate opens the run screen in Chromium,
+picks card A and card B of each recorded Pair in Pair order, presses Start
+and waits for ALIVE or a Tombstone and the publish. It prints one line per
+Pair and then the totals: ALIVE by Attempt, burials by Stage, repairs by
+kind and every failed check.
+
+### Limits and resuming
+
+- The Quota_Guard allows 10 model calls a day per Visitor_Key and 150 in
+  total, counted per UTC day; your machine is one Visitor_Key. A Run makes
+  up to 3 calls. The gate keeps a ledger of the `/api/generate` requests
+  its Runs sent and starts a Run only when 3 calls still fit in today's 10.
+  So at most 8 Runs start in one UTC day, 3 when every Run needs both
+  repairs, and the 10 Pairs take at least two UTC days. 00:00 UTC is
+  05:30 IST: for example, start on the evening of 1 Dec IST and finish
+  after 05:30 IST on 2 Dec. Any other use of the lab from your IP that day
+  (manual Runs, a second machine behind the same address) uses the same
+  quota.
+- The gate stops, with the Pair left pending, when the Server buries a Run
+  as `out-of-quota` (the quota was used elsewhere) or
+  `provider-credit-limit` (the key's USD 1/day cap), when the browser
+  cannot run the Locked_Frame ("This creature can't wake up in this
+  browser"), or when a Run does not end within 330 s.
+- Every result is written to `docs/phase2/gate-results.json` as soon as its
+  Run ends. Run the same command again to continue from the first pending
+  Pair; already-run Pairs are never re-run. `--restart` starts a new set of
+  results (the call ledger is kept, because those calls were spent);
+  `--out <file>` writes elsewhere. The file is refused for another
+  deployment URL or another Pair draw.
+- Exit status: 0 when every Pair has a result, 3 when it stopped with Pairs
+  pending (the last line says why and lists them), 2 on bad usage, 1 on any
+  other failure.
+
+### After the gate
+
+Report the printed results to the agent or read them yourself: you decide
+whether the gate passes (build plan, "Phase 2 gate"). Then add an
+evidence-log entry to `docs/kiro-log.md` with the deployment URL, the
+commit hash, the full report and your decision, commit
+`docs/phase2/gate-results.json` with it, and tick checkpoint 24. Ask before
+any spend past the daily caps.
