@@ -360,7 +360,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 22.1 Implement `packages/shared/bundle.ts`
     - Bundle schema version 1; `serialiseBundle`/`parseBundle` with canonical key order; loader rejects unknown versions
     - _Requirements: 30.1, 30.6_
-  - [~]* 22.2 Write property test for the Bundle round-trip
+  - [x]* 22.2 Write property test for the Bundle round-trip
     - **Property 9: Bundle serialise/load round-trip**
     - **Validates: Requirements 30.6**
   - [~] 22.3 Implement `packages/worker/src/publish.ts` and the abandoned-run sweep
