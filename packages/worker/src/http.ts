@@ -13,6 +13,8 @@ export interface ApiErrorDetail {
   readonly field?: string;
   readonly reason?: string;
   readonly id?: string;
+  /** ISO instant a refused quota opens again (`quota-exceeded`). */
+  readonly resetsAt?: string;
 }
 
 /** Throw from a validator or handler to answer with an API error. */
@@ -51,6 +53,7 @@ export function errorResponse(code: ApiErrorCode, detail: ApiErrorDetail = {}, h
       ...(detail.field === undefined ? {} : { field: detail.field }),
       ...(detail.reason === undefined ? {} : { reason: detail.reason }),
       ...(detail.id === undefined ? {} : { id: detail.id }),
+      ...(detail.resetsAt === undefined ? {} : { resetsAt: detail.resetsAt }),
     },
   };
   return jsonResponse(body, status, headers);

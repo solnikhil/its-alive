@@ -29,6 +29,13 @@ describe("API_ERRORS", () => {
     expect(API_ERRORS["quota-exceeded"].status).toBe(429); // R28.4
   });
 
+  it("keeps the first shipped codes in their place and appends the generation codes after them", () => {
+    expect(API_ERROR_CODES.slice(0, 20).at(-1)).toBe("internal-error");
+    expect(API_ERROR_CODES.slice(20)).toEqual(["run-closed", "inputs-missing", "attempt-already-made", "previous-attempt-unfinished", "generation-failed"]);
+    for (const code of API_ERROR_CODES.slice(20, 24)) expect(API_ERRORS[code].status, code).toBe(409);
+    expect(API_ERRORS["generation-failed"].status).toBe(502);
+  });
+
   it("isApiErrorCode accepts exactly the listed codes", () => {
     for (const code of API_ERROR_CODES) expect(isApiErrorCode(code)).toBe(true);
     for (const value of ["", "NOT-FOUND", "not_found", "toString", "__proto__", 404, null, undefined]) {

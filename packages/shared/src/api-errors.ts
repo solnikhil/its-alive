@@ -44,6 +44,13 @@ export const API_ERRORS = {
   // Server side
   "not-implemented": { status: 501, message: "This endpoint is not built yet." },
   "internal-error": { status: 500, message: "The Server failed while handling the request." },
+
+  // Generation (R13, R22; task 18.1). Appended after the first list shipped.
+  "run-closed": { status: 409, message: "That Run has ended and takes no more Attempts." },
+  "inputs-missing": { status: 409, message: "The Run has no Input_Record for A or for B, so no model call is made." },
+  "attempt-already-made": { status: 409, message: "That Attempt already had its one model call." },
+  "previous-attempt-unfinished": { status: 409, message: "The Server holds no cleanly finished copy of the previous Attempt, so no repair is made." },
+  "generation-failed": { status: 502, message: "The model call failed before its stream started; the reason names the category." },
 } as const satisfies Readonly<Record<string, { readonly status: number; readonly message: string }>>;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;
@@ -66,5 +73,25 @@ export interface ApiErrorBody {
     readonly reason?: string;
     /** The Catalog id that was not found (`unknown-id`, R9.2). */
     readonly id?: string;
+    /** When a refused quota opens again, as an ISO instant: the next 00:00 UTC (`quota-exceeded`, R28.5, OD-8). */
+    readonly resetsAt?: string;
   };
 }
+
+/**
+ * The `reason` of a `quota-exceeded` refusal (R28.2-R28.4, R28.8): the
+ * 150-a-day limit across all visitors, the 10-a-day limit of this
+ * Visitor_Key, or OpenRouter's refusal for the key's USD 1/day cap. The
+ * Page shows the quota message for all three.
+ */
+export const QUOTA_REFUSAL_REASONS = ["daily-limit", "visitor-limit", "credit-limit"] as const;
+export type QuotaRefusalReason = (typeof QUOTA_REFUSAL_REASONS)[number];
+
+/**
+ * The `reason` of a `previous-attempt-unfinished` refusal (R22.2, R22.7):
+ * the Server holds no copy of the previous Attempt, its stream is still
+ * being stored, or it ended in a generation failure (which buries the Run
+ * instead of repairing it).
+ */
+export const PREVIOUS_ATTEMPT_PROBLEMS = ["missing", "in-progress", "failed"] as const;
+export type PreviousAttemptProblem = (typeof PREVIOUS_ATTEMPT_PROBLEMS)[number];
