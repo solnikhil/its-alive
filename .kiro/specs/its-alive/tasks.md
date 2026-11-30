@@ -363,10 +363,10 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x]* 22.2 Write property test for the Bundle round-trip
     - **Property 9: Bundle serialise/load round-trip**
     - **Validates: Requirements 30.6**
-  - [~] 22.3 Implement `packages/worker/src/publish.ts` and the abandoned-run sweep
+  - [x] 22.3 Implement `packages/worker/src/publish.ts` and the abandoned-run sweep
     - Accept only Run_Id, Attempt, claimed state, Stage, check number and error type from fixed lists, and the expected Result; 409 for a claimed ALIVE without complete Generation_Text; 422 when the expected Result fails the Block_Checker; 409 on a second publish; build Bundles and Tombstones only from Server copies and the Catalog; Tombstone cause from fixed lists plus the Fetcher's real error for Stage fetch; scheduled handler marks Runs with no published state after 300 s as abandoned
     - _Requirements: 23.5, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 26.1, 26.2, 26.3, 26.4, 30.1_
-  - [ ]* 22.4 Write unit tests for publishing
+  - [x]* 22.4 Write unit tests for publishing
     - Each rejection status; browser-sent text never stored; Dead_Card Tombstone shows the real upstream error; abandoned runs excluded
     - _Requirements: 23.5, 25.5, 25.6, 25.8, 26.3, 26.4_
   - [~] 22.5 Implement replay in `packages/page/src/run/replay.ts`
