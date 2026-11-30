@@ -16,6 +16,8 @@ dist/
 coverage/
 playwright-report/
 test-results/
+# The end-to-end assets directory (scripts/build-e2e-assets.ts)
+tests/e2e/.assets/
 
 # macOS
 .DS_Store

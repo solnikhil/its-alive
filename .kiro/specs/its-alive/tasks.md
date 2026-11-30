@@ -324,7 +324,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Measures CPU time of the tee/accumulate path for a full 2,000-token stream and fails CI above the 10 ms budget with margin; log the measured number
     - _Requirements: 27.4_
 
-- [ ] 19. Build the Locked_Frame runtime and the Page host
+- [x] 19. Build the Locked_Frame runtime and the Page host
   - [x] 19.1 Implement the frame runtime in `packages/frame/runtime.ts`
     - Post `ready` to the parent; accept one transferred Port and use only the Port afterwards; per Execution start a new Worker from a Blob of Harness + Creature_Code; relay `alive.fetch` over the Port; 10 s watchdog terminates and reports a timeout fault; terminate on finish; `securitypolicyviolation` listener reports directive and blocked resource type as a fault
     - _Requirements: 16.1, 16.2, 16.5, 16.7, 17.1, 17.4, 17.5, 18.2_
@@ -334,7 +334,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 19.3 Implement the Page frame host in `packages/page/src/run/frame-host.ts`
     - Embed with exactly `sandbox="allow-scripts"` and `referrerpolicy="no-referrer"`; accept `ready` only from the frame's window with origin `"null"`; ignore all other messages; transfer one Port; keep the Fetch_Log; answer `fetch` with the matching sample; fetch media, scale to at most 512 px on a canvas and pass data: URLs
     - _Requirements: 12.5, 15.2, 15.6, 17.2, 17.3, 17.4, 17.5, 17.6_
-  - [ ]* 19.4 Write Playwright isolation tests on Chromium, WebKit and Firefox
+  - [x]* 19.4 Write Playwright isolation tests on Chromium, WebKit and Firefox
     - Creature attempts at fetch, WebSocket, eval, setTimeout and DOM each produce a fault and no network request (interception spy); hanging creature terminated at 10 s; foreign-source and foreign-origin messages ignored; Frame_Policy present on the served frame
     - _Requirements: 15.3, 16.3, 16.4, 16.5, 17.2, 17.3_
 

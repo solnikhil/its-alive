@@ -18,6 +18,7 @@ export default defineConfig(
     "coverage/",
     "playwright-report/",
     "test-results/",
+    "tests/e2e/.assets/",
     "**/worker-configuration.d.ts",
     // Hand-written creatures (task 6.4): model-style Creature_Code under the
     // creature contract (four top-level declarations that nothing in the
