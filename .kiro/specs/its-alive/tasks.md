@@ -357,7 +357,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - _Requirements: 21.3, 21.4, 21.5, 21.6, 21.7, 21.9, 21.10_
 
 - [ ] 22. Build Bundles, publishing and replay
-  - [~] 22.1 Implement `packages/shared/bundle.ts`
+  - [x] 22.1 Implement `packages/shared/bundle.ts`
     - Bundle schema version 1; `serialiseBundle`/`parseBundle` with canonical key order; loader rejects unknown versions
     - _Requirements: 30.1, 30.6_
   - [~]* 22.2 Write property test for the Bundle round-trip

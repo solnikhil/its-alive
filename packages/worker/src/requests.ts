@@ -10,6 +10,8 @@ import {
   ERROR_TYPES,
   FINAL_STATES,
   REPORT_REASONS,
+  RUN_ID_MAX_LENGTH,
+  RUN_ID_PATTERN,
   STAGES,
   errorTypeNamesCheck,
   getCatalogEntry,
@@ -39,10 +41,9 @@ export const CATALOG_ID_MAX_LENGTH = 64;
  * The shape of a Run_Id or creature id the browser sends back. Server-made
  * Run_Ids are 32 lowercase hex characters (`newRunId`); the check is looser so
  * that it only guarantees a short, URL-safe token, and the lookup decides
- * whether the id exists.
+ * whether the id exists. Shared with the Bundle format (bundle.ts).
  */
-export const RUN_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
-export const RUN_ID_MAX_LENGTH = 64;
+export { RUN_ID_MAX_LENGTH, RUN_ID_PATTERN };
 
 /** Longest bot-check token accepted (R9.5; Turnstile tokens are up to 2,048 characters). */
 export const BOT_TOKEN_MAX_LENGTH = 2048;

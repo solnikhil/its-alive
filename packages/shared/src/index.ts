@@ -13,6 +13,7 @@
 // guards the graph.
 export * from "./api-errors.ts";
 export * from "./block-checker.ts";
+export * from "./bundle.ts";
 export * from "./catalog/entries.ts";
 export * from "./catalog/fossil-files.ts";
 export * from "./catalog/validate.ts";
