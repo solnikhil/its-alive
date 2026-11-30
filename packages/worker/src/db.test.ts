@@ -118,6 +118,15 @@ describe("sql() statement guards", () => {
     expect(() => sql("INSERT INTO t VALUES (?)", threeByte + "€")).toThrow(RowTooLarge);
   });
 
+  it("counts long strings (measured natively) exactly like short ones (measured in a loop)", () => {
+    const unit = "aé€🦇\uD800x\uDC00"; // 1 + 2 + 3 + 4 + 3 + 1 + 3 bytes in 8 UTF-16 units
+    expect(valueBytes(unit)).toBe(17);
+    for (const repeats of [1, 500, 512, 513, 5_000, 200_000]) {
+      const text = unit.repeat(repeats);
+      expect(valueBytes(text), String(repeats)).toBe(valueBytes(unit) * repeats);
+    }
+  });
+
   it("sizes BLOBs by byteLength and numbers as 8 bytes", () => {
     expect(valueBytes(new Uint8Array(1_500_000))).toBe(1_500_000);
     expect(valueBytes(new ArrayBuffer(12))).toBe(12);

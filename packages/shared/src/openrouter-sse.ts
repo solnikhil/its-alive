@@ -453,34 +453,65 @@ export function decodeOpenRouterText(raw: string): OpenRouterGeneration {
 // Activity detection without parsing (used by the request layer)
 
 const DATA_FIELD = [0x64, 0x61, 0x74, 0x61, 0x3a]; // "data:"
+const LF = 0x0a;
+const CR = 0x0d;
 
 /**
- * Detects, byte by byte and across chunk boundaries, whether a chunk starts
- * a new `data:` line: a model chunk, as opposed to a keep-alive comment. The
- * request layer resets its idle deadline on this signal (R13.5, R13.6). It
- * does no decoding or JSON parsing, so the Worker's CPU cost stays a single
- * pass over the bytes.
+ * Detects, across chunk boundaries, whether a chunk starts a new `data:`
+ * line: a model chunk, as opposed to a keep-alive comment. The request layer
+ * resets its idle deadline on this signal (R13.5, R13.6). It does no
+ * decoding or JSON parsing, and it does not visit every byte: once a `data:`
+ * line is found, only the chunk's last line matters for the next chunk, and
+ * that line is found by walking back from the end. An OpenRouter chunk
+ * starts with `data:` and ends with a blank line, so a typical chunk costs a
+ * few byte reads however long its JSON is. This keeps the Worker's CPU cost
+ * for a 2,000-token stream far inside its 10 ms limit (R27.4; task 18.4
+ * measures it).
  */
 export class SseDataLineDetector {
   /** Characters of "data:" matched on the current line; -1 once the line cannot match. */
   #matched = 0;
 
   scan(bytes: Uint8Array): boolean {
-    let found = false;
+    const length = bytes.length;
     let matched = this.#matched;
-    for (const byte of bytes) {
-      if (byte === 0x0a || byte === 0x0d) {
-        matched = 0;
-      } else if (matched >= 0) {
-        if (byte === DATA_FIELD[matched]) {
-          matched += 1;
-          if (matched === DATA_FIELD.length) {
-            found = true;
+    let at = 0;
+    let found = false;
+    // Match "data:" at the start of each line until one matches or the chunk ends.
+    for (;;) {
+      if (matched >= 0) {
+        while (at < length && matched < DATA_FIELD.length) {
+          const byte = bytes[at];
+          if (byte === LF || byte === CR) break;
+          if (byte !== DATA_FIELD[matched]) {
             matched = -1;
+            break;
           }
-        } else {
-          matched = -1;
+          matched += 1;
+          at += 1;
         }
+        if (matched === DATA_FIELD.length) {
+          found = true;
+          matched = -1;
+          break;
+        }
+      }
+      // Move to the start of the next line, if this chunk has one.
+      while (at < length && bytes[at] !== LF && bytes[at] !== CR) at += 1;
+      if (at >= length) break;
+      at += 1;
+      matched = 0;
+    }
+    if (found) {
+      // Only the state at the end of the chunk is still needed: find its last line.
+      let last = length - 1;
+      while (last >= at && bytes[last] !== LF && bytes[last] !== CR) last -= 1;
+      if (last >= at) {
+        matched = 0;
+        for (let i = last + 1; i < length && matched >= 0 && matched < DATA_FIELD.length; i += 1) {
+          matched = bytes[i] === DATA_FIELD[matched] ? matched + 1 : -1;
+        }
+        if (matched === DATA_FIELD.length) matched = -1;
       }
     }
     this.#matched = matched;

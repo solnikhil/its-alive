@@ -265,4 +265,49 @@ describe("SseDataLineDetector", () => {
     expect(detector.scan(encode("xdata: {}\nevent: data:\n"))).toBe(false);
     expect(detector.scan(encode("\r\ndata:"))).toBe(true);
   });
+
+  it("agrees with a byte-by-byte reference on random SSE-like input cut at random places", () => {
+    // The reference is the definition: a chunk signals when some line, possibly begun in an
+    // earlier chunk, has "data:" as its first five bytes and the fifth arrives in this chunk.
+    class Reference {
+      matched = 0;
+      scan(bytes: Uint8Array): boolean {
+        let found = false;
+        for (const byte of bytes) {
+          if (byte === 0x0a || byte === 0x0d) this.matched = 0;
+          else if (this.matched >= 0) {
+            if (byte === [0x64, 0x61, 0x74, 0x61, 0x3a][this.matched]) {
+              this.matched += 1;
+              if (this.matched === 5) {
+                found = true;
+                this.matched = -1;
+              }
+            } else this.matched = -1;
+          }
+        }
+        return found;
+      }
+    }
+    let seed = 0x2545f491;
+    const random = (n: number): number => {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      return (seed >>> 0) % n;
+    };
+    const pieces = ["data:", "data: {}", "dat", "a:", ":", " ", "\n", "\r", "\r\n", "x", "event: data:", ": OPENROUTER PROCESSING", "d"];
+    for (let round = 0; round < 2_000; round += 1) {
+      const text = Array.from({ length: 1 + random(30) }, () => pieces[random(pieces.length)] ?? "").join("");
+      const bytes = encode(text);
+      const fast = new SseDataLineDetector();
+      const slow = new Reference();
+      let at = 0;
+      while (at < bytes.length) {
+        const end = Math.min(bytes.length, at + 1 + random(12));
+        const chunk = bytes.subarray(at, end);
+        expect(fast.scan(chunk), JSON.stringify({ text, at, end })).toBe(slow.scan(chunk));
+        at = end;
+      }
+    }
+  });
 });

@@ -149,14 +149,20 @@ export interface Statement {
  * The UTF-8 size of `text`, or a value above `limit` as soon as the size is
  * known to exceed it. Cheap for short strings and for strings that are
  * clearly within or clearly beyond the limit, so the guard stays inside the
- * 10 ms CPU budget (R27.4) for a 2 MB Generation_Text.
+ * 10 ms CPU budget (R27.4) for a 2 MB Generation_Text: a long string is
+ * measured by the runtime's native encoder (task 18.4 measured the
+ * JavaScript loop at about 1.2 ms for a 600 KB stream copy, the encoder at
+ * under 0.1 ms).
  */
 function utf8BytesUpTo(text: string, limit: number): number {
   // Every UTF-16 code unit is 1 to 3 UTF-8 bytes (a surrogate pair is 4 bytes
   // for 2 units), so a string longer than the limit is over it already.
   if (text.length > limit) return text.length;
-  return exactUtf8Bytes(text);
+  return text.length > NATIVE_COUNT_FROM ? new TextEncoder().encode(text).byteLength : exactUtf8Bytes(text);
 }
+
+/** Strings longer than this many units are measured with TextEncoder; shorter ones without allocating. */
+const NATIVE_COUNT_FROM = 4096;
 
 function exactUtf8Bytes(text: string): number {
   let bytes = 0;

@@ -25,6 +25,7 @@
     "test": "vitest --run --passWithNoTests",
     "test:props": "vitest --run --passWithNoTests .prop.test.ts",
     "test:worker-runtime": "vitest --run --project worker-runtime",
+    "test:cpu": "vitest --run --project worker packages/worker/src/generate.cpu.test.ts",
     "worker:dev": "npm run build && wrangler dev --local",
     "db:migrate:local": "wrangler d1 migrations apply its-alive --local",
     "lint": "eslint .",
