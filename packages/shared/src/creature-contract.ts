@@ -236,6 +236,64 @@ export const ERROR_TYPE_CAUSES: Readonly<Record<ErrorType, string>> = {
   "lost-connection": "lost connection to the lab",
 };
 
+/**
+ * Error types that can end a Run at any Stage: the 300 s Run deadline
+ * (R23.2) and the Page losing the Server (R40.3).
+ */
+export const RUN_WIDE_ERROR_TYPES = ["ran-out-of-time", "lost-connection"] as const satisfies readonly ErrorType[];
+
+/** The runtime fault kinds: a fault in any Execution fails check 5 or, in a replay, check 6 (R21.7, R21.8). */
+const FAULT_ERROR_TYPES = [
+  "thrown",
+  "unhandled-rejection",
+  "forbidden-api",
+  "policy-violation",
+  "execution-timeout",
+  "state-not-json",
+  "contract",
+] as const satisfies readonly ErrorType[];
+
+/**
+ * The error types a Run may be buried with at each Stage, besides the
+ * run-wide ones (design.md "Error Handling"; R22.5-R22.8, R25.4, R26.3).
+ * The Run_Controller buries only with a pair from this table and the publish
+ * endpoint accepts only such a pair, so a Tombstone's cause always names a
+ * failure that can happen at its Stage.
+ *
+ * - fetch: an input is missing (R22.6), or the Server refused to create the
+ *   Run because today's writes are used up (R27.5).
+ * - generate: the Attempt's stream timed out or OpenRouter failed (R22.7),
+ *   or the quota refused the first generation (R28.4).
+ * - parse: a format, syntax or contract failure on Attempt 2 (R22.5).
+ * - run: the Executions themselves have no failure of their own: a fault is
+ *   a check 5 failure (design.md state diagram, run --> check).
+ * - check: an ALIVE check failed on Attempt 2 (R22.5): a runtime fault
+ *   (checks 5 and 6), invalid blocks (check 2) or an unmet condition.
+ * - repair: the quota refused the repair (R22.8) or its model call failed
+ *   before its stream started.
+ */
+export const STAGE_ERROR_TYPES: Readonly<Record<Stage, readonly ErrorType[]>> = {
+  fetch: ["fetch-failed", "out-of-quota"],
+  generate: ["generation-timeout", "provider-error", "provider-credit-limit", "out-of-quota"],
+  parse: ["format", "syntax", "contract"],
+  run: [],
+  check: [...FAULT_ERROR_TYPES, "invalid-blocks", "check-failed"],
+  repair: ["out-of-quota", "generation-timeout", "provider-error", "provider-credit-limit"],
+};
+
+/** True when a Run may be buried at `stage` with `errorType` (STAGE_ERROR_TYPES or a run-wide type). */
+export function isErrorTypeOfStage(stage: Stage, errorType: ErrorType): boolean {
+  return (RUN_WIDE_ERROR_TYPES as readonly ErrorType[]).includes(errorType) || STAGE_ERROR_TYPES[stage].includes(errorType);
+}
+
+/**
+ * True when a burial with `errorType` at `stage` names an ALIVE check: every
+ * check-Stage failure except the run-wide ones (R21.9, R25.4).
+ */
+export function errorTypeNamesCheck(stage: Stage, errorType: ErrorType): boolean {
+  return stage === "check" && !(RUN_WIDE_ERROR_TYPES as readonly ErrorType[]).includes(errorType);
+}
+
 // ---------------------------------------------------------------------------
 // Reports (R39.2)
 

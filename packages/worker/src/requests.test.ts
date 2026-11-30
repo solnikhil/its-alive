@@ -1,4 +1,4 @@
-import { ALIVE_CHECK_NUMBERS, CATALOG, CATALOG_IDS, ERROR_TYPES, STAGES } from "@its-alive/shared";
+import { ALIVE_CHECK_NUMBERS, CATALOG, CATALOG_IDS, ERROR_TYPES, STAGES, errorTypeNamesCheck, isErrorTypeOfStage } from "@its-alive/shared";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./http.ts";
 import {
@@ -185,21 +185,36 @@ describe("parsePublishRequest (R25.4)", () => {
     );
   });
 
-  it("accepts a burial with a Stage and optional check number and error type, from the fixed lists only", () => {
+  it("accepts a burial with a Stage and an error type paired as STAGE_ERROR_TYPES allows, from the fixed lists only", () => {
     for (const stage of STAGES) {
-      expect(parsePublishRequest({ runId: "r1", attempt: 2, state: "buried", stage })).toEqual({ runId: "r1", attempt: 2, state: "buried", stage });
-    }
-    for (const check of ALIVE_CHECK_NUMBERS) {
       for (const errorType of ERROR_TYPES) {
-        expect(parsePublishRequest({ runId: "r1", attempt: 2, state: "buried", stage: "check", check, errorType })).toMatchObject({
-          check,
-          errorType,
-        });
+        const body = { runId: "r1", attempt: 2, state: "buried", stage, errorType };
+        if (!isErrorTypeOfStage(stage, errorType)) {
+          expect(failure(() => parsePublishRequest(body)).detail).toEqual({ field: "errorType", reason: `is not a failure of stage "${stage}"` });
+        } else if (errorTypeNamesCheck(stage, errorType)) {
+          for (const check of ALIVE_CHECK_NUMBERS) {
+            expect(parsePublishRequest({ ...body, check })).toEqual({ ...body, check });
+          }
+          expect(failure(() => parsePublishRequest(body)).detail.field).toBe("check");
+        } else {
+          expect(parsePublishRequest(body)).toEqual(body);
+          expect(failure(() => parsePublishRequest({ ...body, check: 2 })).detail.field).toBe("check");
+        }
       }
     }
-    expect(failure(() => parsePublishRequest({ runId: "r1", attempt: 0, state: "buried" })).detail.field).toBe("stage");
-    expect(failure(() => parsePublishRequest({ runId: "r1", attempt: 0, state: "buried", stage: "lunch" })).detail.field).toBe("stage");
-    expect(failure(() => parsePublishRequest({ runId: "r1", attempt: 0, state: "buried", stage: "run", check: 7 })).detail.field).toBe("check");
+    expect(parsePublishRequest({ runId: "r1", attempt: 0, state: "buried", stage: "fetch", errorType: "fetch-failed" })).toEqual({
+      runId: "r1",
+      attempt: 0,
+      state: "buried",
+      stage: "fetch",
+      errorType: "fetch-failed",
+    });
+    expect(failure(() => parsePublishRequest({ runId: "r1", attempt: 0, state: "buried", errorType: "fetch-failed" })).detail.field).toBe("stage");
+    expect(failure(() => parsePublishRequest({ runId: "r1", attempt: 0, state: "buried", stage: "fetch" })).detail.field).toBe("errorType");
+    expect(failure(() => parsePublishRequest({ runId: "r1", attempt: 0, state: "buried", stage: "lunch", errorType: "fetch-failed" })).detail.field).toBe("stage");
+    expect(
+      failure(() => parsePublishRequest({ runId: "r1", attempt: 0, state: "buried", stage: "check", check: 7, errorType: "check-failed" })).detail.field,
+    ).toBe("check");
     expect(
       failure(() => parsePublishRequest({ runId: "r1", attempt: 0, state: "buried", stage: "run", errorType: "my own words" })).detail.field,
     ).toBe("errorType");
@@ -211,10 +226,11 @@ describe("parsePublishRequest (R25.4)", () => {
       attempt: 0,
       state: "buried",
       stage: "fetch",
+      errorType: "fetch-failed",
       expectedResult,
       fetchErrorText: "browser-written error text",
     });
-    expect(publish).toEqual({ runId: "r1", attempt: 0, state: "buried", stage: "fetch" });
+    expect(publish).toEqual({ runId: "r1", attempt: 0, state: "buried", stage: "fetch", errorType: "fetch-failed" });
   });
 
   it("refuses an unknown final state", () => {

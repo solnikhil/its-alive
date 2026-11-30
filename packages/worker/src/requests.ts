@@ -11,22 +11,21 @@ import {
   FINAL_STATES,
   REPORT_REASONS,
   STAGES,
+  errorTypeNamesCheck,
   getCatalogEntry,
   isAliveCheckNumber,
   isAttempt,
   isErrorType,
+  isErrorTypeOfStage,
   isFinalState,
   isReportReason,
   isStage,
-  type AliveCheckNumber,
-  type Attempt,
   type CatalogEntry,
-  type ErrorType,
+  type GenerateRequestBody,
+  type PublishRequest as SharedPublishRequest,
   type ReportReason,
-  type Stage,
 } from "@its-alive/shared";
 import { ApiError } from "./http.ts";
-import type { RepairFailure } from "./prompt.ts";
 import { anyArray, httpUrl, integerString, invalid, member, object, optional, readQuery, string } from "./validate.ts";
 
 // ---------------------------------------------------------------------------
@@ -119,9 +118,7 @@ export const REPAIR_ERROR_TEXT_MAX_LENGTH = 8_000;
  * plus the reported error text (R22.2, R25.4). The previous Attempt's code
  * is never taken from the browser: the Server reads its own copy.
  */
-export type GenerateRequest =
-  | { readonly runId: string; readonly attempt: 0 }
-  | { readonly runId: string; readonly attempt: 1 | 2; readonly repair: RepairFailure };
+export type GenerateRequest = GenerateRequestBody;
 
 const isRepairFailureKind = (value: unknown): value is RepairFailureKind => REPAIR_FAILURE_KINDS.some((kind) => kind === value);
 
@@ -171,24 +168,10 @@ export function parseMediaRequest(url: URL): MediaRequest {
  * What the browser may claim when publishing (R25.4): the Run_Id, the
  * Attempt, the final state, the failed Stage and check number and the error
  * type from fixed lists, and the expected Result. Everything else in a
- * Bundle or Tombstone comes from the Server's own copies (R25.3).
+ * Bundle or Tombstone comes from the Server's own copies (R25.3). The shape
+ * is shared with the Page's Run_Controller.
  */
-export type PublishRequest =
-  | {
-      readonly runId: string;
-      readonly attempt: Attempt;
-      readonly state: "alive";
-      /** Checked with the Block_Checker by the publish handler (422, R25.6). */
-      readonly expectedResult: readonly unknown[];
-    }
-  | {
-      readonly runId: string;
-      readonly attempt: Attempt;
-      readonly state: "buried";
-      readonly stage: Stage;
-      readonly check?: AliveCheckNumber;
-      readonly errorType?: ErrorType;
-    };
+export type PublishRequest = SharedPublishRequest;
 
 const publishBody = object({
   runId,
@@ -202,8 +185,10 @@ const publishBody = object({
 
 /**
  * An ALIVE claim carries the expected Result and no failure fields; a burial
- * carries the failed Stage and, where known, the check number and error type.
- * The expected Result is only read for an ALIVE claim.
+ * carries the failed Stage and the error type, paired as STAGE_ERROR_TYPES
+ * allows, and the check number exactly when the burial names an ALIVE check
+ * (`errorTypeNamesCheck`). Only the declared fields are read: any other
+ * field, text included, is dropped here and never reaches the handler.
  */
 export function parsePublishRequest(body: unknown): PublishRequest {
   const input = publishBody(body, "");
@@ -215,14 +200,16 @@ export function parsePublishRequest(body: unknown): PublishRequest {
     return { runId: input.runId, attempt: input.attempt, state: "alive", expectedResult: input.expectedResult };
   }
   if (input.stage === undefined) throw invalid("stage", 'is required when state is "buried"');
-  return {
-    runId: input.runId,
-    attempt: input.attempt,
-    state: "buried",
-    stage: input.stage,
-    ...(input.check === undefined ? {} : { check: input.check }),
-    ...(input.errorType === undefined ? {} : { errorType: input.errorType }),
-  };
+  if (input.errorType === undefined) throw invalid("errorType", 'is required when state is "buried"');
+  const { stage, errorType } = input;
+  if (!isErrorTypeOfStage(stage, errorType)) throw invalid("errorType", `is not a failure of stage "${stage}"`);
+  const base = { runId: input.runId, attempt: input.attempt, state: "buried", stage, errorType } as const;
+  if (errorTypeNamesCheck(stage, errorType)) {
+    if (input.check === undefined) throw invalid("check", "is required when an ALIVE check failed");
+    return { ...base, check: input.check };
+  }
+  if (input.check !== undefined) throw invalid("check", "must be absent unless an ALIVE check failed");
+  return base;
 }
 
 // ---------------------------------------------------------------------------

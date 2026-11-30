@@ -3,13 +3,18 @@
 // live in creature-contract.ts; this module only composes them.
 
 import type {
+  AliveCheckNumber,
+  Attempt,
   BLOCK_FIELDS,
   BlockEffectField,
   BlockKind,
   DataTypeTag,
+  ErrorType,
+  FinalState,
   InputSource,
   JoinTag,
   Mood,
+  Stage,
 } from "./creature-contract.ts";
 
 // ---------------------------------------------------------------------------
@@ -166,6 +171,60 @@ export interface RunResponse {
   readonly runId: string;
   /** A, then B, in the order the visitor picked them. */
   readonly inputs: readonly [RunInput, RunInput];
+}
+
+// ---------------------------------------------------------------------------
+// Generation and publishing requests (R22.2, R25.4)
+
+/**
+ * What a repair request reports about the previous Attempt's failure
+ * (R22.2): a format failure, a parse failure (syntax or contract), or the
+ * ALIVE check that failed, with the reported error text.
+ */
+export type RepairFailure =
+  | { readonly kind: "format"; readonly errorText: string }
+  | { readonly kind: "parse"; readonly errorText: string }
+  | { readonly kind: "check"; readonly check: AliveCheckNumber; readonly errorText: string };
+
+/**
+ * The body of `POST /api/generate`: Attempt 0 carries nothing else; a repair
+ * carries the previous Attempt's failure. The previous Attempt's code is
+ * never sent: the Server reads its own copy (R22.2).
+ */
+export type GenerateRequestBody =
+  | { readonly runId: string; readonly attempt: 0 }
+  | { readonly runId: string; readonly attempt: 1 | 2; readonly repair: RepairFailure };
+
+/**
+ * The body of `POST /api/publish`: everything the browser may claim (R25.4).
+ * An ALIVE claim names the Attempt whose Creature_Code lived and carries the
+ * expected Result, which the Server checks with the Block_Checker (R25.6) and
+ * stores only for replay comparison (R25.7). A burial names the Stage and the
+ * error type from the fixed lists (paired as STAGE_ERROR_TYPES allows) and,
+ * for a failed ALIVE check, its number. Every other part of a Bundle or
+ * Tombstone comes from the Server's own copies and the Catalog (R25.3).
+ */
+export type PublishRequest =
+  | {
+      readonly runId: string;
+      readonly attempt: Attempt;
+      readonly state: "alive";
+      readonly expectedResult: readonly unknown[];
+    }
+  | {
+      readonly runId: string;
+      readonly attempt: Attempt;
+      readonly state: "buried";
+      readonly stage: Stage;
+      /** Present exactly when the burial names an ALIVE check (`errorTypeNamesCheck`). */
+      readonly check?: AliveCheckNumber;
+      readonly errorType: ErrorType;
+    };
+
+/** The body of a successful `/api/publish` response: the Run joined the Gallery (alive) or the Graveyard (buried). */
+export interface PublishResponse {
+  readonly runId: string;
+  readonly state: FinalState;
 }
 
 // ---------------------------------------------------------------------------

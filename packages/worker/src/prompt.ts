@@ -40,8 +40,8 @@ import {
   MARKER_LINES,
   RESULT_BLOCK_KINDS,
   SAMPLE_SLOTS,
-  type AliveCheckNumber,
   type CatalogEntry,
+  type RepairFailure as SharedRepairFailure,
   type SampleSlot,
   type TrimmedSample,
 } from "@its-alive/shared";
@@ -70,12 +70,10 @@ export interface FirstGenerationRequest {
 /**
  * Why the previous Attempt failed. `format` is a Stream_Splitter failure
  * (R14.4), `parse` a Parse_Check failure (R19.5), `check` an ALIVE check
- * failure (R21.9).
+ * failure (R21.9). The shared type, so the Page's Run_Controller sends the
+ * same shape the prompt is built from.
  */
-export type RepairFailure =
-  | { readonly kind: "format"; readonly errorText: string }
-  | { readonly kind: "parse"; readonly errorText: string }
-  | { readonly kind: "check"; readonly check: AliveCheckNumber; readonly errorText: string };
+export type RepairFailure = SharedRepairFailure;
 
 /** Everything a repair prompt is built from (R22.2). */
 export interface RepairRequest extends FirstGenerationRequest {

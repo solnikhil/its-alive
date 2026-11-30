@@ -12,9 +12,14 @@ import {
   MARKER_LINES,
   MOODS,
   RESULT_BLOCK_KINDS,
+  RUN_WIDE_ERROR_TYPES,
+  STAGE_ERROR_TYPES,
+  STAGES,
+  errorTypeNamesCheck,
   isAliveCheckNumber,
   isBlockKind,
   isErrorType,
+  isErrorTypeOfStage,
   isMood,
   isReportReason,
   isStage,
@@ -48,6 +53,35 @@ describe("fixed lists agree with each other", () => {
 
   it("orders the Marker_Lines REQUIREMENTS, DESIGN, CODE, END", () => {
     expect(MARKER_LINES).toEqual(["@@REQUIREMENTS@@", "@@DESIGN@@", "@@CODE@@", "@@END@@"]);
+  });
+});
+
+describe("error types per Stage (design.md Error Handling)", () => {
+  it("lists only known error types and gives every error type at least one Stage", () => {
+    for (const stage of STAGES) for (const type of STAGE_ERROR_TYPES[stage]) expect(isErrorType(type)).toBe(true);
+    for (const type of ERROR_TYPES) expect(STAGES.some((stage) => isErrorTypeOfStage(stage, type))).toBe(true);
+  });
+
+  it("allows the run-wide causes at every Stage and nothing else outside the Stage's own list", () => {
+    for (const stage of STAGES) {
+      for (const type of RUN_WIDE_ERROR_TYPES) expect(isErrorTypeOfStage(stage, type)).toBe(true);
+      expect(isErrorTypeOfStage(stage, "format")).toBe(stage === "parse");
+      expect(isErrorTypeOfStage(stage, "fetch-failed")).toBe(stage === "fetch");
+      expect(isErrorTypeOfStage(stage, "check-failed")).toBe(stage === "check");
+    }
+  });
+
+  it("buries at repair with out of quota (R22.8) and at generate on a timeout or provider error (R22.7)", () => {
+    expect(isErrorTypeOfStage("repair", "out-of-quota")).toBe(true);
+    for (const type of ["generation-timeout", "provider-error", "provider-credit-limit"] as const) expect(isErrorTypeOfStage("generate", type)).toBe(true);
+  });
+
+  it("names an ALIVE check exactly for a check-Stage failure that is not run-wide", () => {
+    for (const stage of STAGES) {
+      for (const type of ERROR_TYPES) {
+        expect(errorTypeNamesCheck(stage, type)).toBe(stage === "check" && !(RUN_WIDE_ERROR_TYPES as readonly string[]).includes(type));
+      }
+    }
   });
 });
 

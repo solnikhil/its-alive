@@ -342,7 +342,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - Ensure all tests pass, ask the user if questions arise. If any engine cannot start the Blob worker or a test shows a leak, stop and ask the user. Never loosen the iframe attributes, Frame_Policy, Harness stubs or worker isolation without approval; the fallback is the in-character "can't wake up in this browser" message from design departure 5.
 
 - [ ] 21. Build the Run_Controller and wire the ALIVE checks in the Page
-  - [~] 21.1 Implement the Run_Controller reducer in `packages/page/src/run/controller.ts`
+  - [x] 21.1 Implement the Run_Controller reducer in `packages/page/src/run/controller.ts`
     - Pure reducer over the design's state diagram: stages fetch, generate, parse, run, check, repair; repair on parse, format or check failure at Attempts 0 and 1; bury at Attempt 2; bury at fetch with no model call when an input is missing; bury at generate on timeout or OpenRouter error; bury at repair with "out of quota"; 300 s deadline buries with "ran out of time"; lost connection buries with "lost connection to the lab"; no effects after a terminal state except publish
     - Cut point: two repairs may become one only with the user's approval
     - _Requirements: 22.1, 22.4, 22.5, 22.6, 22.7, 22.8, 23.1, 23.2, 23.3, 40.3_
