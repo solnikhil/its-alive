@@ -331,7 +331,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
   - [x] 19.2 Implement a basic Renderer in `packages/frame/renderer.ts`
     - Draws all eight Block kinds with textContent only; images only from the Page-supplied data: URL with alt text; button activation sends the action over the Port (full visuals in task 27.1)
     - _Requirements: 33.2, 33.3, 33.6_
-  - [~] 19.3 Implement the Page frame host in `packages/page/src/run/frame-host.ts`
+  - [x] 19.3 Implement the Page frame host in `packages/page/src/run/frame-host.ts`
     - Embed with exactly `sandbox="allow-scripts"` and `referrerpolicy="no-referrer"`; accept `ready` only from the frame's window with origin `"null"`; ignore all other messages; transfer one Port; keep the Fetch_Log; answer `fetch` with the matching sample; fetch media, scale to at most 512 px on a canvas and pass data: URLs
     - _Requirements: 12.5, 15.2, 15.6, 17.2, 17.3, 17.4, 17.5, 17.6_
   - [ ]* 19.4 Write Playwright isolation tests on Chromium, WebKit and Firefox
