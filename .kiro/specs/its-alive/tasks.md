@@ -346,7 +346,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Pure reducer over the design's state diagram: stages fetch, generate, parse, run, check, repair; repair on parse, format or check failure at Attempts 0 and 1; bury at Attempt 2; bury at fetch with no model call when an input is missing; bury at generate on timeout or OpenRouter error; bury at repair with "out of quota"; 300 s deadline buries with "ran out of time"; lost connection buries with "lost connection to the lab"; no effects after a terminal state except publish
     - Cut point: two repairs may become one only with the user's approval
     - _Requirements: 22.1, 22.4, 22.5, 22.6, 22.7, 22.8, 23.1, 23.2, 23.3, 40.3_
-  - [~]* 21.2 Write property test for exactly one terminal state within the limit
+  - [x]* 21.2 Write property test for exactly one terminal state within the limit
     - **Property 12: Every Run reaches exactly one terminal state within its limit**
     - **Validates: Requirements 23.1, 23.4, 23.3**
   - [~] 21.3 Wire the Verdict_Engine in `packages/page/src/verdict/engine.ts`
