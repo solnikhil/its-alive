@@ -104,6 +104,7 @@ describe("an ALIVE Run (R21.2, R26.1, R31.7, R32.3)", () => {
     expect(published?.expectedResult).toHaveLength(3);
     // The three panels hold the three sections, exactly; no panel is active after @@END@@.
     expect(snapshot.panels).toEqual({ requirements: REQUIREMENTS, design: DESIGN, code: fixture("good"), active: null, label: null });
+    expect(snapshot.repairs).toEqual([]);
     // Each input's source, as it arrived (R32.5).
     expect(snapshot.inputs.map((input) => [input.slot, input.name, input.source, input.errorText])).toEqual([
       ["A", "USGS Earthquakes", "live", null],
@@ -151,6 +152,10 @@ describe("repairs and burials (R22)", () => {
     expect(generates[1]?.repair?.errorText).toMatch(/^pressing button 1/);
     const snapshot = session.snapshot();
     expect(snapshot.panels.label).toBe("Repair 2: button does something");
+    expect(snapshot.repairs).toEqual([
+      { attempt: 1, kind: "check", check: 4, label: "Repair 1: button does something" },
+      { attempt: 2, kind: "check", check: 4, label: "Repair 2: button does something" },
+    ]);
     expect(snapshot.controller).toMatchObject({ status: "buried", attempt: 2, stage: "check", check: { number: 4, name: "button does something" }, errorType: "check-failed", publish: "published" });
     expect(server.bodies("/api/publish")).toEqual([{ runId: "run_session_1", attempt: 2, state: "buried", stage: "check", errorType: "check-failed", check: 4 }]);
     expect(snapshot.player).toBeNull();
@@ -162,6 +167,7 @@ describe("repairs and burials (R22)", () => {
     const generates = server.bodies("/api/generate") as { repair?: { kind: string; check: number } }[];
     expect(generates[1]?.repair).toMatchObject({ kind: "check", check: 5 });
     expect(session.snapshot().panels).toMatchObject({ label: "Repair 1: no faults", code: fixture("good") });
+    expect(session.snapshot().repairs).toEqual([{ attempt: 1, kind: "check", check: 5, label: "Repair 1: no faults" }]);
   });
 
   it("repairs a format failure (a missing Marker_Line) as kind format", async () => {
@@ -170,12 +176,14 @@ describe("repairs and burials (R22)", () => {
     const generates = server.bodies("/api/generate") as { repair?: { kind: string; errorText: string } }[];
     expect(generates[1]?.repair).toEqual({ kind: "format", errorText: expect.stringMatching(/@@END@@/) as unknown });
     expect(session.snapshot().controller).toMatchObject({ status: "alive", attempt: 1 });
+    expect(session.snapshot().repairs).toEqual([{ attempt: 1, kind: "format", check: null, label: "Repair 1: format" }]);
   });
 
   it("repairs a Parse_Check failure as kind parse", async () => {
-    const { server } = await runToEnd({ generate: [stream(fixture("net-fetch")), stream(fixture("good"))] });
+    const { server, session } = await runToEnd({ generate: [stream(fixture("net-fetch")), stream(fixture("good"))] });
     const generates = server.bodies("/api/generate") as { repair?: { kind: string; errorText: string } }[];
     expect(generates[1]?.repair).toMatchObject({ kind: "parse", errorText: expect.stringMatching(/forbidden-global/) as unknown });
+    expect(session.snapshot().repairs).toEqual([{ attempt: 1, kind: "parse", check: null, label: "Repair 1: parse check" }]);
   });
 
   it("buries at fetch with no model call when an input is missing (R22.6)", async () => {

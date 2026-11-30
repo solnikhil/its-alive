@@ -15,7 +15,8 @@
 //
 // Test hooks: the elements the end-to-end spec and the gate script read carry
 // data-testid attributes, and the status element carries the controller's
-// status, Stage and Attempt as data attributes.
+// status, Stage and Attempt as data attributes. Each repair item carries its
+// Attempt, kind and failed check; the Tombstone carries its error type.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { ALIVE_CHECK_NAMES, CATALOG, type CatalogEntryId, type Section } from "@its-alive/shared";
@@ -25,7 +26,7 @@ import type { FrameHost } from "./frame-host.ts";
 import { LockedFrame } from "./frame-host.ts";
 import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
 import type { ServerFetch } from "./api.ts";
-import type { PanelsView, RunSession, SessionClock, SessionSnapshot } from "./session.ts";
+import type { PanelsView, RepairView, RunSession, SessionClock, SessionSnapshot } from "./session.ts";
 import { createRunSession } from "./session.ts";
 
 // ---------------------------------------------------------------------------
@@ -113,6 +114,7 @@ const IDLE_SNAPSHOT: SessionSnapshot = {
   controller: INITIAL_STATE,
   panels: { requirements: "", design: "", code: "", active: null, label: null },
   inputs: [],
+  repairs: [],
   frame: { status: "ok" },
   player: null,
   publishText: null,
@@ -189,6 +191,8 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
 
       <Panels panels={snapshot.panels} />
 
+      {snapshot.repairs.length > 0 ? <RepairList repairs={snapshot.repairs} /> : null}
+
       {snapshot.frame.status === "unavailable" ? (
         <p role="alert" data-testid="frame-unavailable">
           {snapshot.frame.message}
@@ -207,7 +211,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
       ) : null}
 
       {state.status === "buried" ? (
-        <section data-testid="tombstone" aria-label="Tombstone">
+        <section data-testid="tombstone" data-error-type={state.errorType} data-check={state.check === null ? "" : String(state.check.number)} aria-label="Tombstone">
           <h2>Here lies {state.runId === null ? "a creature that never began" : "a creature"}</h2>
           <p data-testid="tombstone-stage">{`Stage: ${state.stage}`}</p>
           {state.check === null ? null : <p data-testid="tombstone-check">{`Failed check ${String(state.check.number)}: ${state.check.name}`}</p>}
@@ -247,6 +251,19 @@ function PairSelect(props: { label: string; testId: string; value: CatalogEntryI
         ))}
       </select>
     </label>
+  );
+}
+
+/** The repairs the Run asked for, one item per repair Attempt with its kind and failed check as data attributes. */
+export function RepairList({ repairs }: { readonly repairs: readonly RepairView[] }): ReactElement {
+  return (
+    <ol className="run-screen__repairs" data-testid="repairs" aria-label="Repairs">
+      {repairs.map((repair) => (
+        <li key={repair.attempt} data-testid="repair" data-attempt={String(repair.attempt)} data-kind={repair.kind} data-check={repair.check === null ? "" : String(repair.check)}>
+          {repair.label}
+        </li>
+      ))}
+    </ol>
   );
 }
 

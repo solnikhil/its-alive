@@ -35,6 +35,7 @@
     "check:secrets": "node scripts/check-no-secrets.ts",
     "check:node": "node scripts/check-node.ts",
     "smoke": "node tools/smoke.ts",
+    "gate": "node tools/gate/run-pairs.ts",
     "with-key": "node --env-file=.env",
     "resurrect": "node tools/resurrect.ts",
     "mcp:morgue": "node scripts/check-node.ts && node tools/mcp/server.ts",

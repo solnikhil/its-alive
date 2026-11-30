@@ -42,12 +42,14 @@ import {
   StreamSplitter,
   decodeOpenRouterStream,
   getCatalogEntry,
+  type AliveCheckNumber,
   type CatalogEntryId,
   type CreditLine,
   type GenerateRequestBody,
   type InputOutcome,
   type IsoTimestamp,
   type PublishRequest,
+  type RepairFailure,
   type Result,
   type Section,
   type SplitEvent,
@@ -90,10 +92,22 @@ export interface InputView {
 
 export type FrameView = { readonly status: "ok" } | { readonly status: "unavailable"; readonly message: string };
 
+/** One repair the Run asked for: which Attempt, and what the previous Attempt failed (R22.1, R32.4). */
+export interface RepairView {
+  readonly attempt: 1 | 2;
+  readonly kind: RepairFailure["kind"];
+  /** The failed ALIVE check, for a check repair; null for a format or parse repair. */
+  readonly check: AliveCheckNumber | null;
+  /** The panels' label for that Attempt, e.g. "Repair 1: Buttons do something". */
+  readonly label: string;
+}
+
 export interface SessionSnapshot {
   readonly controller: ControllerState;
   readonly panels: PanelsView;
   readonly inputs: readonly InputView[];
+  /** Every repair asked for so far, in Attempt order. */
+  readonly repairs: readonly RepairView[];
   readonly frame: FrameView;
   /** The creature on screen after ALIVE, or null. */
   readonly player: PlayerStatus | null;
@@ -146,6 +160,7 @@ export function createRunSession<I extends DecodedImage>(deps: SessionDependenci
   let controller: ControllerState = INITIAL_STATE;
   let panels: PanelsView = EMPTY_PANELS;
   let inputs: readonly InputView[] = [];
+  let repairs: readonly RepairView[] = [];
   let frame: FrameView = { status: "ok" };
   let player: CreaturePlayer | null = null;
   let publishText: string | null = null;
@@ -157,7 +172,7 @@ export function createRunSession<I extends DecodedImage>(deps: SessionDependenci
   const halted = (): boolean => abort.signal.aborted;
 
   function build(): SessionSnapshot {
-    return Object.freeze({ controller, panels, inputs, frame, player: player?.status() ?? null, publishText });
+    return Object.freeze({ controller, panels, inputs, repairs, frame, player: player?.status() ?? null, publishText });
   }
 
   function changed(): void {
@@ -269,7 +284,13 @@ export function createRunSession<I extends DecodedImage>(deps: SessionDependenci
 
   async function doGenerate(request: GenerateRequestBody): Promise<void> {
     const attempt = request.attempt;
-    panels = { ...EMPTY_PANELS, label: request.attempt === 0 ? null : repairLabel(request) };
+    if (request.attempt === 0) {
+      panels = EMPTY_PANELS;
+    } else {
+      const repair = repairView(request);
+      repairs = [...repairs, repair];
+      panels = { ...EMPTY_PANELS, label: repair.label };
+    }
     changed();
     const answer = await startGeneration(deps.fetch, request, abort.signal);
     if (halted()) return;
@@ -434,9 +455,10 @@ function attemptOf(attempt: number): 0 | 1 | 2 {
   throw new Error(`Attempt ${String(attempt)} is not 0, 1 or 2`);
 }
 
-function repairLabel(request: Extract<GenerateRequestBody, { attempt: 1 | 2 }>): string {
-  const failed = request.repair.kind === "check" ? ALIVE_CHECK_NAMES[request.repair.check] : request.repair.kind === "format" ? "format" : "parse check";
-  return `Repair ${String(request.attempt)}: ${failed}`;
+function repairView(request: Extract<GenerateRequestBody, { attempt: 1 | 2 }>): RepairView {
+  const { repair } = request;
+  const failed = repair.kind === "check" ? ALIVE_CHECK_NAMES[repair.check] : repair.kind === "format" ? "format" : "parse check";
+  return { attempt: request.attempt, kind: repair.kind, check: repair.kind === "check" ? repair.check : null, label: `Repair ${String(request.attempt)}: ${failed}` };
 }
 
 function inputView(slot: "A" | "B", side: { readonly record: InputOutcome; readonly creditLine: CreditLine }): InputView {

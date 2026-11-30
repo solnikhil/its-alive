@@ -91,6 +91,16 @@ export const QUOTA_REFUSAL_REASONS = ["daily-limit", "visitor-limit", "credit-li
 export type QuotaRefusalReason = (typeof QUOTA_REFUSAL_REASONS)[number];
 
 /**
+ * Model calls allowed per UTC day (R28.2, R28.3): across all visitors, and
+ * per Visitor_Key. The Worker's Quota_Guard enforces them; repo tools that
+ * drive Runs against a deployment (the Phase 2 gate) plan within them.
+ */
+export const QUOTA_LIMITS = { global: 150, visitor: 10 } as const;
+
+/** The most model calls one Run can make: the first generation and two repairs (R22.1, R22.5). */
+export const MAX_MODEL_CALLS_PER_RUN = 3;
+
+/**
  * The `reason` of a `previous-attempt-unfinished` refusal (R22.2, R22.7):
  * the Server holds no copy of the previous Attempt, its stream is still
  * being stored, or it ended in a generation failure (which buries the Run

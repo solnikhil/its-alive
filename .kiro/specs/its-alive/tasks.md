@@ -378,12 +378,13 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Written as `tests/e2e/replay.prop.spec.ts` (100 generated Bundles per engine plus fixed examples; Seed_Creatures join the fixed examples with task 37), type-checked, linted and listed by `npx playwright test --list`. No browser can launch in the agent sandbox, so it has not run in a browser here; the run is handed to the user (`npm run test:e2e`, `docs/handoff.md`). In Node, `packages/page/src/run/replay.test.ts` checks the same template generator over 100 runs and replays fixed templates twice
     - **Validates: Requirements 30.4, 21.8, 16.6**
 
-- [ ] 23. Build the minimal run screen and the deployed gate script
+- [x] 23. Build the minimal run screen and the deployed gate script
   - [x] 23.1 Implement a minimal run screen in the Page
     - Two catalog selects and a Start button posting the ids to `/api/run`; three plain panels filled with textContent; final state and publish; replaced by the Deck and Panels in Phase 3
     - _Requirements: 31.7, 32.3_
-  - [~] 23.2 Write the gate script `tools/gate/run-pairs.ts`
+  - [x] 23.2 Write the gate script `tools/gate/run-pairs.ts`
     - Playwright against a base URL drives the run screen for the 10 recorded Phase 0 Pairs and reports ALIVE count, failed checks and repairs; respects the quota and cost caps
+    - Written as `tools/gate/run-pairs.ts` (`npm run gate -- <base URL>`) over `tools/lib/gate.ts` (screen reading, resumable results file `docs/phase2/gate-results.json`, a per-UTC-day call ledger that starts a Run only when 3 calls are left within 10 a day, stops on `out-of-quota` and `provider-credit-limit`, report) and `tools/lib/gate-driver.ts` (the Playwright driver). `tests/e2e/run-screen.spec.ts` drives the run screen through the same driver against the local Worker. The Node tests ran here; the browser half is type-checked, linted and listed by `npx playwright test --list`, and has not run in a browser here (no browser can launch in the agent sandbox; `docs/handoff.md`)
     - _Requirements: 21.2, 22.1, 37.2_
 
 - [~] 24. Checkpoint - Phase 2 gate on the deployed build by 7 PM IST, 2 Dec

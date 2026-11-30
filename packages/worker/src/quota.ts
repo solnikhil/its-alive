@@ -23,12 +23,12 @@
 // ignores; the Generator replaces the whole value with the Attempt's raw
 // stream when the stream ends.
 
-import type { QuotaRefusalReason } from "@its-alive/shared";
+import { QUOTA_LIMITS, type QuotaRefusalReason } from "@its-alive/shared";
 import { sql, utcDay, type Db, type Statement } from "./db.ts";
 import { ApiError } from "./http.ts";
 
-/** Model calls allowed per UTC day (R28.2, R28.3). */
-export const QUOTA_LIMITS = { global: 150, visitor: 10 } as const;
+/** Model calls allowed per UTC day (R28.2, R28.3); defined in shared so repo tools plan within the same limits. */
+export { QUOTA_LIMITS };
 
 /** The `quota_day.scope` of the counter shared by all visitors. A Visitor_Key is 64 hex digits, so it never equals this. */
 export const GLOBAL_QUOTA_SCOPE = "global";

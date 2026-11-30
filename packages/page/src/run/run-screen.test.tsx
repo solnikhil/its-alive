@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { PICKABLE, RunScreen, defaultPair, describePublish, describeStatus, writePanelText } from "./run-screen.tsx";
+import { PICKABLE, RepairList, RunScreen, defaultPair, describePublish, describeStatus, writePanelText } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -47,6 +47,24 @@ describe("the first render", () => {
     expect(html).toContain("<h2>REQUIREMENTS</h2>");
     expect(html).toContain('<iframe sandbox="allow-scripts" referrerPolicy="no-referrer" src="/frame" title="The lab&#x27;s locked frame"></iframe>');
     expect(html).toContain('data-status="idle"');
+  });
+});
+
+describe("RepairList", () => {
+  it("draws one item per repair with its Attempt, kind and failed check, for the e2e spec and the gate script", () => {
+    const html = renderToStaticMarkup(
+      createElement(RepairList, {
+        repairs: [
+          { attempt: 1, kind: "format", check: null, label: "Repair 1: format" },
+          { attempt: 2, kind: "check", check: 4, label: "Repair 2: button does something" },
+        ],
+      }),
+    );
+    expect(html).toBe(
+      '<ol class="run-screen__repairs" data-testid="repairs" aria-label="Repairs">' +
+        '<li data-testid="repair" data-attempt="1" data-kind="format" data-check="">Repair 1: format</li>' +
+        '<li data-testid="repair" data-attempt="2" data-kind="check" data-check="4">Repair 2: button does something</li></ol>',
+    );
   });
 });
 
