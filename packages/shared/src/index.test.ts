@@ -25,6 +25,8 @@ describe("@its-alive/shared root entry", () => {
       "API_ERRORS",
       "API_ERROR_CODES",
       "isApiErrorCode",
+      "extractGeneration",
+      "completeGenerationText",
     ]) {
       expect(shared, name).toHaveProperty(name);
     }

@@ -23,6 +23,7 @@ export * from "./openrouter.ts";
 export * from "./openrouter-errors.ts";
 export * from "./openrouter-sse.ts";
 export * from "./pair-score.ts";
+export * from "./sse-extract.ts";
 export * from "./trim.ts";
 export * from "./types.ts";
 export * from "./upstream.ts";

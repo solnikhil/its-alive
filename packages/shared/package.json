@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./parse-check": "./src/parse-check.ts",
     "./harness-protocol": "./src/harness-protocol.ts",
-    "./catalog-samples": "./src/catalog/samples.ts"
+    "./catalog-samples": "./src/catalog/samples.ts",
+    "./testing/openrouter-stream": "./src/testing/openrouter-stream-fixture.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
