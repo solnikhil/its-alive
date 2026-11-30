@@ -243,6 +243,77 @@ output into `docs/kiro-log.md` and ask for a fix. The guard hook blocks any
 edit of the Frame_Policy other than a hash update, and after any change to
 the frame's script or stylesheet `npm run csp:update` rewrites the two hashes.
 
+## Quota_Guard and Generator in workerd, and a live generation (tasks 17 and 18)
+
+**Status: built and tested in Node; workerd tests written, not yet run; no
+live model call made.** POST `/api/generate` and the Quota_Guard are tested
+through the real router over the node:sqlite D1 against a fake OpenRouter
+(`packages/worker/test/fake-openrouter.ts`), so no test reaches the network
+or needs a key. The sandbox denies `listen()`, so these files have not run
+in workerd:
+
+- `packages/worker/src/quota.runtime.test.ts`: the atomic claim against the
+  real local D1 (the 150 global and 10 per-visitor limits, one call per
+  Attempt, nothing counted on a refusal).
+- `packages/worker/src/generate.runtime.test.ts`: the same Generator cases
+  as `generate.test.ts` (from `packages/worker/test/cases/generate-cases.ts`),
+  including the tee, the stored copy written in `ctx.waitUntil`, the
+  deadlines and the disconnect abort.
+- `packages/worker/src/generate.cpu.runtime.test.ts`: the CPU harness's
+  paths inside workerd. workerd has no CPU clock, so it checks that the
+  paths run there; the number comes from Node (`npm run test:cpu`) and,
+  after deploy, from Cloudflare.
+
+On your machine, from `/Users/nikhil/its-alive`:
+
+```
+npm run test:worker-runtime
+npm run test:cpu
+```
+
+Report any failure as output; do not change a test to make it pass.
+
+### A live generation through `wrangler dev`
+
+This makes one paid model call per Attempt, so run it only after the Phase 0
+gate (task 7) has chosen the model. Until then `MODEL_ID` is `""` and
+`/api/generate` answers 503 `model-not-configured` with reason `model-id`.
+
+1. Set `MODEL_ID` in `wrangler.toml` from `config/model.json` (task 7, step 6).
+2. Create `/Users/nikhil/its-alive/.dev.vars` yourself, for Wrangler's local
+   secret loading:
+
+   ```
+   OPENROUTER_API_KEY=<your key>
+   IP_SALT=<any random hex string>
+   ```
+
+   `.dev.vars` is git-ignored. No code in the repository and no agent reads
+   it; only `wrangler dev` loads it into the Worker's bindings.
+3. Run `npm run db:migrate:local`, then `npm run worker:dev`.
+4. Create a Run with POST `/api/run` (`{"a":"<catalog id>","b":"<catalog id>"}`),
+   then:
+
+   ```
+   curl -N -X POST http://localhost:8787/api/generate \
+     -H 'content-type: application/json' \
+     -d '{"runId":"<runId from /api/run>","attempt":0}'
+   ```
+
+   The answer is `200 text/event-stream`: OpenRouter's SSE, unchanged. A
+   second call with the same `runId` and `attempt` must answer 409
+   `attempt-already-made`. No response, header or log line may contain the
+   key.
+
+### CPU time after deploy
+
+After the first deploy that includes `/api/generate`, open the Worker's
+metrics in the Cloudflare dashboard (Workers and Pages, `its-alive`,
+Metrics, CPU time) after a few generations and read the CPU time per
+invocation. The budget is 10 ms; Node measured a median of
+2.02 ms for a first generation and 4.05 ms for a repair. Record the
+deployed figure in `docs/kiro-log.md`.
+
 ## First deploy (tasks 15 and 16)
 
 **Status: not started; needs your approval.** Wrangler is not logged in, no

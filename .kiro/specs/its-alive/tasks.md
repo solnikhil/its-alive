@@ -302,25 +302,25 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
 
 ### Phase 2: Creature pipeline
 
-- [ ] 17. Build the Quota_Guard
-  - [~] 17.1 Implement `packages/worker/src/quota.ts`
+- [x] 17. Build the Quota_Guard
+  - [x] 17.1 Implement `packages/worker/src/quota.ts`
     - Count every model call in `quota_day`; refuse with 429 before any model call past 150/day global or 10/day per Visitor_Key; UTC_Day reset; response includes the reset time for the quota message
     - _Requirements: 22.8, 28.1, 28.2, 28.3, 28.4, 28.6_
-  - [ ]* 17.2 Write unit tests for the Quota_Guard
+  - [x]* 17.2 Write unit tests for the Quota_Guard
     - Both limits, repairs counted, UTC rollover, no model call on refusal
     - _Requirements: 28.1, 28.2, 28.3, 28.4_
 
-- [ ] 18. Build the Generator
-  - [~] 18.1 Implement `packages/worker/src/generate.ts`
+- [x] 18. Build the Generator
+  - [x] 18.1 Implement `packages/worker/src/generate.ts`
     - Quota check first; build the prompt from the build-time Creature_Codegen_Prompt and the Run's stored Trimmed_Samples (and, for repairs, the previous Attempt's Creature_Code extracted from the Server's own copy); one streamed call via the shared client; `body.tee()` with one branch returned unparsed and the other drained in `ctx.waitUntil` into `generation_text` as raw SSE keyed by Run_Id and Attempt; first-generation and repair timeouts; `request.signal` cancels the call; error categories only; credit-cap refusal mapped to the quota error
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 22.2, 25.2, 28.7, 28.8, 29.1, 29.2, 29.3_
-  - [~] 18.2 Implement read-time SSE extraction in `packages/shared/sse-extract.ts`
+  - [x] 18.2 Implement read-time SSE extraction in `packages/shared/sse-extract.ts`
     - Turns stored raw SSE into Generation_Text for the Page, the publish path and the Gallery viewer (design departure 3)
     - _Requirements: 13.7, 25.3_
-  - [ ]* 18.3 Write unit tests for the Generator and SSE extraction
+  - [x]* 18.3 Write unit tests for the Generator and SSE extraction
     - Client stream byte-identical to upstream; stored copy complete on stream end; timeouts; disconnect cancels; error output contains no key or provider headers; extraction handles split events and `[DONE]`
     - _Requirements: 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 29.2_
-  - [~] 18.4 Write the CPU budget harness for the generation path
+  - [x] 18.4 Write the CPU budget harness for the generation path
     - Measures CPU time of the tee/accumulate path for a full 2,000-token stream and fails CI above the 10 ms budget with margin; log the measured number
     - _Requirements: 27.4_
 
