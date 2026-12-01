@@ -595,3 +595,67 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **What changed:** In a browser worker, `packages/frame/src/harness.ts` registers a `securitypolicyviolation` listener through the `addEventListener` it captured before creature code loads. It reads the event through `SecurityPolicyViolationEvent`'s own getters, also captured then, and reports a `policy-violation` fault with the same message `describePolicyViolation` builds for the frame's document. Creature code meets only the stubs of `addEventListener`, `removeEventListener`, `dispatchEvent` and the global scope, so it cannot remove the listener, run one ahead of it or fake an event. The directive table moved from `runtime.ts` to `POLICY_DIRECTIVE_RESOURCES` in `packages/shared/src/harness-protocol.ts`, and `policy-violation` joined `HARNESS_FAULT_KINDS` (an existing fault kind, so the fixed error list is unchanged). A Node host gets no listener; the Phase 0 child keeps reporting `import()` itself. Nothing was loosened, so this needed no approval. `npm run csp:update` refreshed the `/frame` `script-src` hash, and `check:csp` passes. design.md "Errors as data (R18)" records the listener (spec change); `docs/handoff.md` says what the browser run must show and that an engine that fires no event in a worker is a stop-and-ask, never a reason to loosen the policy. Tests: `harness.test.ts` (caught import with and without the event, a violation during top-level load with `fn: null`, message parity with `describePolicyViolation` over 8 directive shapes, creature tampering with the event getters and string and RegExp prototypes, unreachable event machinery, no listener in a Node host) and `runtime-execution.test.ts` (the fault reaches the Page as the Execution's fault and the worker is terminated). `tests/e2e/isolation.spec.ts` now expects one `policy-violation` fault for `net-import` and a minimal catcher in all three engines. It is type-checked, linted and listed (96 tests) but has not run in a browser here, because the sandbox denies sockets (entry "Playwright suite cannot run in the agent sandbox").
 - **Gate:** `npx vitest --run --project '!worker-runtime'` 1541 passed (the worker smoke test needs `npm run build` first so `dist/_headers` carries the new hash), `npm run test:props` 62 passed, `typecheck`, `lint`, `build` (with `check:csp`) and `check:secrets` ok.
 - **Links:** commit `c0ec681` and the docs commit that adds this entry; files `packages/frame/src/harness.ts`, `packages/frame/src/runtime.ts`, `packages/shared/src/harness-protocol.ts`, `packages/frame/src/node-tests/harness.test.ts`, `packages/frame/src/node-tests/runtime-execution.test.ts`, `packages/frame/src/node-tests/vm-worker.ts`, `tests/e2e/isolation.spec.ts`, `public/_headers`
+
+### 2026-12-01 21:21 IST — Component tests run in happy-dom, installed from the npm cache through temporary tarball overrides
+
+- **Trigger:** environment limit (offline install) and a tooling decision
+- **Kiro feature:** spec task execution (tasks 25.2 and 26.3 need a DOM)
+- **What happened:** Tasks 25.2 and 26.3 call for React component tests, and the repository had no DOM test environment. The sandbox has no network, so `npm install --offline` of happy-dom and Testing Library failed with `ENOTCACHED`: the npm cache held the tarballs of their dependencies but not the registry metadata for them. jsdom 26.1.0 was also considered and rejected, because its `cssstyle` dependency is not in the cache at all.
+- **What changed:** For the install only, `package.json` named each uncached dependency by its registry tarball URL in `overrides`. npm then installed from the cached tarballs. The overrides were removed afterwards and the four packages pinned exactly as root devDependencies: `happy-dom` 20.11.6, `@testing-library/react` 16.3.2, `@testing-library/dom` 10.4.1 and `@testing-library/user-event` 14.6.8. Every entry in `package-lock.json` resolves from registry.npmjs.org with an integrity hash, so a normal online install gives the same tree. `vitest.config.ts` gains the `page-dom` project: it runs `packages/page/src/**/*.test.tsx` in happy-dom with `packages/page/src/testing/dom-setup.ts`, which registers Testing Library's cleanup. The `page` project now runs only `*.test.ts`. tech.md records the pins and the project.
+- **Gate:** `npx vitest --run --project '!worker-runtime'`, `npm run test:props`, `typecheck`, `lint`, `build` and `check:secrets` ok.
+- **Links:** commit `ae85318`; files `package.json`, `package-lock.json`, `vitest.config.ts`, `packages/page/src/testing/dom-setup.ts`, `packages/page/src/testing/dom-environment.test.tsx`
+
+### 2026-12-01 21:29 IST — The run screen and the Phase 2 gate driver pick cards through the Deck
+
+- **Trigger:** spec task execution (task 25.1 replaces the minimal run screen's selects)
+- **Kiro feature:** spec task execution (task 25.1)
+- **What happened:** The Phase 2 gate driver and `tests/e2e/run-screen.spec.ts` chose a pair through the `pick-a` and `pick-b` selects, which the Deck replaces.
+- **What changed:** `tools/lib/gate-driver.ts` gained `pickCard`: it presses Skip until `deck-card[data-entry-id]` shows the wanted card, then presses Pick. The deck goes round in Catalog order, so every card is reachable. All the other test ids the gate reads are unchanged. The Deck's reducer (`deck-state.ts`) and swipe rule (`swipe.ts`: 96 px or 30% of the card width, whichever is less, and more horizontal than vertical travel) are pure and tested in Node. While dragging, the card follows the pointer through CSS custom properties set with `style.setProperty`, because the app's CSP is `style-src 'self'`.
+- **Gate:** the full gate passed before the commit.
+- **Links:** commit `4832f34`; files `packages/page/src/deck/deck-state.ts`, `packages/page/src/deck/swipe.ts`, `packages/page/src/deck/deck.tsx`, `packages/page/src/run/run-screen.tsx`, `tools/lib/gate-driver.ts`
+
+### 2026-12-01 22:02 IST — Corrected mistakes: a happy-dom animation test, and a lint crash from an agent scratch file
+
+- **Trigger:** corrected mistake and mutation checks (deliberate, reverted)
+- **Kiro feature:** spec task execution (tasks 25.2, 26.3 and 27.1)
+- **What happened:** Three things went wrong or needed checking.
+  - The first version of `alive-moment.test.tsx` read `animationName` from the computed style and failed. happy-dom keeps the `animation` shorthand as written and does not expand it into `animation-name`.
+  - happy-dom does not restyle an element that is already rendered when the emulated reduced-motion preference changes, so a test that switched the preference on a mounted component could not show the media query at work.
+  - `npm run lint` crashed with "JavaScript heap out of memory". The agent had left a `.ts` scratch file in `.agents/`, which ESLint does not ignore.
+- **What changed:**
+  - The tests now read `getPropertyValue("animation")`.
+  - The reduced-motion test builds plain DOM with the preference already set. A control test shows the same markup animating without the preference.
+  - The scratch file was renamed so it is no longer a `.ts` file. No `.ts` file may be left in `.agents/`.
+  - Mutation checks, each reverted afterwards:
+    - Right arrow wired to Skip, together with the duplicate-pick check removed: 2 Deck tests failed.
+    - `innerHTML` in `writePanelText`, together with an 1,100 px breakpoint: 5 panel tests failed.
+    - A broken reduced-motion media query in `verdict.css`: 1 test failed.
+- **Links:** commits `412fcc1` and `67acd93`; files `packages/page/src/deck/deck.test.tsx`, `packages/page/src/panels/panels.test.tsx`, `packages/page/src/verdict/alive-moment.test.tsx`, `packages/page/src/testing/emulation.ts`
+
+### 2026-12-01 22:15 IST — The Port's render message carries the creature's mood; shake and glow drawn as levels
+
+- **Trigger:** spec change (frame protocol) and a Frame_Policy hash update
+- **Kiro feature:** spec task execution (task 27.1); the frame policy guard hook applied to `packages/frame/**` and `public/_headers`
+- **What happened:** The finished Renderer draws each mood differently (R33.7). The frame cannot work out the mood itself: it gets Blocks, not the creature's meta. Shake and glow must scale with their value (R33.4), and the Renderer writes no style attribute.
+- **What changed:**
+  - The `render` message in `packages/shared/src/frame-protocol.ts` now has a required `mood` field, checked with `isMood`. A render with an unknown mood is a protocol `frameError`. In a live Run the Page sends the checked meta's mood, and in a replay the Bundle's. This changed the signatures of `FrameHost.render`, the player and the replay surface.
+  - `renderer.ts` sets `data-mood` on the root and writes `data-shake-level` / `data-glow-level` = round(value x 10), at least 1, with 0 meaning no effect (`effectLevel`, `EFFECT_LEVELS`). `frame.css` maps level n to `--shake` / `--glow` = n/10. Per-element style attributes were rejected so the Renderer stays free of style writes. Under reduced motion there is no animation, and shake and glow become a static tilt and halo of the same proportion.
+  - `npm run csp:update` rewrote only the `/frame` hashes in `public/_headers`. They are now `script-src 'sha256-BP9iK2h3Y6HzhiOUnZ1uiIM+xncHa6VkEqmkbLC/izw='` and `style-src 'sha256-nH2soTePzDd+eweupWE4v/h/k0st3+TLizjrjTcD7hY='`.
+  - The frame-policy guard's `decide()` allowed the changes to `_headers`, `frame.css`, `renderer.ts`, `runtime.ts` and `frame-host.ts`. A control edit adding `https:` to `img-src` was blocked. Nothing was loosened.
+  - design.md's Port table records `{ blocks, images, mood }`.
+- **Gate:** `npx vitest --run --project '!worker-runtime'` 1600 passed, `npm run test:props` 62 passed, `typecheck`, `lint`, `build` (with `check:csp`) and `check:secrets` ok.
+- **Links:** commit `d882c9a` and docs commit `4ce3050`; files `packages/shared/src/frame-protocol.ts`, `packages/frame/src/renderer.ts`, `packages/frame/src/frame.css`, `packages/frame/src/node-tests/renderer-styles.test.ts`, `packages/page/src/run/session.ts`, `packages/page/src/run/replay.ts`, `public/_headers`
+
+### 2026-12-01 22:18 IST — Renderer browser specs are written for three engines but not run in the agent sandbox
+
+- **Trigger:** environment limit (run handed off)
+- **Kiro feature:** spec task execution (task 27.2)
+- **What happened:** `tests/e2e/renderer.spec.ts` now has 6 tests per engine. They go through the real frame host and the real Locked_Frame under the real Frame_Policy, and cover:
+  - the eight Block kinds' distinct forms in each mood, and the moods' distinct colour, type and root motion;
+  - markup kept as text;
+  - images only from the supplied `data:` URL;
+  - shake and glow proportional to their value;
+  - no animation under `emulateMedia({ reducedMotion: "reduce" })`.
+  The sandbox denies sockets and has no matching browsers (entry "Playwright suite cannot run in the agent sandbox"). The spec was type-checked, linted and listed (111 tests over six spec files, up from 96), but not run.
+- **What changed:** `docs/handoff.md` expects 111 passed and says what to do on an engine difference. tasks.md marks 27.2 and parent 27 `[~]` until the user's browser run passes. In Node, `renderer-styles.test.ts` checks the same rules against the real `frame.css` in happy-dom.
+- **Links:** commit `d21dc8c` and the docs commit that adds this entry; files `tests/e2e/renderer.spec.ts`, `docs/handoff.md`, `.kiro/specs/its-alive/tasks.md`
