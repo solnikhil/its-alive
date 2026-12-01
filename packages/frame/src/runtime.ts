@@ -20,7 +20,10 @@
 //    the Execution has not ended 10 s after the worker started (R16.5).
 // 6. Reports every Content-Security-Policy violation the frame observes as a
 //    fault naming the violated directive and the blocked resource type
-//    (R18.2). A violation during an Execution ends that Execution.
+//    (R18.2). A violation during an Execution ends that Execution. A
+//    violation inside a Creature_Worker fires on the worker's global, not
+//    on this document; the Harness reports those with the same kind and
+//    message, and they arrive as the Execution's Harness fault.
 // 7. Draws `render` messages with the Renderer; a button activation goes to
 //    the Page as an `action` message (R33.6).
 //
@@ -38,7 +41,7 @@ import type { CreatureFunction, FaultKind, SampleSlot } from "@its-alive/shared"
 import type { FrameErrorReason, FrameToPageMessage, PageToFrameMessage } from "@its-alive/shared/frame-protocol";
 import { FRAME_PORT_MESSAGE, FRAME_PROTOCOL_LIMITS, FRAME_READY_MESSAGE, clipMessage, parsePageMessage } from "@its-alive/shared/frame-protocol";
 import type { ExecutionMode, FetchResponse, RunRequest } from "@its-alive/shared/harness-protocol";
-import { HARNESS_DETERMINISM, parseHarnessMessage } from "@its-alive/shared/harness-protocol";
+import { HARNESS_DETERMINISM, POLICY_DIRECTIVE_RESOURCES, parseHarnessMessage } from "@its-alive/shared/harness-protocol";
 
 export { FRAME_READY_MESSAGE } from "@its-alive/shared/frame-protocol";
 
@@ -143,29 +146,6 @@ export function isPortTransfer(event: FrameWindowMessage, parentWindow: unknown,
   );
 }
 
-/** The resource a CSP directive governs, as a word for the fault message (R18.2). */
-const DIRECTIVE_RESOURCES: Readonly<Record<string, string>> = {
-  "connect-src": "network connection",
-  "script-src": "script",
-  "script-src-elem": "script",
-  "script-src-attr": "inline event handler",
-  "worker-src": "worker",
-  "child-src": "worker or frame",
-  "frame-src": "frame",
-  "img-src": "image",
-  "media-src": "media",
-  "style-src": "stylesheet",
-  "style-src-elem": "stylesheet",
-  "style-src-attr": "inline style",
-  "font-src": "font",
-  "object-src": "plugin object",
-  "base-uri": "base URL",
-  "form-action": "form submission",
-  "frame-ancestors": "embedding",
-  "default-src": "resource",
-  "manifest-src": "manifest",
-};
-
 /** The blocked resource, without the full URL: the CSP keyword ("inline", "eval") or the URL's scheme and host. */
 function blockedOrigin(blockedURI: string): string {
   if (blockedURI === "") return "an unnamed resource";
@@ -175,10 +155,13 @@ function blockedOrigin(blockedURI: string): string {
   return host === undefined || host === "" ? `${scheme[1] ?? ""}:` : `${scheme[1] ?? ""}://${host}`;
 }
 
-/** The fault a CSP violation becomes: the violated directive and the blocked resource type (R18.2). */
+/**
+ * The fault a CSP violation becomes: the violated directive and the blocked resource type (R18.2).
+ * The Harness builds the same message for violations on the Creature_Worker's global (harness.ts).
+ */
 export function describePolicyViolation(violation: PolicyViolation): { readonly directive: string; readonly resourceType: string; readonly message: string } {
   const directive = violation.effectiveDirective !== "" ? violation.effectiveDirective : violation.violatedDirective.split(" ")[0] ?? "";
-  const resourceType = DIRECTIVE_RESOURCES[directive] ?? "resource";
+  const resourceType = (Object.hasOwn(POLICY_DIRECTIVE_RESOURCES, directive) ? POLICY_DIRECTIVE_RESOURCES[directive] : undefined) ?? "resource";
   const message = clipMessage(
     `the Locked_Frame's policy blocked a ${resourceType} (${blockedOrigin(violation.blockedURI)}): directive ${directive === "" ? "(unnamed)" : directive}`,
   );

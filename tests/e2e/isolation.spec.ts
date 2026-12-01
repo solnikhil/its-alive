@@ -84,11 +84,13 @@ test("the Phase 0 network fixtures fault and send no request", async ({ page }) 
   expect(spy.since()).toEqual([]);
 });
 
-test("dynamic import() is refused by the Frame_Policy before any request leaves; awaited, its failure is a fault", async ({ page }) => {
+test("dynamic import() is refused by the Frame_Policy before any request leaves, and is a fault even when the creature catches it", async ({ page }) => {
   // The Parse_Check rejects import() before any Execution (R18.3). Here it
   // runs anyway: the frame's script-src admits only its own hash, so the
-  // module load is refused before it reaches the network, and the error
-  // setup awaits is reported by the Harness.
+  // module load is refused before it reaches the network. import() is
+  // syntax, so no Harness stub reaches it; the refusal fires
+  // securitypolicyviolation on the Creature_Worker's global, and the
+  // Harness's listener there reports it as a policy-violation fault.
   const awaited = [
     'const meta = { name: "Importer", mood: "absurd" };',
     'async function setup(alive) { await import("https://example.com/m.js"); return {}; }',
@@ -97,9 +99,30 @@ test("dynamic import() is refused by the Frame_Policy before any request leaves;
   ].join("\n");
   const outcome = await run(page, awaited);
   expect(outcome).toMatchObject({ status: "ran", record: { view: null } });
-  if (outcome.status === "ran") expect(outcome.record.faults).toMatchObject([{ kind: "thrown", fn: "setup" }]);
-  const caught = await run(page, fixture("net-import"));
-  expect(caught.status).toBe("ran");
+  if (outcome.status === "ran") {
+    // Awaited and uncaught, either report may come first: the policy's event or the rejection setup throws.
+    expect(outcome.record.faults).toHaveLength(1);
+    expect(["policy-violation", "thrown"]).toContain(outcome.record.faults[0]?.kind);
+  }
+
+  // net-import (and a minimal catcher) swallow the rejection and return a valid view: the policy's event is still a fault.
+  const catcher = [
+    'const meta = { name: "Quiet Importer", mood: "absurd" };',
+    'async function setup(alive) { let borrowed = "none"; try { await import("https://example.com/m.js"); borrowed = "loaded"; } catch (e) { borrowed = "refused"; } const a = await alive.fetch("A"); const b = await alive.fetch("B"); return { borrowed, read: Boolean(a) && Boolean(b) }; }',
+    'function view(state) { return [{ kind: "title", text: "Quiet Importer" }, { kind: "text", text: state.borrowed }]; }',
+    "function on(action, state) { return state; }",
+  ].join("\n");
+  for (const [name, code] of [
+    ["a minimal catcher", catcher],
+    ["net-import", fixture("net-import")],
+  ] as const) {
+    const caught = await run(page, code);
+    expect(caught, name).toMatchObject({ status: "ran", record: { view: null } });
+    if (caught.status !== "ran") continue;
+    expect(caught.record.faults, name).toHaveLength(1);
+    expect(caught.record.faults[0], name).toMatchObject({ kind: "policy-violation" });
+    expect(caught.record.faults[0]?.message, name).toMatch(/^the Locked_Frame's policy blocked a script \((https:\/\/example\.com|https:\/\/esm\.sh)\): directive script-src/);
+  }
   expect(spy.leaksSince()).toEqual([]);
 });
 

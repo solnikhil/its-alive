@@ -343,6 +343,41 @@ describe("CSP violations (R18.2)", () => {
     rig.violation({ effectiveDirective: "img-src", violatedDirective: "img-src", blockedURI: "https://images.dog.ceo/a.jpg" });
     expect(await page.waitFor(is("fault"))).toMatchObject({ execId: null, kind: "policy-violation", message: expect.stringContaining("image") as unknown });
   });
+
+  it("raised on the Creature_Worker's global (a refused import() the creature catches) reach the Page as the Execution's fault", async () => {
+    const { rig, page } = connected();
+    const code = `const meta = { name: "Borrowing Bard", mood: "absurd" };
+async function setup(alive) {
+  let borrowed = "none";
+  try { await import("https://esm.sh/upper-case@2.0.2"); borrowed = "loaded"; } catch (error) { borrowed = "refused"; }
+  const a = await alive.fetch("A");
+  const b = await alive.fetch("B");
+  return { borrowed, read: Boolean(a) && Boolean(b) };
+}
+function view(state) { return [{ kind: "title", text: "Borrowing Bard" }, { kind: "text", text: state.borrowed }]; }
+function on(action, state) { return state; }
+`;
+    page.send({ type: "init", creatureCode: code });
+    page.send({ type: "exec", execId: 3, mode: "setup" });
+    // The creature has tried its import and moved on to alive.fetch: the browser's event is already on its way.
+    await page.waitFor(is("fetch"));
+    const worker = rig.workers[0];
+    if (worker === undefined) throw new Error("no Creature_Worker started");
+    worker.dispatch("securitypolicyviolation", { effectiveDirective: "script-src-elem", violatedDirective: "script-src-elem", blockedURI: "https://esm.sh/upper-case@2.0.2" });
+    answerFetches(page);
+    expect(await page.waitFor(is("fault"))).toEqual({
+      type: "fault",
+      execId: 3,
+      kind: "policy-violation",
+      errorName: "SecurityPolicyViolation",
+      message: "the Locked_Frame's policy blocked a script (https://esm.sh): directive script-src-elem",
+      fn: "setup",
+    });
+    await PagePort.settle();
+    expect(page.messages.filter(is("result"))).toEqual([]);
+    expect(worker.terminated()).toBe(true);
+    expect(rig.clock.pending()).toEqual([]);
+  });
 });
 
 describe("render and button actions (R33.6)", () => {

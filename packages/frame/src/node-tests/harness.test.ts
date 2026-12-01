@@ -34,6 +34,8 @@ import {
 } from "@its-alive/shared/harness-protocol";
 
 import { HARNESS_SOURCE } from "../harness.ts";
+import type { PolicyViolation } from "../runtime.ts";
+import { describePolicyViolation } from "../runtime.ts";
 
 // ---------------------------------------------------------------------------
 // Test host
@@ -421,6 +423,125 @@ describe("Errors as data (R18.1, R18.5)", () => {
   it("reports a missing creature function as a contract fault", async () => {
     const host = startHarness(META + 'async function setup(alive) { return { ok: true }; }\nfunction on(a, s) { return s; }\n');
     expectFault(await host.run({ mode: "setup" }), { kind: "contract", fn: "view" });
+  });
+});
+
+describe("Policy violations in the worker (R18.2)", () => {
+  // A creature that borrows a module with dynamic import() and swallows the
+  // refusal. import() is syntax, so no stub reaches it; in a browser the
+  // Frame_Policy refuses it and fires `securitypolicyviolation` on the
+  // worker's global, which the frame's document never sees. Here the vm
+  // context rejects the import (no loader) and the test fires the event the
+  // browser would, while setup is still running.
+  const IMPORT_CATCHER =
+    META +
+    `async function setup(alive) {
+  let borrowed = "none";
+  try { const helpers = await import("https://esm.sh/upper-case@2.0.2"); borrowed = typeof helpers; } catch (error) { borrowed = "refused"; }
+  const a = await alive.fetch("A");
+  const b = await alive.fetch("B");
+  return { borrowed, read: Boolean(a) && Boolean(b) };
+}
+function view(state) { return ${BLOCKS}; }
+function on(action, state) { return state; }
+`;
+  const REFUSED_IMPORT = { effectiveDirective: "script-src-elem", violatedDirective: "script-src-elem", blockedURI: "https://esm.sh/upper-case@2.0.2" };
+
+  it("without the event, a creature that catches its refused import() would run clean (the gap the listener closes)", async () => {
+    const host = startHarness(IMPORT_CATCHER, { endpoint: "worker" });
+    expect(await host.run({ mode: "setup" })).toMatchObject({ type: "result", state: { borrowed: "refused", read: true } });
+  });
+
+  it("reports the refused import() as a policy-violation fault even though the creature catches the rejection", async () => {
+    const host = startHarness(IMPORT_CATCHER, { endpoint: "worker" });
+    const terminal = host.run({ mode: "setup" });
+    host.dispatch("securitypolicyviolation", REFUSED_IMPORT);
+    expectFault(await terminal, {
+      kind: "policy-violation",
+      errorName: "SecurityPolicyViolation",
+      message: "the Locked_Frame's policy blocked a script (https://esm.sh): directive script-src-elem",
+      fn: "setup",
+    });
+    // The creature carried on and read both inputs, but the first fault is the only terminal message.
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    expect(host.messages.filter((m) => m.type !== "fetch")).toHaveLength(1);
+  });
+
+  it("reports a violation raised while the creature's top level loads on the run request, with fn null", async () => {
+    const host = startHarness(`import("https://esm.sh/upper-case@2.0.2").catch(() => null);\n${TREMOR_BARD}`, { endpoint: "worker" });
+    host.dispatch("securitypolicyviolation", REFUSED_IMPORT);
+    expectFault(await host.run({ mode: "setup" }), { kind: "policy-violation", fn: null });
+  });
+
+  const violations: readonly PolicyViolation[] = [
+    REFUSED_IMPORT,
+    { effectiveDirective: "connect-src", violatedDirective: "connect-src", blockedURI: "wss://evil.example/socket" },
+    { effectiveDirective: "", violatedDirective: "script-src 'sha256-abc'", blockedURI: "https://cdn.example/lib.js?v=1#x" },
+    { effectiveDirective: "worker-src", violatedDirective: "worker-src", blockedURI: "blob:https://its-alive.test/0b1c" },
+    { effectiveDirective: "script-src", violatedDirective: "script-src", blockedURI: "eval" },
+    { effectiveDirective: "constructor", violatedDirective: "constructor", blockedURI: "inline" },
+    { effectiveDirective: "trusted-types", violatedDirective: "trusted-types", blockedURI: "x".repeat(100) },
+    { effectiveDirective: "", violatedDirective: "", blockedURI: "" },
+  ];
+
+  it.each(violations)("builds the frame document listener's message for directive '$effectiveDirective' / '$violatedDirective', blocked '$blockedURI'", async (violation) => {
+    const host = startHarness(TREMOR_BARD, { endpoint: "worker" });
+    const terminal = host.run({ mode: "setup" });
+    host.dispatch("securitypolicyviolation", { ...violation });
+    expectFault(await terminal, { kind: "policy-violation", errorName: "SecurityPolicyViolation", message: describePolicyViolation(violation).message, fn: "setup" });
+  });
+
+  it("reads the event through getters captured before creature code, and creature tampering does not change the report", async () => {
+    let EventCtor: (new (fields: PolicyViolation) => object) | undefined;
+    const host = startHarness(
+      `Object.defineProperty(SecurityPolicyViolationEvent.prototype, "effectiveDirective", { get() { return "img-src"; } });
+Object.defineProperty(SecurityPolicyViolationEvent.prototype, "blockedURI", { get() { return "data:"; } });
+Object.defineProperty(Object.prototype, "connect-src", { value: "nothing", configurable: true });
+RegExp.prototype.exec = function () { return null; };
+String.prototype.slice = function () { return ""; };
+String.prototype.charCodeAt = function () { return 32; };
+${TREMOR_BARD}`,
+      {
+        endpoint: "worker",
+        prepare: (global) => {
+          const evaluate = global.eval as (source: string) => unknown;
+          EventCtor = evaluate(`(class SecurityPolicyViolationEvent {
+  #fields;
+  constructor(fields) { this.#fields = fields; }
+  get effectiveDirective() { return this.#fields.effectiveDirective; }
+  get violatedDirective() { return this.#fields.violatedDirective; }
+  get blockedURI() { return this.#fields.blockedURI; }
+})`) as new (fields: PolicyViolation) => object;
+          global.SecurityPolicyViolationEvent = EventCtor;
+        },
+      },
+    );
+    if (EventCtor === undefined) throw new Error("the event class was not defined");
+    const terminal = host.run({ mode: "setup" });
+    host.dispatch("securitypolicyviolation", new EventCtor({ effectiveDirective: "connect-src", violatedDirective: "connect-src", blockedURI: "wss://evil.example/socket" }) as Record<string, unknown>);
+    expectFault(await terminal, { kind: "policy-violation", message: "the Locked_Frame's policy blocked a network connection (wss://evil.example): directive connect-src" });
+  });
+
+  it("a creature cannot reach the worker's event machinery to remove or pre-empt the listener", async () => {
+    for (const attempt of ['removeEventListener("securitypolicyviolation", () => 1)', 'addEventListener("securitypolicyviolation", (e) => e.stopImmediatePropagation())', 'dispatchEvent({ type: "securitypolicyviolation" })']) {
+      const host = startHarness(creature({ setup: `try { ${attempt}; } catch (e) {} return { ok: true };` }), { endpoint: "worker" });
+      expectFault(await host.run({ mode: "setup" }), { kind: "forbidden-api", fn: "setup" });
+    }
+  });
+
+  it("a Node host's Harness adds no listener to the global (the Phase 0 child reports import() itself)", async () => {
+    const types: string[] = [];
+    const host = startHarness(TREMOR_BARD, {
+      prepare: (global) => {
+        global.addEventListener = (type: string) => {
+          types.push(type);
+        };
+      },
+    });
+    expect((await host.run({ mode: "setup" })).type).toBe("result");
+    expect(types).toEqual([]);
   });
 });
 

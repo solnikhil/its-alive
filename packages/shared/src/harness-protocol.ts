@@ -70,7 +70,10 @@ export const HARNESS_DETERMINISM = {
  * Not stubbable as a global: dynamic `import()` is syntax. It is rejected by
  * the Parse_Check, blocked by the Frame_Policy (`script-src` allows only the
  * frame's hash, `worker-src blob:`) in the browser, and by the sandbox
- * runner's isolation in Node.
+ * runner's isolation in Node. In the browser the Harness also reports the
+ * Frame_Policy's refusal as a "policy-violation" fault (see
+ * POLICY_DIRECTIVE_RESOURCES), so a creature that catches the rejected
+ * import still fails check 5; the Node child reports it as "forbidden-api".
  */
 export const HARNESS_STUBBED_GLOBALS = {
   network: [
@@ -133,6 +136,45 @@ export const HARNESS_STUBBED_GLOBALS = {
  * prototypes with the same kind of stub.
  */
 export const HARNESS_STUBBED_FUNCTION_CONSTRUCTORS = ["Function", "AsyncFunction", "GeneratorFunction", "AsyncGeneratorFunction"] as const;
+
+// ---------------------------------------------------------------------------
+// Policy violations (R18.2)
+
+/**
+ * The resource each CSP directive governs, as the word a policy-violation
+ * fault names (R18.2). One table for both reporters: the Locked_Frame's
+ * document listener (runtime.ts) and the Harness's listener on the
+ * Creature_Worker's global, which gets it serialised into its config. Both
+ * build the same message from it:
+ *
+ *   the Locked_Frame's policy blocked a <resource> (<scheme://host>): directive <directive>
+ *
+ * A directive missing from the table is a "resource".
+ */
+export const POLICY_DIRECTIVE_RESOURCES: Readonly<Record<string, string>> = {
+  "connect-src": "network connection",
+  "script-src": "script",
+  "script-src-elem": "script",
+  "script-src-attr": "inline event handler",
+  "worker-src": "worker",
+  "child-src": "worker or frame",
+  "frame-src": "frame",
+  "img-src": "image",
+  "media-src": "media",
+  "style-src": "stylesheet",
+  "style-src-elem": "stylesheet",
+  "style-src-attr": "inline style",
+  "font-src": "font",
+  "object-src": "plugin object",
+  "base-uri": "base URL",
+  "form-action": "form submission",
+  "frame-ancestors": "embedding",
+  "default-src": "resource",
+  "manifest-src": "manifest",
+};
+
+/** The event a browser fires on the global whose policy refused something. */
+export const POLICY_VIOLATION_EVENT = "securitypolicyviolation";
 
 // ---------------------------------------------------------------------------
 // Limits
@@ -257,8 +299,15 @@ export interface ExecutionResult {
   readonly state: JsonValue;
 }
 
-/** The fault kinds the Harness reports; the frame and host add timeouts and policy violations. */
-export const HARNESS_FAULT_KINDS = ["thrown", "unhandled-rejection", "forbidden-api", "state-not-json", "contract"] as const satisfies readonly ErrorType[];
+/**
+ * The fault kinds the Harness reports; the frame and host add timeouts.
+ * "policy-violation" comes from the Harness's `securitypolicyviolation`
+ * listener on a browser Creature_Worker's global, which sees the Frame_Policy
+ * refusing something the worker asked for (a dynamic `import()`), even when
+ * creature code catches the refusal. The frame reports violations its own
+ * document sees with the same kind (R18.2).
+ */
+export const HARNESS_FAULT_KINDS = ["thrown", "unhandled-rejection", "forbidden-api", "policy-violation", "state-not-json", "contract"] as const satisfies readonly ErrorType[];
 export type HarnessFaultKind = (typeof HARNESS_FAULT_KINDS)[number];
 
 /** Creature code broke a rule at runtime (R16.3, R16.4, R18.1, R19.6, R19.7). */

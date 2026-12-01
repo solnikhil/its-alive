@@ -1,7 +1,7 @@
 // Test support: a Creature_Worker stand-in that runs the real Blob text (the
 // real HARNESS_SOURCE followed by the creature code) in a fresh Node `vm`
 // context shaped like a browser dedicated worker's global: `postMessage`,
-// `addEventListener("message")` and `setTimeout`, which the Harness captures
+// `addEventListener` and `setTimeout`, which the Harness captures
 // and then stubs. So tests run the real frame runtime against the real
 // Harness; only the thread is simulated.
 //
@@ -22,6 +22,13 @@ export interface VmWorker extends CreatureWorker {
   /** Every message the runtime posted to the worker, in order. */
   readonly received: readonly unknown[];
   terminated(): boolean;
+  /**
+   * Fires an event on the worker's global, on a later macrotask, as the
+   * browser does: for example the `securitypolicyviolation` the Frame_Policy
+   * raises in the worker when it refuses a dynamic `import()`. The event is
+   * a plain object made in the worker's realm.
+   */
+  dispatch(type: string, fields: Readonly<Record<string, string>>): void;
 }
 
 export interface VmWorkerFactory {
@@ -44,10 +51,16 @@ export function vmWorkerFactory(): VmWorkerFactory {
 function startVmWorker(source: string, events: CreatureWorkerEvents): VmWorker {
   let terminated = false;
   const received: unknown[] = [];
-  const listeners: ((event: { data: unknown }) => void)[] = [];
+  const listeners = new Map<string, ((event: unknown) => void)[]>();
   const context = vm.createContext({});
   const global = vm.runInContext("globalThis", context) as Record<string, unknown>;
   const contextParse = vm.runInContext("JSON.parse", context) as (text: string) => unknown;
+  const fire = (type: string, event: unknown): void => {
+    setImmediate(() => {
+      if (terminated) return;
+      for (const listener of listeners.get(type) ?? []) listener(event);
+    });
+  };
 
   global.postMessage = (message: unknown) => {
     if (terminated) return;
@@ -56,8 +69,8 @@ function startVmWorker(source: string, events: CreatureWorkerEvents): VmWorker {
       if (!terminated) events.message(copy);
     });
   };
-  global.addEventListener = (type: string, listener: (event: { data: unknown }) => void) => {
-    if (type === "message") listeners.push(listener);
+  global.addEventListener = (type: string, listener: (event: unknown) => void) => {
+    listeners.set(type, [...(listeners.get(type) ?? []), listener]);
   };
   global.setTimeout = (callback: () => void, ms: number) =>
     setTimeout(() => {
@@ -82,11 +95,10 @@ function startVmWorker(source: string, events: CreatureWorkerEvents): VmWorker {
     postMessage(message) {
       if (terminated) return;
       received.push(message);
-      const inner = contextParse(JSON.stringify(message));
-      setImmediate(() => {
-        if (terminated) return;
-        for (const listener of listeners) listener({ data: inner });
-      });
+      fire("message", { data: contextParse(JSON.stringify(message)) });
+    },
+    dispatch(type, fields) {
+      if (!terminated) fire(type, contextParse(JSON.stringify(fields)));
     },
     terminate() {
       terminated = true;

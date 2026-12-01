@@ -53,6 +53,16 @@
 //    async-generator function prototypes gets the same stub, so
 //    `(() => {}).constructor("...")` is reported too. If any stub or pin
 //    cannot be installed the Harness fails closed with a "harnessError".
+// 5. In a browser worker, listens for `securitypolicyviolation` on the
+//    worker's own global (captured addEventListener; creature code cannot
+//    reach, remove or pre-empt the listener) and reports each one as a
+//    "policy-violation" fault naming the directive and the blocked resource
+//    type, with the message the frame builds for its own document (R18.2).
+//    The Frame_Policy refuses a dynamic `import()` (syntax, so no stub can
+//    reach it) with this event on the worker's global, which the frame's
+//    document never sees; a creature that catches the rejection still fails
+//    check 5. A Node host has no such event: the Phase 0 child reports
+//    `import()` itself (sandbox-child.ts).
 //
 // One Execution (see harness-protocol.ts for the message protocol)
 // -----------------------------------------------------------------
@@ -91,6 +101,8 @@ import {
   HARNESS_PROTOCOL_LIMITS,
   HARNESS_STUBBED_FUNCTION_CONSTRUCTORS,
   HARNESS_STUBBED_GLOBALS,
+  POLICY_DIRECTIVE_RESOURCES,
+  POLICY_VIOLATION_EVENT,
   UNCLONABLE_MARKER_KEY,
 } from "@its-alive/shared/harness-protocol";
 import type { CreatureFunction, CreatureName, JsonValue } from "@its-alive/shared";
@@ -106,6 +118,9 @@ export interface HarnessConfig {
   readonly stubbedGlobals: readonly (readonly [string, string])[];
   readonly functionConstructors: readonly string[];
   readonly unclonableKey: string;
+  /** The browser event a refused request fires on the worker's global, and the resource word for each directive (R18.2). */
+  readonly policyViolationEvent: string;
+  readonly policyResources: Readonly<Record<string, string>>;
   readonly limits: typeof HARNESS_PROTOCOL_LIMITS;
 }
 
@@ -121,6 +136,8 @@ export const HARNESS_CONFIG: HarnessConfig = {
   stubbedGlobals: Object.entries(HARNESS_STUBBED_GLOBALS).flatMap(([reason, names]) => names.map((name) => [name, reason] as const)),
   functionConstructors: HARNESS_STUBBED_FUNCTION_CONSTRUCTORS,
   unclonableKey: UNCLONABLE_MARKER_KEY,
+  policyViolationEvent: POLICY_VIOLATION_EVENT,
+  policyResources: POLICY_DIRECTIVE_RESOURCES,
   limits: HARNESS_PROTOCOL_LIMITS,
 };
 
@@ -254,7 +271,8 @@ export function harnessMain(config: HarnessConfig, lookup: CreatureLookup): void
   let listen: ((onMessage: (message: unknown) => void) => void) | undefined;
   let listenUncaught: ((onUncaught: (kind: UncaughtKind, reason: unknown) => void) => void) | undefined;
   let nextTask: ((callback: () => void) => void) | undefined;
-
+  /** Browser workers only: the Frame_Policy refused something this worker asked for. Node hosts have no such event. */
+  let listenViolations: ((onViolation: (effectiveDirective: string, violatedDirective: string, blockedURI: string) => void) => void) | undefined;
   const hostDescriptor = getOwnPropertyDescriptor(G, config.hostEndpointKey);
   if (hostDescriptor !== undefined) {
     // A non-browser host (the Phase 0 Node child) handed over its endpoint.
@@ -340,6 +358,27 @@ export function harnessMain(config: HarnessConfig, lookup: CreatureLookup): void
       };
       nextTask = (callback) => {
         call(workerSetTimeout, G, [callback, 0]);
+      };
+      // The fields are read through SecurityPolicyViolationEvent's own
+      // getters, captured now, so creature code cannot change what is read.
+      const readEffectiveDirective = getter("SecurityPolicyViolationEvent", "effectiveDirective");
+      const readViolatedDirective = getter("SecurityPolicyViolationEvent", "violatedDirective");
+      const readBlockedURI = getter("SecurityPolicyViolationEvent", "blockedURI");
+      const field = (read: (event: unknown) => unknown, event: unknown): string => {
+        try {
+          const value = read(event);
+          return typeof value === "string" ? value : "";
+        } catch {
+          return "";
+        }
+      };
+      listenViolations = (handler) => {
+        call(workerListen, G, [
+          config.policyViolationEvent,
+          (event: unknown) => {
+            handler(field(readEffectiveDirective, event), field(readViolatedDirective, event), field(readBlockedURI, event));
+          },
+        ]);
       };
     }
   }
@@ -443,6 +482,35 @@ export function harnessMain(config: HarnessConfig, lookup: CreatureLookup): void
     const message = `${name} is not allowed (${reason}); creatures use only alive.fetch and plain JavaScript`;
     fault("forbidden-api", "ForbiddenApiError", message);
     return new ErrorCtor(message);
+  }
+
+  // The same message runtime.ts's describePolicyViolation builds for the
+  // frame's own document, from the same directive table (R18.2).
+  const BLOCKED_SCHEME = /^([a-z][a-z0-9+.-]*):(\/\/([^/?#]*))?/i;
+  function blockedOrigin(blockedURI: string): string {
+    if (blockedURI === "") return "an unnamed resource";
+    const match = call(regExpExec, BLOCKED_SCHEME, [blockedURI]) as object | null;
+    if (match === null) return slice(blockedURI, 0, 40);
+    const scheme = ownData(match, 1);
+    const host = ownData(match, 3);
+    const schemeText = typeof scheme === "string" ? scheme : "";
+    return typeof host !== "string" || host === "" ? `${schemeText}:` : `${schemeText}://${host}`;
+  }
+
+  function policyViolation(effectiveDirective: string, violatedDirective: string, blockedURI: string): void {
+    let directive = effectiveDirective;
+    if (directive === "") {
+      let end = 0;
+      while (end < violatedDirective.length && (call(stringCharCodeAt, violatedDirective, [end]) as number) !== 32) end++;
+      directive = slice(violatedDirective, 0, end);
+    }
+    const resource = ownData(config.policyResources, directive);
+    const resourceType = typeof resource === "string" ? resource : "resource";
+    fault(
+      "policy-violation",
+      "SecurityPolicyViolation",
+      `the Locked_Frame's policy blocked a ${resourceType} (${blockedOrigin(blockedURI)}): directive ${directive === "" ? "(unnamed)" : directive}`,
+    );
   }
 
   // ---- 3. Determinism (R16.6) --------------------------------------------
@@ -1173,5 +1241,11 @@ export function harnessMain(config: HarnessConfig, lookup: CreatureLookup): void
       const { errorName, message } = describeThrown(reason);
       fault(kind === "error" ? "thrown" : "unhandled-rejection", errorName, message);
     });
+    // Registered before creature code loads, through the captured
+    // addEventListener; creature code meets only the stubs of
+    // addEventListener, removeEventListener, dispatchEvent and the global
+    // scope, and never holds this listener, so it can neither remove it nor
+    // run a listener ahead of it, nor fake an event.
+    listenViolations?.(policyViolation);
   }
 }
