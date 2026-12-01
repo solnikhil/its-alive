@@ -392,12 +392,12 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
 
 ### Phase 3: Lab UI
 
-- [ ] 25. Build the Deck
+- [x] 25. Build the Deck
   - [x] 25.1 Implement `packages/page/src/deck/`
     - All fifteen cards with name, description and mood tags; Dead_Cards marked dead on the face; swipe right picks, left skips; always-present Pick and Skip buttons operable by mouse, touch and keyboard; re-picking keeps one selection and asks for a different card; after two picks show Pair_Score, reason and the Worked_Example for two Live_Cards with a Start button that posts to `/api/run`
     - Cut point: swiping may become the buttons only with the user's approval
     - _Requirements: 31.1, 31.2, 31.3, 31.4, 31.5, 31.6, 31.7_
-  - [ ]* 25.2 Write component tests for the Deck
+  - [x]* 25.2 Write component tests for the Deck
     - Keyboard operation, dead marking, duplicate pick, pair-score display
     - _Requirements: 31.2, 31.4, 31.5, 31.6_
 
