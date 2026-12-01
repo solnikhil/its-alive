@@ -357,7 +357,13 @@ Expected: `96 passed` (32 tests in each of 3 engines) from six spec files:
   `importScripts`, a nested `Worker`, `setTimeout`, `setInterval`, `eval`,
   `new Function`, `document`, `window` and `navigator` each give one
   `forbidden-api` fault and no request; a dynamic `import()` is refused by
-  the policy before any request; `loops-forever` is stopped at 10 s; an
+  the policy before any request, and a creature that catches the refusal
+  (`net-import` and a minimal catcher) still gets one `policy-violation`
+  fault from the Harness's `securitypolicyviolation` listener on the
+  worker's global (task 19.1 follow-up). If an engine fires no such event
+  in a worker, or fires it after the Execution ended, this test fails on
+  that engine: record it in `docs/kiro-log.md` and ask; never loosen the
+  policy to make it pass. `loops-forever` is stopped at 10 s; an
   `https:` image put into the frame is reported as a `policy-violation`.
 - `handshake.spec.ts`: one Port in the production order; a `ready` from
   the Page's own window and other words from the frame are ignored; the
