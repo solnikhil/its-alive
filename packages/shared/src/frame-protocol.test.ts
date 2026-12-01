@@ -32,7 +32,9 @@ describe("parsePageMessage", () => {
       { type: "exec", execId: 3, mode: "on", action: "next", state: { verse: 1 } },
       { type: "exec", execId: 4, mode: "view", state: [1, "a", null] },
       { type: "fetchResult", execId: 1, requestId: 0, slot: "B", sample: { lines: ["x"] } },
-      { type: "render", blocks: [{ kind: "title", text: "x" }], images: { "https://images.dog.ceo/a.jpg": DATA_URL } },
+      { type: "render", blocks: [{ kind: "title", text: "x" }], images: { "https://images.dog.ceo/a.jpg": DATA_URL }, mood: "ominous" },
+      { type: "render", blocks: [], images: {}, mood: "cute" },
+      { type: "render", blocks: [], images: {}, mood: "absurd" },
     ];
     for (const message of messages) expect(parsePageMessage({ ...message, extra: "dropped" })).toEqual(message);
   });
@@ -57,11 +59,16 @@ describe("parsePageMessage", () => {
       { type: "exec", execId: 0, mode: "view" },
       { type: "fetchResult", execId: 0, requestId: 0, slot: "C", sample: 1 },
       { type: "fetchResult", execId: 0, requestId: 0, slot: "A", sample: () => 1 },
-      { type: "render", blocks: {}, images: {} },
-      { type: "render", blocks: [], images: { a: "https://example.com/a.png" } },
-      { type: "render", blocks: [], images: { a: "data:text/html,<b>x</b>" } },
-      { type: "render", blocks: ["title"], images: {} },
-      { type: "render", blocks: Array.from({ length: 9 }, () => ({ kind: "text", text: "x" })), images: {} },
+      { type: "render", blocks: {}, images: {}, mood: "cute" },
+      { type: "render", blocks: [], images: { a: "https://example.com/a.png" }, mood: "cute" },
+      { type: "render", blocks: [], images: { a: "data:text/html,<b>x</b>" }, mood: "cute" },
+      { type: "render", blocks: ["title"], images: {}, mood: "cute" },
+      { type: "render", blocks: Array.from({ length: 9 }, () => ({ kind: "text", text: "x" })), images: {}, mood: "cute" },
+      // The mood is required and must be one of MOODS (R33.7).
+      { type: "render", blocks: [], images: {} },
+      { type: "render", blocks: [], images: {}, mood: "spooky" },
+      { type: "render", blocks: [], images: {}, mood: "Cute" },
+      { type: "render", blocks: [], images: {}, mood: ["cute"] },
     ];
     for (const message of bad) expect(parsePageMessage(message)).toBeUndefined();
   });

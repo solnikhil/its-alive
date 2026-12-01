@@ -391,10 +391,12 @@ describe("render and button actions (R33.6)", () => {
         { kind: "button", label: "Aftershock", action: "aftershock" },
       ],
       images: { "https://images.metmuseum.org/a.jpg": "data:image/png;base64,AAAA" },
+      mood: "ominous",
     });
     await PagePort.settle();
     const drawn = rig.root.elements();
     expect(drawn.map((e) => e.getAttribute("data-kind"))).toEqual(["title", "image", "button"]);
+    expect(rig.root.getAttribute("data-mood")).toBe("ominous");
     expect(drawn[1]?.elements()[0]?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
     drawn[2]?.click();
     expect(await page.waitFor(is("action"))).toEqual({ type: "action", action: "aftershock" });
@@ -402,8 +404,16 @@ describe("render and button actions (R33.6)", () => {
 
   it("draws nothing for a render message that is not valid", async () => {
     const { rig, page } = connected();
-    page.send({ type: "render", blocks: [{ kind: "title", text: "x" }], images: { a: "https://images.dog.ceo/a.jpg" } });
+    page.send({ type: "render", blocks: [{ kind: "title", text: "x" }], images: { a: "https://images.dog.ceo/a.jpg" }, mood: "cute" });
     expect(await page.waitFor(is("frameError"))).toMatchObject({ reason: "protocol" });
     expect(rig.root.elements()).toEqual([]);
+  });
+
+  it("draws nothing for a render message without one of the three moods", async () => {
+    const { rig, page } = connected();
+    page.send({ type: "render", blocks: [{ kind: "title", text: "x" }], images: {}, mood: "spooky" });
+    expect(await page.waitFor(is("frameError"))).toMatchObject({ reason: "protocol" });
+    expect(rig.root.elements()).toEqual([]);
+    expect(rig.root.getAttribute("data-mood")).toBeNull();
   });
 });

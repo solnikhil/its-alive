@@ -29,4 +29,4 @@
 
 /frame
   ! Content-Security-Policy
-  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'sha256-jwOR4PlFRj+WPzrS/XiYj2PhUq/NCmItZ51LOrR6/yM='; script-src-attr 'none'; style-src 'sha256-785CEDe9zYPaV34IThC4Y19LjwTV/yT9WnDFkmMq44o='; img-src data:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; media-src 'none'
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'sha256-BP9iK2h3Y6HzhiOUnZ1uiIM+xncHa6VkEqmkbLC/izw='; script-src-attr 'none'; style-src 'sha256-nH2soTePzDd+eweupWE4v/h/k0st3+TLizjrjTcD7hY='; img-src data:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; media-src 'none'

@@ -3,7 +3,7 @@
 // Everything crossing it is plain data, because Playwright serialises
 // page.evaluate arguments and results.
 
-import type { ExecutionFault, JsonValue } from "@its-alive/shared";
+import type { ExecutionFault, JsonValue, Mood } from "@its-alive/shared";
 import type { ExecuteRequest, FetchLogEntry, FrameExecution } from "../../../packages/page/src/run/frame-host.ts";
 import type { BundleReplay } from "../../../packages/page/src/run/replay.ts";
 
@@ -37,7 +37,8 @@ export interface E2eApi {
   run(creatureCode: string, request: ExecuteRequest, samples: E2eSamples): Promise<FrameExecution>;
   /** Runs one more Execution of the Creature_Code already sent. */
   execute(request: ExecuteRequest, samples: E2eSamples): Promise<FrameExecution>;
-  render(blocks: readonly unknown[], images: Readonly<Record<string, string>>): void;
+  /** Draws blocks in the Locked_Frame in the given mood (R33.7). */
+  render(blocks: readonly unknown[], images: Readonly<Record<string, string>>, mood: Mood): void;
   actions(): readonly string[];
   idleFaults(): readonly ExecutionFault[];
   fetchLog(): readonly FetchLogEntry[];

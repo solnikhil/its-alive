@@ -117,7 +117,7 @@ describe("scripts/build-frame.ts", () => {
         if ((event.data as { type?: unknown }).type === "action") resolve(event.data);
       });
     });
-    page.postMessage({ type: "render", blocks: [{ kind: "title", text: "<b>Seismic</b>" }, { kind: "button", label: "Aftershock", action: "aftershock" }], images: {} });
+    page.postMessage({ type: "render", blocks: [{ kind: "title", text: "<b>Seismic</b>" }, { kind: "button", label: "Aftershock", action: "aftershock" }], images: {}, mood: "ominous" });
     for (let i = 0; i < 20 && (frame.body[0]?.children.length ?? 0) === 0; i++) {
       await new Promise<void>((resolve) => {
         setImmediate(resolve);

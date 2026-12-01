@@ -96,8 +96,8 @@ const api: E2eApi = {
     return running.execute(request, samples);
   },
   execute: (request, samples) => requireHost().execute(request, samples),
-  render(blocks, images) {
-    requireHost().render(blocks, images);
+  render(blocks, images, mood) {
+    requireHost().render(blocks, images, mood);
   },
   actions: () => [...actions],
   idleFaults: () => [...idleFaults],

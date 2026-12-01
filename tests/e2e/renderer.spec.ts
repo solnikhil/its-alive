@@ -25,6 +25,7 @@ test("draws the eight Block kinds with text as text and the image from the suppl
       { kind: "button", label: "Aftershock", action: "aftershock" },
     ],
     { [IMAGE_SRC]: PIXEL },
+    "ominous",
   );
   const frame = lockedFrame(page);
   await expect.poll(() => frame.evaluate(() => document.querySelectorAll("main.creature > *").length)).toBe(8);
@@ -50,7 +51,7 @@ test("an image Block without a supplied data: URL shows its alt text and request
   page.on("request", (request) => requests.push(request.url()));
   await openLab(page);
   const before = requests.length;
-  await call(page, "render", [{ kind: "image", src: IMAGE_SRC, alt: "missing picture" }], {});
+  await call(page, "render", [{ kind: "image", src: IMAGE_SRC, alt: "missing picture" }], {}, "cute");
   const frame = lockedFrame(page);
   await expect.poll(() => frame.evaluate(() => document.querySelector('[data-kind="image"]')?.textContent)).toBe("missing picture");
   expect(await frame.evaluate(() => document.querySelectorAll("main img").length)).toBe(0);

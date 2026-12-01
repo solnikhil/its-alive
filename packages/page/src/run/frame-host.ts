@@ -32,8 +32,9 @@
 //                            time, view) and the state, or "frame-error"
 //                            when the frame, not the creature, could not run
 //                            it
-//   render(blocks, images)   draw Block_Checker-approved blocks with the
-//                            data: URLs from frame-host-media.ts
+//   render(blocks, images, mood)  draw Block_Checker-approved blocks with
+//                            the data: URLs from frame-host-media.ts, in the
+//                            creature's mood (R33.7)
 //   onAction(listener)       a rendered button was activated (R33.6)
 //   fetchLog                 the Page's own Fetch_Log
 //
@@ -49,7 +50,7 @@
 // answering altogether; it never replaces or lengthens the frame's watchdog.
 
 import { createElement, type ReactElement, type Ref } from "react";
-import type { CreatureFunction, ExecutionFault, SampleSlot } from "@its-alive/shared";
+import type { CreatureFunction, ExecutionFault, Mood, SampleSlot } from "@its-alive/shared";
 import { HARNESS_LIMITS } from "@its-alive/shared";
 import type { ExecMessage, FrameFaultMessage, FrameToPageMessage, PageToFrameMessage } from "@its-alive/shared/frame-protocol";
 import type { ExecuteRequest, ExecutionDriver, ExecutionSamples, FrameExecution, FrameHostErrorReason } from "./execution.ts";
@@ -178,8 +179,8 @@ export interface FrameHost extends ExecutionDriver {
   init(creatureCode: string): void;
   /** Runs one Execution. Only one runs at a time; a second call before the first ends rejects. */
   execute(request: ExecuteRequest, samples: ExecutionSamples): Promise<FrameExecution>;
-  /** Draws blocks; `images` maps an image Block's src to its scaled data: URL. */
-  render(blocks: readonly unknown[], images: Readonly<Record<string, string>>): void;
+  /** Draws blocks in the creature's mood; `images` maps an image Block's src to its scaled data: URL. */
+  render(blocks: readonly unknown[], images: Readonly<Record<string, string>>, mood: Mood): void;
   /** Subscribes to button activations; returns the unsubscribe function. */
   onAction(listener: (action: string) => void): () => void;
   /** Subscribes to faults the frame reports while no Execution runs (a CSP violation, R18.2). */
@@ -329,8 +330,8 @@ export function createFrameHost(env: FrameHostEnvironment): FrameHost {
         send(exec);
       });
     },
-    render(blocks, images) {
-      send({ type: "render", blocks, images });
+    render(blocks, images, mood) {
+      send({ type: "render", blocks, images, mood });
     },
     onAction(listener) {
       actionListeners.add(listener);

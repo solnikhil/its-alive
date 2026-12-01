@@ -263,6 +263,7 @@ export async function replayStoredCreature<I extends DecodedImage>(runId: string
         view: replayed.view,
         state: replayed.state,
         images: images.images,
+        mood: bundle.creature.mood,
         ...(deps.onPlayerChange === undefined ? {} : { onChange: deps.onPlayerChange }),
       });
       return { status: "replayed", bundle, images, player };

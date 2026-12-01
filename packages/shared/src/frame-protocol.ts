@@ -24,8 +24,9 @@
 //   frame → Page   frameError   the frame, not the creature, could not run the
 //                               Execution (no Blob worker in this engine, a
 //                               Harness error, a broken message)
-//   Page → frame   render       Block_Checker-approved blocks and the data:
-//                               URLs of their images (R12.5, R33.3)
+//   Page → frame   render       Block_Checker-approved blocks, the data:
+//                               URLs of their images (R12.5, R33.3) and the
+//                               creature's mood from its checked meta (R33.7)
 //   frame → Page   action       a rendered button was activated (R33.6)
 //
 // Two choices tighten the design's table. `init` carries only the
@@ -45,8 +46,8 @@
 // claim from the frame (sandbox-rules.md). The frame validates each Page
 // message with `parsePageMessage`.
 
-import type { CreatureFunction, SampleSlot } from "./creature-contract.ts";
-import { BLOCK_LIMITS, HARNESS_LIMITS, isCreatureFunction, isSampleSlot } from "./creature-contract.ts";
+import type { CreatureFunction, Mood, SampleSlot } from "./creature-contract.ts";
+import { BLOCK_LIMITS, HARNESS_LIMITS, isCreatureFunction, isMood, isSampleSlot } from "./creature-contract.ts";
 import type { ExecutionMode } from "./harness-protocol.ts";
 import { EXECUTION_MODES, HARNESS_PROTOCOL_LIMITS, isJsonValue } from "./harness-protocol.ts";
 import type { JsonValue } from "./types.ts";
@@ -115,6 +116,12 @@ export interface RenderMessage {
   readonly blocks: readonly unknown[];
   /** Image Block src → the data: URL of the Page-scaled image (R12.5). An image with no entry is drawn as its alt text. */
   readonly images: Readonly<Record<string, string>>;
+  /**
+   * The creature's mood, as the Page's Parse_Check read it from `meta` (or
+   * as the Bundle stores it): the Renderer draws the three moods with their
+   * own colour, type and motion (R33.7). One of MOODS, nothing else.
+   */
+  readonly mood: Mood;
 }
 
 export type PageToFrameMessage = InitMessage | ExecMessage | FetchResultMessage | RenderMessage;
@@ -250,14 +257,15 @@ export function parsePageMessage(value: unknown): PageToFrameMessage | undefined
     case "render": {
       const blocks = ownData(value, "blocks");
       const images = parseImages(ownData(value, "images"));
-      if (!Array.isArray(blocks) || blocks.length > BLOCK_LIMITS.maxBlocks || images === undefined) return undefined;
+      const mood = ownData(value, "mood");
+      if (!Array.isArray(blocks) || blocks.length > BLOCK_LIMITS.maxBlocks || images === undefined || !isMood(mood)) return undefined;
       const copy: unknown[] = [];
       for (let i = 0; i < blocks.length; i++) {
         const block = ownData(blocks, String(i));
         if (!isRecord(block)) return undefined;
         copy.push(block);
       }
-      return { type: "render", blocks: copy, images };
+      return { type: "render", blocks: copy, images, mood };
     }
     default:
       return undefined;

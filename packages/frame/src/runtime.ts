@@ -24,8 +24,9 @@
 //    violation inside a Creature_Worker fires on the worker's global, not
 //    on this document; the Harness reports those with the same kind and
 //    message, and they arrive as the Execution's Harness fault.
-// 7. Draws `render` messages with the Renderer; a button activation goes to
-//    the Page as an `action` message (R33.6).
+// 7. Draws `render` messages with the Renderer in the message's mood
+//    (R33.7); a button activation goes to the Page as an `action` message
+//    (R33.6).
 //
 // Every message from the Page is read with parsePageMessage and every
 // message from a worker with parseHarnessMessage; anything malformed is
@@ -37,7 +38,7 @@
 // or `document`.
 
 import { HARNESS_LIMITS } from "@its-alive/shared";
-import type { CreatureFunction, FaultKind, SampleSlot } from "@its-alive/shared";
+import type { CreatureFunction, FaultKind, Mood, SampleSlot } from "@its-alive/shared";
 import type { FrameErrorReason, FrameToPageMessage, PageToFrameMessage } from "@its-alive/shared/frame-protocol";
 import { FRAME_PORT_MESSAGE, FRAME_PROTOCOL_LIMITS, FRAME_READY_MESSAGE, clipMessage, parsePageMessage } from "@its-alive/shared/frame-protocol";
 import type { ExecutionMode, FetchResponse, RunRequest } from "@its-alive/shared/harness-protocol";
@@ -95,9 +96,9 @@ export interface PolicyViolation {
   readonly blockedURI: string;
 }
 
-/** Draws blocks (renderer.ts). */
+/** Draws blocks (renderer.ts) in the creature's mood (R33.7). */
 export interface FrameRenderer {
-  render(blocks: readonly unknown[], images: Readonly<Record<string, string>>, onAction: (action: string) => void): void;
+  render(blocks: readonly unknown[], images: Readonly<Record<string, string>>, mood: Mood, onAction: (action: string) => void): void;
 }
 
 export interface FrameRuntimeHost {
@@ -346,7 +347,7 @@ export function startFrameRuntime(host: FrameRuntimeHost, harnessSource: string)
         return;
       }
       case "render":
-        host.renderer.render(message.blocks, message.images, (action) => {
+        host.renderer.render(message.blocks, message.images, message.mood, (action) => {
           send({ type: "action", action: action.slice(0, FRAME_PROTOCOL_LIMITS.maxActionChars) });
         });
         return;

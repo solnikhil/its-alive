@@ -329,7 +329,7 @@ describe("Executions through the real frame runtime", () => {
     await host.connected;
     const actions: string[] = [];
     host.onAction((action) => actions.push(action));
-    host.render([{ kind: "button", label: "Go", action: "go" }], {});
+    host.render([{ kind: "button", label: "Go", action: "go" }], {}, "cute");
     await settle();
     root.elements()[0]?.click();
     await settle();

@@ -242,8 +242,8 @@ describe("a frame that cannot run the creature (design departure 5)", () => {
     const created = await lab({ generate: [stream(fixture("good"))] }, (frame) => ({
       init: () => undefined,
       execute: (request, samples) => frame.host.execute(request, samples),
-      render: (blocks, images) => {
-        frame.host.render(blocks, images);
+      render: (blocks, images, mood) => {
+        frame.host.render(blocks, images, mood);
       },
       onAction: (listener) => frame.host.onAction(listener),
     }));

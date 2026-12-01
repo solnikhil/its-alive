@@ -13,13 +13,13 @@
 // player acts only on an action that names a button of the view it drew
 // last, and only when no Execution is running; anything else is ignored.
 
-import type { Block, JsonValue } from "@its-alive/shared";
+import type { Block, JsonValue, Mood } from "@its-alive/shared";
 import type { ExecutionDriver, ExecutionSamples, FrameHostErrorReason } from "./execution.ts";
 import { buttonsOf, failsCheck5, isValidView } from "./execution.ts";
 
 /** What the player needs from the Locked_Frame: Executions, drawing and button activations. */
 export interface CreatureSurface extends ExecutionDriver {
-  render(blocks: readonly unknown[], images: Readonly<Record<string, string>>): void;
+  render(blocks: readonly unknown[], images: Readonly<Record<string, string>>, mood: Mood): void;
   onAction(listener: (action: string) => void): () => void;
 }
 
@@ -51,6 +51,8 @@ export interface PlayerOptions {
   readonly state: JsonValue;
   /** Block src → data: URL (frame-host-media.ts). */
   readonly images: Readonly<Record<string, string>>;
+  /** The creature's mood: the checked meta's in a live Run, the Bundle's in a replay (R33.7). */
+  readonly mood: Mood;
   /** Called after every status change. */
   readonly onChange?: (status: PlayerStatus) => void;
 }
@@ -94,12 +96,12 @@ export function startCreaturePlayer(surface: CreatureSurface, options: PlayerOpt
     }
     view = next;
     state = outcome.state;
-    surface.render(view, options.images);
+    surface.render(view, options.images, options.mood);
     set({ status: "idle" });
   };
 
   surface.init(options.creatureCode);
-  surface.render(view, options.images);
+  surface.render(view, options.images, options.mood);
   const unsubscribe = surface.onAction((action) => {
     if (status.status !== "idle") return;
     if (!buttonsOf(view, options.samples).some((button) => button.action === action)) return;

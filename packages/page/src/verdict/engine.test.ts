@@ -341,7 +341,7 @@ describe("image Blocks compare by src (R21.10)", () => {
     if (!checked.ok) throw new Error("dog creature must parse");
     const ran = await runExecutions(opened.host, checked.creature, facts);
     if (ran.status !== "ran") throw new Error("must run");
-    opened.host.render(ran.run.input.base.view?.value as unknown[], { [PHOTO]: "data:image/png;base64,iVBORw0KGgo=" });
+    opened.host.render(ran.run.input.base.view?.value as unknown[], { [PHOTO]: "data:image/png;base64,iVBORw0KGgo=" }, checked.creature.meta.mood);
     await settle();
     const judged = await judgeAttempt(opened.host, ran.run, facts, ATTEMPT_TEXT);
     expect(judged).toMatchObject({ status: "judged", verdict: { alive: true } });

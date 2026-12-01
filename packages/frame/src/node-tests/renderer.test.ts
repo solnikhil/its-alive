@@ -1,9 +1,11 @@
-// The basic Renderer (task 19.2; R33.2, R33.3, R33.6), driven through the
-// minimal DOM in mini-dom.ts, whose markup APIs throw if used.
+// The Renderer (tasks 19.2 and 27.1; R33.1-R33.4, R33.6, R33.7), driven
+// through the minimal DOM in mini-dom.ts, whose markup APIs throw if used.
+// What frame.css makes of the drawn attributes is renderer-styles.test.ts
+// (happy-dom) and tests/e2e/renderer.spec.ts (real engines).
 
 import { describe, expect, it } from "vitest";
-import { BLOCK_KINDS } from "@its-alive/shared";
-import { RENDERER_TAGS, createRenderer } from "../renderer.ts";
+import { BLOCK_KINDS, MOODS, type Mood } from "@its-alive/shared";
+import { EFFECT_LEVELS, RENDERER_TAGS, createRenderer, effectLevel } from "../renderer.ts";
 import { MiniDocument, MiniElement } from "./mini-dom.ts";
 
 const IMAGE_SRC = "https://images.metmuseum.org/CRDImages/ep/original/DT1567.jpg";
@@ -21,7 +23,7 @@ const ALL_KINDS = [
   { kind: "button", label: "Aftershock", action: "aftershock" },
 ];
 
-function setup(): { document: MiniDocument; root: MiniElement; actions: string[]; render: (blocks: readonly unknown[], images?: Record<string, string>) => void } {
+function setup(): { document: MiniDocument; root: MiniElement; actions: string[]; render: (blocks: readonly unknown[], images?: Record<string, string>, mood?: Mood) => void } {
   const document = new MiniDocument();
   const root = new MiniElement("main");
   const renderer = createRenderer(document, root);
@@ -30,8 +32,8 @@ function setup(): { document: MiniDocument; root: MiniElement; actions: string[]
     document,
     root,
     actions,
-    render: (blocks, images = {}) => {
-      renderer.render(blocks, images, (action) => actions.push(action));
+    render: (blocks, images = {}, mood = "cute") => {
+      renderer.render(blocks, images, mood, (action) => actions.push(action));
     },
   };
 }
@@ -126,12 +128,39 @@ describe("createRenderer", () => {
       { kind: "title", text: "a", shake: 0.25, glow: 0 },
       { kind: "text", text: "b", shake: 2, glow: -1 },
       { kind: "text", text: "c", glow: 1 },
+      { kind: "text", text: "d", shake: Number.NaN, glow: "0.5" },
     ]);
     expect(root.elements().map((e) => [e.getAttribute("data-shake"), e.getAttribute("data-glow")])).toEqual([
       ["0.25", null],
       [null, null],
       [null, "1"],
+      [null, null],
     ]);
+  });
+
+  it("draws shake and glow at a level in proportion to the value, with 0 meaning none (R33.4)", () => {
+    const { root, render } = setup();
+    const values = [0, 0.01, 0.05, 0.1, 0.24, 0.25, 0.5, 0.74, 0.95, 1];
+    render(values.slice(0, 8).map((value) => ({ kind: "text", text: String(value), shake: value, glow: 1 - value })));
+    const drawn = root.elements();
+    expect(drawn.map((e) => e.getAttribute("data-shake-level"))).toEqual([null, "1", "1", "1", "2", "3", "5", "7"]);
+    expect(drawn.map((e) => e.getAttribute("data-glow-level"))).toEqual(["10", "10", "10", "9", "8", "8", "5", "3"]);
+    expect(values.map(effectLevel)).toEqual([0, 1, 1, 1, 2, 3, 5, 7, 10, 10]);
+    expect(effectLevel(undefined)).toBe(0);
+    expect(EFFECT_LEVELS).toBe(10);
+    // Proportional: each level is round(value x 10), so doubling a value at least doubles its level, short of the cap.
+    for (let level = 1; level <= EFFECT_LEVELS; level++) expect(effectLevel(level / EFFECT_LEVELS)).toBe(level);
+  });
+
+  it("sets the creature's mood on the root for every render (R33.7)", () => {
+    const { root, render } = setup();
+    expect(root.getAttribute("data-mood")).toBeNull();
+    for (const mood of MOODS) {
+      render([{ kind: "title", text: mood }], {}, mood);
+      expect(root.getAttribute("data-mood")).toBe(mood);
+    }
+    render([], {}, "ominous");
+    expect(root.getAttribute("data-mood")).toBe("ominous");
   });
 
   it("skips what it cannot read and shows non-text values as nothing, without throwing", () => {

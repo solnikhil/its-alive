@@ -1,7 +1,5 @@
-// The basic Renderer (task 19.2; R33.2, R33.3, R33.6). The full visual
-// treatment (moods, shake and glow motion, reduced motion) is task 27.1.
-//
-// It draws the eight Block kinds, each as its own element shape:
+// The Renderer (tasks 19.2 and 27.1; R33). It draws the eight Block kinds,
+// each as its own element shape, which frame.css gives its own look (R33.1):
 //
 //   title   <h1>                 text
 //   text    <p>                  text
@@ -11,6 +9,20 @@
 //   quote   <blockquote> with <p> and <cite>  text, by
 //   image   <figure> with <img>  only the Page-supplied data: URL, alt text
 //   button  <button type=button> label; activation sends the action to the Page
+//
+// Mood and motion (task 27.1; R33.4, R33.5, R33.7):
+// - Each render carries the creature's mood (cute, ominous or absurd), set
+//   on the root as data-mood; frame.css gives each mood its own colours,
+//   type and motion.
+// - A Block's shake or glow in (0, 1] is drawn at one of EFFECT_LEVELS
+//   steps, data-shake-level / data-glow-level = round(value x 10), at least
+//   1, which frame.css maps to an amplitude in proportion; 0 (or a missing
+//   or invalid value) draws no effect. The raw value stays in data-shake /
+//   data-glow. Under prefers-reduced-motion frame.css draws the same levels
+//   as static styling: a fixed tilt and a fixed halo, no movement.
+// - The stylesheet is the frame's one inline stylesheet, hashed into the
+//   Frame_Policy; the Renderer never writes a style attribute, so per-Block
+//   intensity travels only as these attribute values.
 //
 // Rules (sandbox-rules.md "Renderer and page-owned UI"):
 // - Every piece of Block text is written with `textContent`. The Renderer
@@ -60,6 +72,15 @@ function shown(value: unknown): string {
   if (typeof value === "string") return value;
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return "";
+}
+
+/** The number of steps shake and glow intensity are drawn at. */
+export const EFFECT_LEVELS = 10;
+
+/** The drawn step for a shake or glow value: 0 for none, else round(value x EFFECT_LEVELS), at least 1. */
+export function effectLevel(value: number | undefined): number {
+  if (value === undefined || !(value > 0)) return 0;
+  return Math.max(1, Math.min(EFFECT_LEVELS, Math.round(value * EFFECT_LEVELS)));
 }
 
 function unit(value: unknown): number | undefined {
@@ -149,13 +170,17 @@ export function createRenderer<E extends RendererElement<E>>(document: RendererD
     node.setAttribute("data-kind", kind);
     for (const effect of ["shake", "glow"] as const) {
       const value = unit(own(block, effect));
-      if (value !== undefined && value > 0) node.setAttribute(`data-${effect}`, String(value));
+      const level = effectLevel(value);
+      if (value !== undefined && level > 0) {
+        node.setAttribute(`data-${effect}`, String(value));
+        node.setAttribute(`data-${effect}-level`, String(level));
+      }
     }
     return node;
   };
 
   return {
-    render(blocks, images, onAction) {
+    render(blocks, images, mood, onAction) {
       const drawn: E[] = [];
       const count = Math.min(blocks.length, BLOCK_LIMITS.maxBlocks);
       for (let i = 0; i < count; i++) {
@@ -164,6 +189,7 @@ export function createRenderer<E extends RendererElement<E>>(document: RendererD
         const node = drawBlock(block, images, onAction);
         if (node !== undefined) drawn.push(node);
       }
+      root.setAttribute("data-mood", mood);
       root.replaceChildren(...drawn);
     },
   };

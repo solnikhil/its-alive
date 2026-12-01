@@ -294,7 +294,7 @@ describe("the creature player (R30.7)", () => {
     if (replay.status !== "replayed") throw new Error("must replay");
     const before = frame.workers.length;
     // A forged action from the frame names no drawn button: nothing runs.
-    frame.host.render([{ kind: "button", label: "Forged", action: "self-destruct" }], {});
+    frame.host.render([{ kind: "button", label: "Forged", action: "self-destruct" }], {}, "absurd");
     await settle();
     buttons(frame)[0]?.click();
     await settle();
@@ -319,6 +319,7 @@ describe("the creature player (R30.7)", () => {
       view,
       state: evaluation.run.setupState,
       images: {},
+      mood: evaluation.run.creature.meta.mood,
       onChange: (status) => changes.push(status.status),
     });
     await settle();
@@ -337,7 +338,7 @@ describe("the creature player (R30.7)", () => {
 
   it("refuses to start on a view the Block_Checker rejects", async () => {
     const frame = await open();
-    expect(() => startCreaturePlayer(frame.host, { creatureCode: "x", samples: { A: null, B: null }, view: [], state: {}, images: {} })).toThrow(/Block_Checker/);
+    expect(() => startCreaturePlayer(frame.host, { creatureCode: "x", samples: { A: null, B: null }, view: [], state: {}, images: {}, mood: "cute" })).toThrow(/Block_Checker/);
   });
 });
 

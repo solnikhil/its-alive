@@ -402,6 +402,7 @@ export function createRunSession<I extends DecodedImage>(deps: SessionDependenci
       view,
       state: run.setupState,
       images: images.images,
+      mood: run.creature.meta.mood,
       onChange: changed,
     });
     changed();
