@@ -1,13 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "./lab.css";
 import { browserFrameHostEnvironment, createFrameHost } from "./run/frame-host.ts";
 import { browserMediaDependencies } from "./run/frame-host-media.ts";
 import type { RunScreenEnvironment } from "./run/run-screen.tsx";
 import { RunScreen } from "./run/run-screen.tsx";
 
-// The Page (task 23.1): the minimal run screen around the Locked_Frame
-// embed. Phase 3 replaces the selects and plain panels with the Deck and the
-// Panels and adds the Gallery and Graveyard.
+// The Page (task 23.1, Phase 3 from task 25): the run screen, with the Deck,
+// around the Locked_Frame embed. Later Phase 3 tasks add the Gallery and
+// the Graveyard.
 const rootElement = document.getElementById("root");
 if (rootElement === null) {
   throw new Error("IT'S ALIVE!: #root element is missing from index.html");

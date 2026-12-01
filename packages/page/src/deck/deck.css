@@ -1,0 +1,304 @@
+/* The Deck (task 25.1). Colours come from the lab theme in ../lab.css. */
+
+.deck {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+.deck__title {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+}
+
+.deck__hint {
+  margin: 0;
+  max-width: 36rem;
+  text-align: center;
+  color: var(--lab-muted);
+}
+
+.deck__table {
+  display: grid;
+  grid-template-columns: auto minmax(0, 20rem) auto;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 34rem;
+}
+
+.deck__button {
+  min-width: 5.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  background: var(--lab-panel);
+  color: var(--lab-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deck__button--pick {
+  color: var(--lab-alive);
+}
+
+.deck__button--skip {
+  color: var(--lab-muted);
+}
+
+.deck__stack {
+  position: relative;
+  display: grid;
+}
+
+.deck__back {
+  grid-area: 1 / 1;
+  border-radius: 1rem;
+  background: var(--lab-panel-deep);
+  border: 1px solid var(--lab-line);
+  transform: translate(0.5rem, 0.5rem) rotate(2deg);
+}
+
+.deck__back--far {
+  transform: translate(1rem, 1rem) rotate(4deg);
+  opacity: 0.6;
+}
+
+.deck-card {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-height: 15rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border: 2px solid var(--lab-line);
+  background: var(--lab-panel);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.45);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  transition: transform 0.2s ease-out;
+}
+
+.deck-card:focus-visible {
+  outline: 3px solid var(--lab-bolt);
+  outline-offset: 3px;
+}
+
+.deck-card[data-dragging] {
+  cursor: grabbing;
+  transition: none;
+  transform: translateX(var(--deck-drag-x, 0)) rotate(calc(var(--deck-drag-turn, 0) * 10deg));
+}
+
+.deck-card[data-dead="true"] {
+  border-style: dashed;
+  border-color: var(--lab-dead);
+  background: var(--lab-panel-dead);
+}
+
+.deck-card__count {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--lab-muted);
+}
+
+.deck-card__dead {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  border: 3px double var(--lab-dead);
+  border-radius: 0.3rem;
+  color: var(--lab-dead);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transform: rotate(8deg);
+}
+
+.deck-card__name {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.deck-card__description,
+.deck-card__epitaph,
+.deck-card__picked {
+  margin: 0;
+}
+
+.deck-card__epitaph {
+  color: var(--lab-dead);
+  font-style: italic;
+}
+
+.deck-card__picked {
+  color: var(--lab-alive);
+  font-weight: 700;
+}
+
+.deck-card__moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deck-card__mood {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.85rem;
+}
+
+.deck-card__mood[data-mood="cute"] {
+  color: var(--lab-cute);
+}
+
+.deck-card__mood[data-mood="ominous"] {
+  color: var(--lab-ominous);
+}
+
+.deck-card__mood[data-mood="absurd"] {
+  color: var(--lab-absurd);
+}
+
+.deck__picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deck__slot {
+  padding: 0.4rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--lab-line);
+  color: var(--lab-muted);
+}
+
+.deck__slot:not([data-entry-id=""]) {
+  border-style: solid;
+  border-color: var(--lab-alive);
+  color: var(--lab-text);
+}
+
+.deck__notice {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--lab-bolt);
+}
+
+.pair {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 40rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--lab-line);
+  background: var(--lab-panel);
+}
+
+.pair__title,
+.pair__score,
+.pair__reason,
+.pair__no-example {
+  margin: 0;
+}
+
+.pair__score-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--lab-bolt);
+}
+
+.pair__score-scale,
+.pair__score-label {
+  color: var(--lab-muted);
+}
+
+.pair__no-example {
+  color: var(--lab-dead);
+}
+
+.pair__example {
+  margin: 0;
+  padding: 0.75rem;
+  border-left: 3px solid var(--lab-alive);
+  background: var(--lab-panel-deep);
+}
+
+.pair__example figcaption {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.pair__example p {
+  margin: 0;
+}
+
+.pair__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.pair__start,
+.pair__put-back {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pair__start {
+  border: 2px solid var(--lab-alive);
+  background: var(--lab-alive);
+  color: var(--lab-ink);
+}
+
+.pair__start:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pair__put-back {
+  border: 1px solid var(--lab-line);
+  background: transparent;
+  color: var(--lab-text);
+}
+
+@media (max-width: 30rem) {
+  .deck__table {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .deck__stack {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-card,
+  .deck-card[data-dragging] {
+    transition: none;
+    transform: none;
+  }
+}

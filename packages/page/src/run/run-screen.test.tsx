@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { PICKABLE, RepairList, RunScreen, defaultPair, describePublish, describeStatus, writePanelText } from "./run-screen.tsx";
+import { RepairList, RunScreen, describePublish, describeStatus, writePanelText } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -31,15 +31,12 @@ const clock = { pair: { a: "usgs-earthquakes", b: "poetrydb" }, startedAt: 0, de
 describe("the first render", () => {
   const html = renderToStaticMarkup(createElement(RunScreen, { environment: NEVER }));
 
-  it("offers every Catalog entry in both selects, marking Dead_Cards, starting on the first two Live_Cards", () => {
-    expect(PICKABLE).toHaveLength(CATALOG.length);
-    expect(html.match(/<option /g)).toHaveLength(CATALOG.length * 2);
-    for (const entry of CATALOG.filter((candidate) => !candidate.alive)) expect(html).toContain(`${entry.name} (dead)`);
-    const { a, b } = defaultPair();
-    expect(a).not.toBe(b);
-    expect(CATALOG.find((entry) => entry.id === a)?.alive).toBe(true);
-    expect(html).toContain('data-testid="pick-a"');
-    expect(html).toContain('data-testid="start"');
+  it("starts with the Deck on its first card and no pair, so there is no Start button yet", () => {
+    const [first] = CATALOG;
+    expect(html).toContain(`data-testid="deck-card" data-entry-id="${first?.id ?? ""}"`);
+    expect(html).toContain('data-testid="deck-pick"');
+    expect(html).toContain('data-testid="deck-skip"');
+    expect(html).not.toContain('data-testid="start"');
   });
 
   it("draws three empty panels and the Locked_Frame embed exactly", () => {

@@ -1,0 +1,47 @@
+/* The lab's look (Phase 3): one theme for the Page outside the Locked_Frame.
+   System fonts only; the app's Content-Security-Policy allows styles and
+   fonts from the app's own origin and nothing else, and the lab needs no
+   web font. Component styles sit beside their components (deck/, panels/,
+   verdict/, run/). */
+
+:root {
+  color-scheme: dark;
+  --lab-ink: #07110b;
+  --lab-bg: #0b140f;
+  --lab-panel: #13211a;
+  --lab-panel-deep: #0e1913;
+  --lab-panel-dead: #1b1820;
+  --lab-line: #2f4a3b;
+  --lab-text: #e8f5e9;
+  --lab-muted: #9fb8a8;
+  --lab-alive: #7dff6a;
+  --lab-bolt: #ffd84a;
+  --lab-dead: #b9a7d6;
+  --lab-danger: #ff8f7a;
+  --lab-cute: #ffa8d9;
+  --lab-ominous: #9fb4ff;
+  --lab-absurd: #ffd166;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--lab-bg);
+  color: var(--lab-text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--lab-bolt);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--lab-bolt);
+}

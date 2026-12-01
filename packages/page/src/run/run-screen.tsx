@@ -1,8 +1,8 @@
-// The minimal run screen (task 23.1; R31.7, R32.3). Phase 3 replaces the
-// selects with the Deck (task 25) and the plain panels with the Panels
-// (task 26); the Locked_Frame embed stays.
+// The run screen (task 23.1; R31.7, R32.3). Phase 3 put the Deck (task 25)
+// where the two Catalog selects were and replaces the plain panels with the
+// Panels (task 26); the Locked_Frame embed stays.
 //
-// Two Catalog selects and a Start button start a Run: the session
+// The Deck's two picks and its Start button start a Run: the session
 // (session.ts) posts the two ids to /api/run and drives the Run_Controller
 // through generate, parse, run, check and repair. The three panels show the
 // REQUIREMENTS, DESIGN and CODE sections as they stream; their text is
@@ -19,8 +19,9 @@
 // Attempt, kind and failed check; the Tombstone carries its error type.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { ALIVE_CHECK_NAMES, CATALOG, type CatalogEntryId, type Section } from "@its-alive/shared";
-import type { ControllerState } from "./controller.ts";
+import { ALIVE_CHECK_NAMES, type Section } from "@its-alive/shared";
+import { Deck } from "../deck/deck.tsx";
+import type { ControllerState, RunPair } from "./controller.ts";
 import { INITIAL_STATE } from "./controller.ts";
 import type { FrameHost } from "./frame-host.ts";
 import { LockedFrame } from "./frame-host.ts";
@@ -31,20 +32,6 @@ import { createRunSession } from "./session.ts";
 
 // ---------------------------------------------------------------------------
 // Pure helpers
-
-/** The Catalog entries the selects offer, in Catalog order. */
-export const PICKABLE: readonly { readonly id: CatalogEntryId; readonly label: string }[] = CATALOG.map((entry) => ({
-  id: entry.id,
-  label: entry.alive ? entry.name : `${entry.name} (dead)`,
-}));
-
-/** The first two Live_Cards: the selects' starting picks. */
-export function defaultPair(): { readonly a: CatalogEntryId; readonly b: CatalogEntryId } {
-  const live = CATALOG.filter((entry) => entry.alive);
-  const [a, b] = live;
-  if (a === undefined || b === undefined) throw new Error("the Catalog needs two Live_Cards");
-  return { a: a.id, b: b.id };
-}
 
 export const PANEL_TITLES: Readonly<Record<Section, string>> = { requirements: "REQUIREMENTS", design: "DESIGN", code: "CODE" };
 
@@ -132,7 +119,6 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   const iframe = useRef<HTMLIFrameElement | null>(null);
   const [host, setHost] = useState<FrameHost | null>(null);
   const [session, setSession] = useState<RunSession | null>(null);
-  const [pair, setPair] = useState(defaultPair);
   const snapshot = useSnapshot(session);
 
   useEffect(() => {
@@ -147,32 +133,24 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   useEffect(() => () => session?.dispose(), [session]);
 
   const running = snapshot.controller.status === "active";
-  const start = useCallback(() => {
-    if (host === null || running || pair.a === pair.b) return;
-    void host.connected.then(() => {
-      const next = createRunSession({ fetch: environment.fetch, frame: host, media: environment.media, clock: environment.clock });
-      setSession(next);
-      next.start(pair);
-    });
-  }, [environment, host, pair, running]);
+  const start = useCallback(
+    (pair: RunPair) => {
+      if (host === null || running || pair.a === pair.b) return;
+      void host.connected.then(() => {
+        const next = createRunSession({ fetch: environment.fetch, frame: host, media: environment.media, clock: environment.clock });
+        setSession(next);
+        next.start(pair);
+      });
+    },
+    [environment, host, running],
+  );
 
   const state = snapshot.controller;
   const publish = describePublish(state, snapshot.publishText);
   return (
     <main className="run-screen">
       <h1>IT&apos;S ALIVE!</h1>
-      <section className="run-screen__picks" aria-label="Pick two cards">
-        <PairSelect label="Card A" testId="pick-a" value={pair.a} disabled={running} onChange={(a) => {
-            setPair((current) => ({ ...current, a }));
-          }} />
-        <PairSelect label="Card B" testId="pick-b" value={pair.b} disabled={running} onChange={(b) => {
-            setPair((current) => ({ ...current, b }));
-          }} />
-        <button type="button" data-testid="start" disabled={host === null || running || pair.a === pair.b} onClick={start}>
-          {state.status === "idle" ? "Start" : "Start another"}
-        </button>
-        {pair.a === pair.b ? <p role="alert">Pick two different cards.</p> : null}
-      </section>
+      <Deck onStart={start} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start" : "Start another"} />
 
       <p data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
         {describeStatus(state)}
@@ -229,28 +207,6 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
 
       <LockedFrame title="The lab's locked frame" frameRef={iframe} />
     </main>
-  );
-}
-
-function PairSelect(props: { label: string; testId: string; value: CatalogEntryId; disabled: boolean; onChange: (id: CatalogEntryId) => void }): ReactElement {
-  return (
-    <label>
-      {props.label}{" "}
-      <select
-        data-testid={props.testId}
-        value={props.value}
-        disabled={props.disabled}
-        onChange={(event) => {
-          props.onChange(event.target.value);
-        }}
-      >
-        {PICKABLE.map((entry) => (
-          <option key={entry.id} value={entry.id}>
-            {entry.label}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 

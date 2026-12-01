@@ -3,8 +3,9 @@
 // end-to-end spec (tests/e2e/run-screen.spec.ts) uses the same code against
 // the local build, so the gate reads the screen exactly as the spec checks it.
 //
-// It does what a visitor does: opens the Page, picks card A and card B in the
-// two selects, presses Start and waits for the Run to end (ALIVE or a
+// It does what a visitor does: opens the Page, brings card A then card B to
+// the top of the Deck with Skip and picks each with Pick, presses Start and
+// waits for the Run to end (ALIVE or a
 // Tombstone, and the publish to settle) or for the screen to say the
 // Locked_Frame cannot run. It then reads the screen's test hooks
 // (packages/page/src/run/run-screen.tsx) into a RawScreenState, which
@@ -12,7 +13,7 @@
 // counted: the gate's model-call ledger.
 
 import type { Page, Request } from "@playwright/test";
-import type { CatalogEntryId } from "@its-alive/shared";
+import { CATALOG, type CatalogEntryId } from "@its-alive/shared";
 import type { RawScreenState } from "./gate.ts";
 
 /** How long to wait for a Run to end: its 300 s limit (R23.2) plus time to publish. */
@@ -73,6 +74,21 @@ function readScreen(): Omit<RawScreenState, "generateRequests" | "timedOut"> {
   };
 }
 
+/** Brings `id` to the top of the Deck with Skip, then picks it. The Deck goes round, so this ends within one pass. */
+async function pickCard(page: Page, id: CatalogEntryId): Promise<void> {
+  const card = page.getByTestId("deck-card");
+  const deckSize = CATALOG.length;
+  for (let skips = 0; skips < deckSize; skips++) {
+    if ((await card.getAttribute("data-entry-id")) === id) {
+      await page.getByTestId("deck-pick").click();
+      await page.locator(`[data-testid="deck-picks"] [data-entry-id="${id}"]`).waitFor();
+      return;
+    }
+    await page.getByTestId("deck-skip").click();
+  }
+  throw new Error(`the Deck has no card ${id}`);
+}
+
 /** Runs one Pair through the run screen at `pageUrl` and reads what the screen showed. */
 export async function runPairOnScreen(page: Page, pageUrl: string, pair: DrivePair, options: DriveOptions = {}): Promise<RawScreenState> {
   let generateRequests = 0;
@@ -82,9 +98,9 @@ export async function runPairOnScreen(page: Page, pageUrl: string, pair: DrivePa
   page.on("request", count);
   try {
     await page.goto(pageUrl);
-    await page.getByTestId("pick-a").selectOption(pair.a);
-    await page.getByTestId("pick-b").selectOption(pair.b);
-    // Start is enabled once the frame host exists and the two picks differ; click waits for that.
+    await pickCard(page, pair.a);
+    await pickCard(page, pair.b);
+    // Start appears with two picks and is enabled once the frame host exists; click waits for that.
     await page.getByTestId("start").click();
     let timedOut = false;
     try {
