@@ -20,9 +20,10 @@
 // Attempt, kind and failed check; the Tombstone carries its error type.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { ALIVE_CHECK_NAMES } from "@its-alive/shared";
 import { Deck } from "../deck/deck.tsx";
 import { InputSources, Panels } from "../panels/panels.tsx";
+import { AliveBadge, Celebration } from "../verdict/alive-moment.tsx";
+import { BurialScene } from "../verdict/burial-scene.tsx";
 import type { ControllerState, RunPair } from "./controller.ts";
 import { INITIAL_STATE } from "./controller.ts";
 import type { FrameHost } from "./frame-host.ts";
@@ -31,6 +32,7 @@ import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
 import type { ServerFetch } from "./api.ts";
 import type { RepairView, RunSession, SessionClock, SessionSnapshot } from "./session.ts";
 import { createRunSession } from "./session.ts";
+import "./run-screen.css";
 
 // ---------------------------------------------------------------------------
 // Pure helpers
@@ -144,10 +146,13 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   const publish = describePublish(state, snapshot.publishText);
   return (
     <main className="run-screen">
-      <h1>IT&apos;S ALIVE!</h1>
+      <header className="run-screen__header">
+        <h1 className="run-screen__title">IT&apos;S ALIVE!</h1>
+        <p className="run-screen__tagline">Match two free APIs. The lab stitches a creature from their live data and checks whether it lives.</p>
+      </header>
       <Deck onStart={start} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start" : "Start another"} />
 
-      <p data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
+      <p className="run-screen__status" data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
         {describeStatus(state)}
       </p>
 
@@ -158,40 +163,26 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
       {snapshot.repairs.length > 0 ? <RepairList repairs={snapshot.repairs} /> : null}
 
       {snapshot.frame.status === "unavailable" ? (
-        <p role="alert" data-testid="frame-unavailable">
+        <p className="run-screen__alert" role="alert" data-testid="frame-unavailable">
           {snapshot.frame.message}
         </p>
       ) : null}
 
-      {state.status === "alive" ? (
-        <section data-testid="alive" aria-label="ALIVE">
-          <h2>ALIVE</h2>
-          <ol>
-            {Object.values(ALIVE_CHECK_NAMES).map((name) => (
-              <li key={name}>{name}</li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
-
-      {state.status === "buried" ? (
-        <section data-testid="tombstone" data-error-type={state.errorType} data-check={state.check === null ? "" : String(state.check.number)} aria-label="Tombstone">
-          <h2>Here lies {state.runId === null ? "a creature that never began" : "a creature"}</h2>
-          <p data-testid="tombstone-stage">{`Stage: ${state.stage}`}</p>
-          {state.check === null ? null : <p data-testid="tombstone-check">{`Failed check ${String(state.check.number)}: ${state.check.name}`}</p>}
-          <pre data-testid="tombstone-error">{state.errorText}</pre>
-        </section>
-      ) : null}
+      {state.status === "alive" ? <Celebration key={state.runId} clock={environment.clock} /> : null}
+      {state.status === "alive" ? <AliveBadge attempt={state.attempt} /> : null}
+      {state.status === "buried" ? <BurialScene state={state} /> : null}
 
       {publish === null ? null : (
-        <p data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
+        <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
           {publish}
         </p>
       )}
 
-      {snapshot.player?.status === "failed" ? <p role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
+      {snapshot.player?.status === "failed" ? <p className="run-screen__alert" role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
 
-      <LockedFrame title="The lab's locked frame" frameRef={iframe} />
+      <section className="run-screen__creature" aria-label="The creature">
+        <LockedFrame title="The lab's locked frame" frameRef={iframe} />
+      </section>
     </main>
   );
 }

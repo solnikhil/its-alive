@@ -1,0 +1,75 @@
+/* The run screen's layout (Phase 3). The Locked_Frame embed is styled from
+   its container only: the iframe keeps exactly the attributes R15.2 allows. */
+
+.run-screen {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.run-screen__header {
+  text-align: center;
+}
+
+.run-screen__title {
+  margin: 0;
+  color: var(--lab-alive);
+  font: 900 clamp(2rem, 6vw, 3.5rem) / 1 Impact, "Arial Black", system-ui, sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.run-screen__tagline {
+  margin: 0.4rem 0 0;
+  color: var(--lab-muted);
+}
+
+.run-screen__status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.run-screen__alert {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--lab-danger);
+  color: var(--lab-danger);
+}
+
+.run-screen__publish {
+  margin: 0;
+  color: var(--lab-muted);
+}
+
+.run-screen__repairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-screen__repairs li {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--lab-bolt);
+  color: var(--lab-bolt);
+  font-size: 0.9rem;
+}
+
+.run-screen__creature {
+  border-radius: 1rem;
+  border: 2px solid var(--lab-line);
+  background: var(--lab-panel-deep);
+  overflow: hidden;
+}
+
+.run-screen__creature iframe {
+  display: block;
+  width: 100%;
+  min-height: 24rem;
+  border: 0;
+}
