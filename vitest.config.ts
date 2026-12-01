@@ -8,6 +8,11 @@ import { TEST_IP_SALT } from "./packages/worker/test/test-salt.ts";
 // `npm run test:props` selects only the latter. Playwright browser tests are
 // `*.spec.ts` and are never collected here.
 //
+// Page tests come in two projects: `page` runs `*.test.ts` in Node (the
+// session, engine, frame host and replay over the real frame runtime), and
+// `page-dom` runs the component tests, `*.test.tsx`, in happy-dom with
+// @testing-library/react and @testing-library/user-event (tasks 25.2, 26.3).
+//
 // Worker tests come in two projects:
 // - `worker`: Worker modules in Node: pure logic, and the handlers through
 //   the router against packages/worker/test/node-d1.ts (a D1Database over
@@ -59,7 +64,15 @@ export default defineConfig({
           setupFiles: ["./packages/worker/test/apply-migrations.ts"],
         },
       },
-      { test: { name: "page", include: ["packages/page/src/**/*.test.{ts,tsx}"], environment: "node" } },
+      { test: { name: "page", include: ["packages/page/src/**/*.test.ts"], environment: "node" } },
+      {
+        test: {
+          name: "page-dom",
+          include: ["packages/page/src/**/*.test.tsx"],
+          environment: "happy-dom",
+          setupFiles: ["./packages/page/src/testing/dom-setup.ts"],
+        },
+      },
       { test: { name: "tools", include: ["tools/**/*.test.ts"], environment: "node" } },
       { test: { name: "scripts", include: ["scripts/**/*.test.ts"], environment: "node" } },
     ],
