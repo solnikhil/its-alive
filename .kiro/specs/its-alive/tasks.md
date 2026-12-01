@@ -412,13 +412,14 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Repair relabel, textContent-only insertion, reduced-motion behaviour
     - _Requirements: 32.3, 32.4, 34.2_
 
-- [ ] 27. Finish the Renderer
+- [~] 27. Finish the Renderer
   - [x] 27.1 Complete `packages/frame/renderer.ts` and the frame stylesheet
     - Distinct form for each of the eight Block kinds; shake and glow intensity proportional to value with 0 meaning none; static styling under reduced motion; distinct colour, type and motion for cute, ominous and absurd
     - Run `npm run csp:update` after the edit; the policy guard allows hash-only changes
     - _Requirements: 33.1, 33.4, 33.5, 33.7_
-  - [ ]* 27.2 Write Playwright tests for the Renderer
+  - [~]* 27.2 Write Playwright tests for the Renderer
     - All eight kinds and three moods drawn; textContent only; images only from data: URLs; reduced-motion static styling
+    - Written as `tests/e2e/renderer.spec.ts` (6 tests per engine: eight kinds with distinct computed forms in each mood, the moods' distinct colour, type and motion, hostile text in every field kept as text, images only from the supplied `data:` URLs with no request, shake and glow levels with 0 meaning none, and `emulateMedia({ reducedMotion: "reduce" })` with no animation and proportional static tilt and halo), type-checked, linted and listed by `npx playwright test --list` (111 tests). No browser can launch in the agent sandbox, so it has not run in a browser here; the run is handed to the user (`npm run test:e2e`, `docs/handoff.md` "Locked_Frame isolation in Chromium, WebKit and Firefox"). It stays `[~]` until it passes in all three engines. In Node, `packages/frame/src/node-tests/renderer-styles.test.ts` checks the same stylesheet behaviour in happy-dom
     - _Requirements: 33.1, 33.2, 33.3, 33.5, 33.7_
 
 - [ ] 28. Build the Gallery and the Graveyard

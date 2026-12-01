@@ -346,7 +346,7 @@ under `/e2e/`), then `npx wrangler dev --local --assets tests/e2e/.assets
 see one engine: `npm run test:e2e -- --project=webkit`. The HTML report is
 in `playwright-report/` (`npx playwright show-report`).
 
-Expected: `96 passed` (32 tests in each of 3 engines) from six spec files:
+Expected: `111 passed` (37 tests in each of 3 engines) from six spec files:
 
 - `frame-policy.spec.ts`: `/frame` carries the Frame_Policy verbatim with
   the served document's hashes as its only CSP; `/frame.html` answers 307;
@@ -369,9 +369,21 @@ Expected: `96 passed` (32 tests in each of 3 engines) from six spec files:
   the Page's own window and other words from the frame are ignored; the
   frame window's `ready` is accepted once; a forged second Port gets no
   answer.
-- `renderer.spec.ts`: the eight Block kinds, hostile text kept as text, an
-  image only from the supplied `data:` URL, a button's action reaching the
-  Page.
+- `renderer.spec.ts` (tasks 19.4 and 27.2; 6 tests): the eight Block
+  kinds, each with its own computed form, in each of the three moods, and
+  the moods differing in colour, type and motion; markup in every text
+  field kept as text (no element created from it); images only from the
+  supplied `data:` URL, a Block's own `src` never used, a non-`data:`
+  supplied URL refused by the frame, and no request at all; shake and glow
+  at `--shake`/`--glow` = value with 0 meaning none; and under
+  `emulateMedia({ reducedMotion: "reduce" })` no animation anywhere, with
+  shake as a static tilt of -3 deg x value and glow as a static 24 px x
+  value halo. A computed-style difference in one engine (a font stack that
+  resolves to the same face, an animation name serialised differently) is a
+  Renderer bug to fix in `frame.css` and record in `docs/kiro-log.md`,
+  never a reason to touch the Frame_Policy; after any `frame.css` change
+  run `npm run csp:update`. When this spec passes in all three engines,
+  tick task 27.2 in `tasks.md` (it is `[~]` until then).
 - `replay.prop.spec.ts` (task 22.6, Property 10): 100 generated Bundles per
   engine, plus the fixed templates and the Phase 0 good creature, each made
   live in Node by the real Verdict_Engine and replayed twice in the
@@ -379,8 +391,11 @@ Expected: `96 passed` (32 tests in each of 3 engines) from six spec files:
   each other, with no request after the frame connected. It takes several
   minutes per engine. A failure names the template parameters: copy them
   into `docs/kiro-log.md` as a counterexample before changing any code.
-- `run-screen.spec.ts` (tasks 23.1 and 23.2): the shipped Page at `/`
-  against the local Worker, through the gate script's own driver.
+- `run-screen.spec.ts` (tasks 23.1, 23.2 and 26.1): the shipped Page at
+  `/` against the local Worker, through the gate script's own driver,
+  which now picks both cards through the Deck (Skip until the card is on
+  top, then Pick). One test checks the Panels sit side by side at 1,024 px
+  and stack at 1,023 px (R32.1).
   `/api/generate` is played in the page from the Phase 0 fixtures (no model
   call, no quota); `/api/run` and `/api/publish` are the real Worker. One
   Run lives on the first Attempt and a button press asks the Server
@@ -412,7 +427,7 @@ If an engine fails:
   `The property 'Host in options.headers' must match the request
   authority`. Run with that variable unset.
 
-When all 96 pass, tick checkpoint 20 in `tasks.md` and add a dated entry to
+When all 111 pass, tick checkpoint 20 (and task 27.2) in `tasks.md` and add a dated entry to
 `docs/kiro-log.md` naming the three browser versions Playwright printed.
 
 ## First deploy (tasks 15 and 16)
