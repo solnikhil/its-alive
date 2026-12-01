@@ -401,14 +401,14 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Keyboard operation, dead marking, duplicate pick, pair-score display
     - _Requirements: 31.2, 31.4, 31.5, 31.6_
 
-- [ ] 26. Build the Panels and the ALIVE moment
+- [x] 26. Build the Panels and the ALIVE moment
   - [x] 26.1 Implement `packages/page/src/panels/`
     - Side by side at 1,024 px and wider, stacked below; active panel marked; textContent only; repair label with repair number and failed check; input sources shown as they arrive
     - _Requirements: 32.1, 32.2, 32.3, 32.4, 32.5_
   - [x] 26.2 Implement the ALIVE celebration and burial scene in `packages/page/src/verdict/`
     - At most 3 s celebration outside the frame; no flashing or movement under reduced motion; ALIVE badge listing the six checks; burial scene with the Tombstone showing Stage, failed check and full error text
     - _Requirements: 22.9, 34.1, 34.2, 34.3, 34.4, 40.4_
-  - [ ]* 26.3 Write component tests for Panels and the ALIVE moment
+  - [x]* 26.3 Write component tests for Panels and the ALIVE moment
     - Repair relabel, textContent-only insertion, reduced-motion behaviour
     - _Requirements: 32.3, 32.4, 34.2_
 

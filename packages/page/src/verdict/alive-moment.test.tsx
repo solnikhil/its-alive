@@ -1,0 +1,211 @@
+// The ALIVE moment and the burial scene (task 26.3; R34.1-R34.4, R22.9,
+// R40.4), rendered into happy-dom. The motion checks load the real
+// verdict.css into the document, so happy-dom's style engine evaluates its
+// prefers-reduced-motion query against the emulated preference.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { act, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { ALIVE_CHECK_NAMES, ALIVE_CHECK_NUMBERS } from "@its-alive/shared";
+import type { BuriedState } from "../run/controller.ts";
+import { emulateReducedMotion } from "../testing/emulation.ts";
+import { AliveBadge, CELEBRATION_MS, CELEBRATION_WORDS, Celebration } from "./alive-moment.tsx";
+import { BurialScene } from "./burial-scene.tsx";
+
+const VERDICT_CSS = readFileSync(join(import.meta.dirname, "verdict.css"), "utf8");
+
+/** A clock the test moves by hand, like the session's. */
+function manualClock() {
+  let now = 0;
+  const timers = new Map<number, { at: number; callback: () => void }>();
+  let nextId = 1;
+  return {
+    setTimer(callback: () => void, ms: number): unknown {
+      const id = nextId++;
+      timers.set(id, { at: now + ms, callback });
+      return id;
+    },
+    clearTimer(handle: unknown): void {
+      if (typeof handle === "number") timers.delete(handle);
+    },
+    advance(ms: number): void {
+      now += ms;
+      for (const [id, timer] of [...timers]) {
+        if (timer.at <= now) {
+          timers.delete(id);
+          act(() => {
+            timer.callback();
+          });
+        }
+      }
+    },
+    pending: () => timers.size,
+  };
+}
+
+function loadVerdictStyles(): void {
+  const style = document.createElement("style");
+  style.setAttribute("data-test-styles", "verdict");
+  style.textContent = VERDICT_CSS;
+  document.head.append(style);
+}
+
+afterEach(() => {
+  for (const style of document.head.querySelectorAll("style[data-test-styles]")) style.remove();
+});
+
+/** The computed `animation` (happy-dom keeps the shorthand as written and does not expand it into animation-name). */
+const animationOf = (element: Element): string => {
+  const computed = window.getComputedStyle(element);
+  return computed.getPropertyValue("animation") || computed.getPropertyValue("animation-name");
+};
+
+describe("the celebration (R34.1)", () => {
+  it("shows IT'S ALIVE! outside any frame and leaves after CELEBRATION_MS, which is at most 3 s", () => {
+    const clock = manualClock();
+    render(<Celebration clock={clock} />);
+    const celebration = screen.getByTestId("celebration");
+    expect(within(celebration).getByText(CELEBRATION_WORDS)).toBeTruthy();
+    expect(celebration.closest("iframe")).toBeNull();
+    expect(CELEBRATION_MS).toBeLessThanOrEqual(3_000);
+
+    clock.advance(CELEBRATION_MS - 1);
+    expect(screen.queryByTestId("celebration")).not.toBeNull();
+    clock.advance(1);
+    expect(screen.queryByTestId("celebration")).toBeNull();
+    expect(clock.pending()).toBe(0);
+  });
+
+  it("clears its timer when it leaves the page early", () => {
+    const clock = manualClock();
+    const { unmount } = render(<Celebration clock={clock} />);
+    expect(clock.pending()).toBe(1);
+    unmount();
+    expect(clock.pending()).toBe(0);
+  });
+
+  it("times every animation in verdict.css to at most 3 s", () => {
+    const durations = [...VERDICT_CSS.matchAll(/animation:\s*[\w-]+\s+([\d.]+)(m?s)/g)].map(([, value, unit]) => Number(value) * (unit === "ms" ? 1 : 1000));
+    expect(durations.length).toBeGreaterThanOrEqual(4);
+    for (const duration of durations) expect(duration).toBeLessThanOrEqual(3_000);
+    expect(durations).toContain(CELEBRATION_MS);
+  });
+
+  it("animates the words when the visitor has no reduced-motion preference", () => {
+    loadVerdictStyles();
+    render(<Celebration clock={manualClock()} />);
+    const celebration = screen.getByTestId("celebration");
+    expect(celebration.getAttribute("data-motion")).toBe("full");
+    expect(animationOf(within(celebration).getByText(CELEBRATION_WORDS))).toBe(`lab-wake ${String(CELEBRATION_MS / 1000)}s ease-out both`);
+  });
+});
+
+describe("reduced motion (R34.2)", () => {
+  it("draws the celebration static: data-motion reduced and no animation on any part of it", () => {
+    emulateReducedMotion(true);
+    loadVerdictStyles();
+    render(<Celebration clock={manualClock()} />);
+    const celebration = screen.getByTestId("celebration");
+    expect(celebration.getAttribute("data-motion")).toBe("reduced");
+    for (const element of [celebration, ...celebration.querySelectorAll("*")]) expect(["", "none"]).toContain(animationOf(element));
+    // Still the same words, with their static glow.
+    expect(within(celebration).getByText(CELEBRATION_WORDS)).toBeTruthy();
+  });
+
+  it("turns the celebration's animations off under the media query even where data-motion says full", () => {
+    // The stylesheet alone, without React: markup that asks for full motion.
+    emulateReducedMotion(true);
+    loadVerdictStyles();
+    const celebration = document.createElement("div");
+    celebration.className = "celebration";
+    celebration.setAttribute("data-motion", "full");
+    const words = document.createElement("p");
+    words.className = "celebration__words";
+    const bolt = document.createElement("span");
+    bolt.className = "celebration__bolt celebration__bolt--left";
+    celebration.append(bolt, words);
+    document.body.append(celebration);
+    for (const element of [celebration, words, bolt]) expect(animationOf(element)).toBe("none");
+    celebration.remove();
+  });
+
+  it("would animate that same markup without the preference, so the check above is not vacuous", () => {
+    loadVerdictStyles();
+    const celebration = document.createElement("div");
+    celebration.className = "celebration";
+    celebration.setAttribute("data-motion", "full");
+    const words = document.createElement("p");
+    words.className = "celebration__words";
+    celebration.append(words);
+    document.body.append(celebration);
+    expect(animationOf(words)).toMatch(/^lab-wake /);
+    expect(animationOf(celebration)).toMatch(/^lab-fade /);
+    celebration.remove();
+  });
+
+  it("keeps the Tombstone still, where it otherwise rises", () => {
+    loadVerdictStyles();
+    const { unmount } = render(<BurialScene state={buried({})} />);
+    expect(animationOf(screen.getByTestId("tombstone"))).toMatch(/^lab-rise /);
+    unmount();
+    emulateReducedMotion(true);
+    render(<BurialScene state={buried({})} />);
+    expect(["", "none"]).toContain(animationOf(screen.getByTestId("tombstone")));
+  });
+});
+
+describe("the ALIVE badge (R34.3)", () => {
+  it("lists the six checks, each passed, in order", () => {
+    render(<AliveBadge attempt={1} />);
+    const badge = screen.getByTestId("alive");
+    expect(badge.getAttribute("data-attempt")).toBe("1");
+    const checks = within(badge).getAllByTestId("alive-check");
+    expect(checks.map((check) => check.getAttribute("data-check"))).toEqual(ALIVE_CHECK_NUMBERS.map(String));
+    expect(checks.map((check) => check.textContent)).toEqual(ALIVE_CHECK_NUMBERS.map((n) => `✓ ${String(n)}. ${ALIVE_CHECK_NAMES[n]}: passed`));
+    expect(within(badge).getByText("It passed all six checks, after one repair.")).toBeTruthy();
+  });
+});
+
+function buried(overrides: Partial<BuriedState>): BuriedState {
+  return {
+    status: "buried",
+    runId: "run-1",
+    attempt: 2,
+    endedAt: 9,
+    stage: "check",
+    check: { number: 4, name: "button does something" },
+    errorType: "check-failed",
+    errorText: "pressing button 1 changed nothing",
+    publish: "sending",
+    pair: { a: "usgs-earthquakes", b: "poetrydb" },
+    startedAt: 0,
+    deadlineAt: 300_000,
+    ...overrides,
+  };
+}
+
+describe("the burial scene (R34.4, R22.9)", () => {
+  it("shows the Tombstone with the Stage, the failed check and the full error text, as text", () => {
+    const errorText = `${"x".repeat(3_000)}<img src=x onerror="alert(1)"><script>alert(2)</script>`;
+    render(<BurialScene state={buried({ errorText })} />);
+    const tombstone = screen.getByTestId("tombstone");
+    expect(tombstone.getAttribute("data-error-type")).toBe("check-failed");
+    expect(tombstone.getAttribute("data-check")).toBe("4");
+    expect(screen.getByTestId("tombstone-stage").textContent).toBe("Stage: check");
+    expect(screen.getByTestId("tombstone-check").textContent).toBe("Failed check 4: button does something");
+    const error = screen.getByTestId("tombstone-error");
+    expect(error.textContent).toBe(errorText);
+    expect(error.children).toHaveLength(0);
+    expect(document.querySelectorAll("img, script")).toHaveLength(0);
+    expect(tombstone.closest("iframe")).toBeNull();
+  });
+
+  it("names no check when the burial has none, and says nothing goes to the Graveyard without a Run", () => {
+    render(<BurialScene state={buried({ runId: null, stage: "fetch", check: null, errorType: "out-of-quota", errorText: "The lab is out of sparks for today." })} />);
+    expect(screen.queryByTestId("tombstone-check")).toBeNull();
+    expect(screen.getByTestId("tombstone").getAttribute("data-check")).toBe("");
+    expect(screen.getByRole("heading", { name: "Here lies a creature that never began" })).toBeTruthy();
+    expect(screen.getByText("The lab never opened a Run, so nothing goes to the Graveyard.")).toBeTruthy();
+  });
+});

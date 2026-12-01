@@ -6,7 +6,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactElement } from "react";
 import { describe, expect, it } from "vitest";
-import { emulateReducedMotion } from "./reduced-motion.ts";
+import { emulateReducedMotion } from "./emulation.ts";
 
 function Counter(): ReactElement {
   const [count, setCount] = useState(0);
