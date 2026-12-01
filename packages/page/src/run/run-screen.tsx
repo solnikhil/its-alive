@@ -4,9 +4,10 @@
 //
 // The Deck's two picks and its Start button start a Run: the session
 // (session.ts) posts the two ids to /api/run and drives the Run_Controller
-// through generate, parse, run, check and repair. The three panels show the
-// REQUIREMENTS, DESIGN and CODE sections as they stream; their text is
-// written with textContent only (R32.3), never as markup. The final state,
+// through generate, parse, run, check and repair. The Panels
+// (../panels/panels.tsx) show the REQUIREMENTS, DESIGN and CODE sections as
+// they stream, written with textContent only (R32.3), and each input's
+// source as it arrives. The final state,
 // the Tombstone (Stage, failed check, full error text, R22.9) and the
 // publish outcome are shown outside the frame, as text.
 //
@@ -18,22 +19,21 @@
 // status, Stage and Attempt as data attributes. Each repair item carries its
 // Attempt, kind and failed check; the Tombstone carries its error type.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { ALIVE_CHECK_NAMES, type Section } from "@its-alive/shared";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
+import { ALIVE_CHECK_NAMES } from "@its-alive/shared";
 import { Deck } from "../deck/deck.tsx";
+import { InputSources, Panels } from "../panels/panels.tsx";
 import type { ControllerState, RunPair } from "./controller.ts";
 import { INITIAL_STATE } from "./controller.ts";
 import type { FrameHost } from "./frame-host.ts";
 import { LockedFrame } from "./frame-host.ts";
 import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
 import type { ServerFetch } from "./api.ts";
-import type { PanelsView, RepairView, RunSession, SessionClock, SessionSnapshot } from "./session.ts";
+import type { RepairView, RunSession, SessionClock, SessionSnapshot } from "./session.ts";
 import { createRunSession } from "./session.ts";
 
 // ---------------------------------------------------------------------------
 // Pure helpers
-
-export const PANEL_TITLES: Readonly<Record<Section, string>> = { requirements: "REQUIREMENTS", design: "DESIGN", code: "CODE" };
 
 /** One line describing where the Run is, in the lab's voice. */
 export function describeStatus(state: ControllerState): string {
@@ -75,11 +75,6 @@ export function describePublish(state: ControllerState, publishText: string | nu
     case "failed":
       return `Publishing failed: ${publishText ?? "no answer"}`;
   }
-}
-
-/** Writes panel text the only way the Page may: textContent (R32.3). */
-export function writePanelText(element: { textContent: string | null }, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
 }
 
 // ---------------------------------------------------------------------------
@@ -156,16 +151,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         {describeStatus(state)}
       </p>
 
-      {snapshot.inputs.length > 0 ? (
-        <ul className="run-screen__inputs" data-testid="inputs">
-          {snapshot.inputs.map((input) => (
-            <li key={input.slot} data-source={input.source}>
-              {`${input.slot}: ${input.name} — ${input.source} (${input.at})${input.errorText === null ? "" : `; ${input.errorText}`}`}
-              <span className="run-screen__credit">{` ${input.creditLine.text}`}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <InputSources pair={state.status === "idle" ? null : state.pair} inputs={snapshot.inputs} />
 
       <Panels panels={snapshot.panels} />
 
@@ -220,29 +206,5 @@ export function RepairList({ repairs }: { readonly repairs: readonly RepairView[
         </li>
       ))}
     </ol>
-  );
-}
-
-function Panels({ panels }: { panels: PanelsView }): ReactElement {
-  return (
-    <section className="run-screen__panels" aria-label="Panels">
-      {panels.label === null ? null : <p data-testid="panels-label">{panels.label}</p>}
-      {(["requirements", "design", "code"] as const).map((section) => (
-        <TextPanel key={section} section={section} text={panels[section]} active={panels.active === section} />
-      ))}
-    </section>
-  );
-}
-
-function TextPanel({ section, text, active }: { section: Section; text: string; active: boolean }): ReactElement {
-  const body = useRef<HTMLPreElement | null>(null);
-  useLayoutEffect(() => {
-    if (body.current !== null) writePanelText(body.current, text);
-  }, [text]);
-  return (
-    <article className="run-screen__panel" data-testid={`panel-${section}`} data-active={active ? "true" : "false"}>
-      <h2>{PANEL_TITLES[section]}</h2>
-      <pre ref={body} data-testid={`panel-${section}-text`} />
-    </article>
   );
 }

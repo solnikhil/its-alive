@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { RepairList, RunScreen, describePublish, describeStatus, writePanelText } from "./run-screen.tsx";
+import { RepairList, RunScreen, describePublish, describeStatus } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -40,8 +40,9 @@ describe("the first render", () => {
   });
 
   it("draws three empty panels and the Locked_Frame embed exactly", () => {
-    for (const section of ["requirements", "design", "code"]) expect(html).toContain(`<pre data-testid="panel-${section}-text"></pre>`);
-    expect(html).toContain("<h2>REQUIREMENTS</h2>");
+    for (const section of ["requirements", "design", "code"]) expect(html).toMatch(new RegExp(`<pre [^>]*data-testid="panel-${section}-text"[^>]*></pre>`));
+    expect(html).toContain(">REQUIREMENTS</h2>");
+    expect(html).not.toContain('data-testid="inputs"');
     expect(html).toContain('<iframe sandbox="allow-scripts" referrerPolicy="no-referrer" src="/frame" title="The lab&#x27;s locked frame"></iframe>');
     expect(html).toContain('data-status="idle"');
   });
@@ -62,19 +63,6 @@ describe("RepairList", () => {
         '<li data-testid="repair" data-attempt="1" data-kind="format" data-check="">Repair 1: format</li>' +
         '<li data-testid="repair" data-attempt="2" data-kind="check" data-check="4">Repair 2: button does something</li></ol>',
     );
-  });
-});
-
-describe("writePanelText (R32.3)", () => {
-  it("sets textContent, so markup in the model's text stays text", () => {
-    const element = {
-      textContent: "" as string | null,
-      set innerHTML(_value: string) {
-        throw new Error("panels must not use innerHTML");
-      },
-    };
-    writePanelText(element, "<img src=x onerror=alert(1)>");
-    expect(element.textContent).toBe("<img src=x onerror=alert(1)>");
   });
 });
 

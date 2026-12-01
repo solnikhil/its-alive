@@ -402,7 +402,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - _Requirements: 31.2, 31.4, 31.5, 31.6_
 
 - [ ] 26. Build the Panels and the ALIVE moment
-  - [~] 26.1 Implement `packages/page/src/panels/`
+  - [x] 26.1 Implement `packages/page/src/panels/`
     - Side by side at 1,024 px and wider, stacked below; active panel marked; textContent only; repair label with repair number and failed check; input sources shown as they arrive
     - _Requirements: 32.1, 32.2, 32.3, 32.4, 32.5_
   - [~] 26.2 Implement the ALIVE celebration and burial scene in `packages/page/src/verdict/`

@@ -1,10 +1,13 @@
-// The minimal run screen in a real browser (tasks 23.1 and 23.2): the
+// The run screen in a real browser (tasks 23.1 and 23.2, with the Deck and
+// Panels of tasks 25 and 26): the
 // shipped Page at `/`, the real Worker behind `/api/*` (wrangler dev
 // --local, playwright.config.ts) and the real Locked_Frame under the real
 // Frame_Policy. Both Runs are driven by the gate's own driver
-// (tools/lib/gate-driver.ts) and read by the gate's own reader
+// (tools/lib/gate-driver.ts, which picks the two cards through the Deck) and
+// read by the gate's own reader
 // (tools/lib/gate.ts readObservation), so this spec checks the gate script's
-// browser half against the screen.
+// browser half against the screen. A third test checks the Panels' layout at
+// 1,024 and 1,023 px (R32.1).
 //
 // What is real and what is played:
 //
@@ -66,6 +69,29 @@ async function playGenerations(page: Page, creatures: readonly string[]): Promis
   });
   return bodies;
 }
+
+test("the three Panels sit side by side from 1,024 px wide and stack below it (R32.1)", async ({ page, baseURL }) => {
+  const boxes = async (): Promise<{ x: number; y: number; width: number }[]> =>
+    Promise.all(
+      ["requirements", "design", "code"].map(async (section) => {
+        const box = await page.getByTestId(`panel-${section}`).boundingBox();
+        if (box === null) throw new Error(`panel-${section} is not drawn`);
+        return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width) };
+      }),
+    );
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto(`${baseURL ?? ""}/`);
+  const wide = await boxes();
+  expect(new Set(wide.map((box) => box.y)).size).toBe(1);
+  expect(wide[0]?.x).toBeLessThan(wide[1]?.x ?? 0);
+  expect(wide[1]?.x).toBeLessThan(wide[2]?.x ?? 0);
+
+  await page.setViewportSize({ width: 1023, height: 900 });
+  const narrow = await boxes();
+  expect(new Set(narrow.map((box) => box.x)).size).toBe(1);
+  expect(narrow[0]?.y).toBeLessThan(narrow[1]?.y ?? 0);
+  expect(narrow[1]?.y).toBeLessThan(narrow[2]?.y ?? 0);
+});
 
 test("a Run that lives: ALIVE on the first Attempt, the creature drawn, the publish refused for the unseen stream", async ({ page, baseURL }) => {
   test.setTimeout(RUN_WAIT_MS + 30_000);

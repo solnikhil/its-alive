@@ -1,0 +1,119 @@
+/* The Panels (task 26.1). Stacked on narrow screens; side by side from
+   1,024 px (R32.1, PANELS_SIDE_BY_SIDE_MIN_WIDTH_PX in panels.tsx). */
+
+.panels {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.panels__label {
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  justify-self: start;
+  border-radius: 0.4rem;
+  border: 1px solid var(--lab-bolt);
+  color: var(--lab-bolt);
+  font-weight: 700;
+}
+
+.panels__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .panels__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.panel {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 12rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--lab-line);
+  background: var(--lab-panel);
+  overflow: hidden;
+}
+
+.panel[data-active="true"] {
+  border-color: var(--lab-alive);
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--lab-panel-deep);
+}
+
+.panel__title {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+}
+
+.panel__receiving {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--lab-alive);
+  color: var(--lab-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.panel__text {
+  margin: 0;
+  padding: 0.75rem;
+  max-height: 28rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 0.85rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inputs__item {
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--lab-line);
+  background: var(--lab-panel-deep);
+}
+
+.inputs__name {
+  font-weight: 700;
+}
+
+.inputs__item[data-source="live"] .inputs__source {
+  color: var(--lab-alive);
+}
+
+.inputs__item[data-source="fossil"] .inputs__source {
+  color: var(--lab-bolt);
+}
+
+.inputs__item[data-source="failed"] .inputs__source {
+  color: var(--lab-dead);
+}
+
+.inputs__item[data-source="pending"] .inputs__source {
+  color: var(--lab-muted);
+}
+
+.inputs__credit {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--lab-muted);
+}
