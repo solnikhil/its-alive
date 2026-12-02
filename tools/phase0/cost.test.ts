@@ -14,6 +14,14 @@ describe("prices", () => {
     expect(priceFor("toString")).toBeUndefined();
     expect(priceFor("__proto__")).toBeUndefined();
   });
+
+  it("prices OpenRouter :free ids at zero and nothing that only looks like one", () => {
+    expect(priceFor("google/gemma-4-31b-it:free")).toEqual({ inputPerMillion: 0, outputPerMillion: 0 });
+    expect(priceFor("nvidia/nemotron-3-ultra-550b-a55b:free")).toEqual({ inputPerMillion: 0, outputPerMillion: 0 });
+    for (const id of [":free", "gemma:free", "google/gemma:free ", "google/gemma:FREE", "google/gemma:free:free", "a/b/c:free", "google/gemma-free"]) {
+      expect(priceFor(id), id).toBeUndefined();
+    }
+  });
 });
 
 describe("worst case of one call", () => {

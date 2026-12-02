@@ -23,8 +23,9 @@
 //
 // Cost: every call is guarded by the ledger in cost.ts against `--cap`
 // (default and maximum $1; a higher cap needs `--allow-over-cap`). Only
-// models with a known price can be named; any other id is refused before
-// anything runs.
+// models with a known price can be named, plus OpenRouter's `:free` ids,
+// which are priced at $0 (cost.ts); any other id is refused before anything
+// runs.
 //
 // Exit status: 0 when every Pair of every model ran to ALIVE or burial;
 // 1 when the run was stopped (cost cap, credit limit, auth) or a sandbox
@@ -54,7 +55,7 @@ export const USAGE = [
   "Usage: npm run phase0 -- <model-id>... [--model <id>]... [--seed <n> | --redraw-pairs]",
   "                         [--cap <usd>] [--allow-over-cap] [--concurrency <1-3>] [--out-dir <dir>]",
   "       npm run phase0 -- --seed-pairs --model <id> [--cap <usd>]",
-  `Models with a known price: ${PHASE0_MODEL_IDS.join(", ")}`,
+  `Models with a known price: ${PHASE0_MODEL_IDS.join(", ")}, or any <vendor>/<model>:free id ($0, rate-limited)`,
 ].join("\n");
 
 export class UsageError extends Error {

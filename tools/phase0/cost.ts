@@ -54,8 +54,23 @@ export const PHASE0_COST_CAP_USD = 1;
 export const MESSAGE_OVERHEAD_TOKENS = 64;
 export const PRICE_MARGIN = 2;
 
+/**
+ * OpenRouter's `:free` variants cost $0 per token (they are rate-limited
+ * instead: 20 requests a minute and 50 a day account-wide without $10 of
+ * lifetime credits). A well-formed `<vendor>/<model>:free` id is priced at
+ * zero, so it can be called without growing the paid table; the ledger still
+ * records every call, and a reported non-zero cost is still charged.
+ */
+export const FREE_MODEL_ID = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*:free$/;
+export const FREE_PRICE: ModelPrice = Object.freeze({ inputPerMillion: 0, outputPerMillion: 0 });
+
+export function isFreeModelId(model: string): boolean {
+  return FREE_MODEL_ID.test(model);
+}
+
 export function priceFor(model: string): ModelPrice | undefined {
-  return Object.hasOwn(PHASE0_PRICES, model) ? PHASE0_PRICES[model] : undefined;
+  if (Object.hasOwn(PHASE0_PRICES, model)) return PHASE0_PRICES[model];
+  return isFreeModelId(model) ? FREE_PRICE : undefined;
 }
 
 const encoder = new TextEncoder();

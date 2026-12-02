@@ -659,3 +659,11 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
   The sandbox denies sockets and has no matching browsers (entry "Playwright suite cannot run in the agent sandbox"). The spec was type-checked, linted and listed (111 tests over six spec files, up from 96), but not run.
 - **What changed:** `docs/handoff.md` expects 111 passed and says what to do on an engine difference. tasks.md marks 27.2 and parent 27 `[~]` until the user's browser run passes. In Node, `renderer-styles.test.ts` checks the same rules against the real `frame.css` in happy-dom.
 - **Links:** commit `d21dc8c` and the docs commit that adds this entry; files `tests/e2e/renderer.spec.ts`, `docs/handoff.md`, `.kiro/specs/its-alive/tasks.md`
+
+### 2026-12-02 23:55 IST — Phase 0 accepts OpenRouter `:free` models
+
+- **Trigger:** spec change
+- **Kiro feature:** vibe session (direct edit, no subagent)
+- **What happened:** The user asked to run the Phase 0 gate on a free OpenRouter model instead of the four paid candidates. The CLI refused any id without a price, so `:free` ids could not run. Kiro's shell also cannot reach openrouter.ai (its sandbox proxy refuses the tunnel), so the run itself has to start from the user's terminal.
+- **What changed:** `tools/phase0/cost.ts` prices any well-formed `<vendor>/<model>:free` id at $0; the ledger still records every call and charges any non-zero cost the provider reports. A unit test pins which ids count as free. Free models are limited to 20 requests a minute and 50 a day account-wide (1,000 a day after $10 of lifetime credits), so one model's 10 Pairs (at most 30 calls) fit in a day; four free models do not without credits. Free ids seen on 2 Dec 2026 included `google/gemma-4-31b-it:free`, `nvidia/nemotron-3-ultra-550b-a55b:free` and `nvidia/nemotron-3.5-super-vl:free`.
+- **Links:** `tools/phase0/cost.ts`, `tools/phase0/cost.test.ts`, `tools/phase0/cli.ts`
