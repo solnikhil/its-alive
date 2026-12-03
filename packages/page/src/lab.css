@@ -1,47 +1,143 @@
-/* The lab's look (Phase 3): one theme for the Page outside the Locked_Frame.
-   System fonts only; the app's Content-Security-Policy allows styles and
-   fonts from the app's own origin and nothing else, and the lab needs no
-   web font. Component styles sit beside their components (deck/, panels/,
-   verdict/, run/). */
+/* The lab's look: one theme for the Page outside the Locked_Frame.
+   Component styles sit beside their components (deck/, panels/, verdict/,
+   run/, credits/).
+
+   Fonts are self-hosted from ./fonts (the app's Content-Security-Policy
+   allows fonts from the app's own origin only):
+   - Creepster (SIL Open Font License 1.1, fonts/Creepster-OFL.txt), the
+     display face, used only at large sizes: the wordmark and the verdicts.
+   - Special Elite (Apache License 2.0, fonts/SpecialElite-LICENSE.txt), the
+     lab's typewriter for labels, tags and the Tombstone.
+   Body text stays in the system UI face for legibility.
+
+   Colours: every text colour below keeps at least 4.5:1 contrast on
+   --lab-bg and --lab-panel. */
+
+@font-face {
+  font-family: "Creepster";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/creepster-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Special Elite";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/special-elite-latin.woff2") format("woff2");
+}
 
 :root {
   color-scheme: dark;
-  --lab-ink: #07110b;
-  --lab-bg: #0b140f;
-  --lab-panel: #13211a;
-  --lab-panel-deep: #0e1913;
-  --lab-panel-dead: #1b1820;
-  --lab-line: #2f4a3b;
+  --lab-ink: #050a07;
+  --lab-bg: #0a110d;
+  --lab-bg-deep: #050906;
+  --lab-panel: #121d17;
+  --lab-panel-deep: #0c1510;
+  --lab-panel-raised: #18271f;
+  --lab-panel-dead: #1a1720;
+  --lab-line: #2b4436;
+  --lab-line-bright: #3f6650;
   --lab-text: #e8f5e9;
-  --lab-muted: #9fb8a8;
+  --lab-muted: #a3bcad;
   --lab-alive: #7dff6a;
+  --lab-alive-deep: #2e9b3f;
   --lab-bolt: #ffd84a;
-  --lab-dead: #b9a7d6;
-  --lab-danger: #ff8f7a;
+  --lab-dead: #c3b3df;
+  --lab-danger: #ff9a86;
+  --lab-stitch: #e7d7b5;
+  --lab-stone: #59645e;
+  --lab-stone-light: #8d9a93;
   --lab-cute: #ffa8d9;
-  --lab-ominous: #9fb4ff;
+  --lab-ominous: #a9bcff;
   --lab-absurd: #ffd166;
+
+  --lab-font-display: "Creepster", Impact, "Arial Black", system-ui, sans-serif;
+  --lab-font-type: "Special Elite", "Courier New", Courier, ui-monospace, monospace;
+  --lab-font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --lab-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --lab-radius: 0.9rem;
+  --lab-shadow: 0 0.6rem 1.8rem rgb(0 0 0 / 0.5);
+  --lab-glow: 0 0 1.2rem rgb(125 255 106 / 0.35);
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--lab-bg-deep);
+}
+
 html,
 body {
   margin: 0;
-  background: var(--lab-bg);
   color: var(--lab-text);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.5 var(--lab-font-body);
+}
+
+body {
+  min-height: 100vh;
+  /* The lab at night: a green lamp glow from above over faint graph paper. */
+  background:
+    radial-gradient(ellipse 70rem 32rem at 50% -6rem, rgb(125 255 106 / 0.13), transparent 70%),
+    radial-gradient(ellipse 40rem 30rem at 100% 40%, rgb(169 188 255 / 0.06), transparent 70%),
+    repeating-linear-gradient(0deg, rgb(125 255 106 / 0.035) 0 1px, transparent 1px 2rem),
+    repeating-linear-gradient(90deg, rgb(125 255 106 / 0.035) 0 1px, transparent 1px 2rem),
+    var(--lab-bg);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+button,
+input,
+select {
+  font: inherit;
 }
 
 button:focus-visible,
 select:focus-visible,
-a:focus-visible {
+a:focus-visible,
+[tabindex]:focus-visible {
   outline: 3px solid var(--lab-bolt);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 a {
   color: var(--lab-bolt);
+}
+
+/* A small typewritten label, like a specimen tag. */
+.lab-tag {
+  font-family: var(--lab-font-type);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lab-muted);
+}
+
+/* Visually hidden, still read by screen readers. */
+.lab-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+::selection {
+  background: var(--lab-alive);
+  color: var(--lab-ink);
 }
