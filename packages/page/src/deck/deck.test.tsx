@@ -193,7 +193,8 @@ describe("the pair (R31.5)", () => {
       await user.click(screen.getByRole("button", { name: "Put both back" }));
       expect(screen.queryByTestId("pair")).toBeNull();
     }
-  });
+    // Some 150 clicks through the whole Deck: about 10 s on a slow machine.
+  }, 30_000);
 
   it("with a Dead_Card shows the score and reason, says there is no Worked_Example, and still starts", async () => {
     const { user, card, started } = setup();

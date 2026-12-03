@@ -13,18 +13,38 @@
 // While a drag is under way the card follows the pointer through two CSS
 // custom properties set with the CSSOM (style.setProperty), which the app's
 // Content-Security-Policy (`style-src 'self'`) allows; no style attribute is
-// ever written as markup.
+// ever written as markup. The PICK and SKIP stamps on the card fade in with
+// the same properties.
+//
+// Motion: when a card leaves the top, a copy of it flies off to the right
+// (picked) or the left (skipped) and the next card is dealt from the stack.
+// The flying copy is decoration only (aria-hidden, no test id), and neither
+// happens under reduced motion. The top card stays the same element, so
+// keyboard focus stays on it.
 //
 // Test hooks: deck-card (data-entry-id, data-dead), deck-pick, deck-skip,
 // deck-picks, pair-score (data-score), pair-reason, worked-example, start.
 // tools/lib/gate-driver.ts picks cards through them.
 
-import { useReducer, useRef, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
 import type { CatalogEntry, CatalogEntryId } from "@its-alive/shared";
 import type { RunPair } from "../run/controller.ts";
-import { DECK_CARDS, INITIAL_DECK, pairSummary, reduceDeck, topCard, type DeckAction, type DeckState, type PairSummary } from "./deck-state.ts";
+import { useReducedMotion } from "../reduced-motion.ts";
+import { DECK_CARDS, INITIAL_DECK, pairSummary, reduceDeck, topCard, type DeckState, type PairSummary } from "./deck-state.ts";
 import { classifySwipe } from "./swipe.ts";
 import "./deck.css";
+
+/** How long a card that leaves the top takes to fly off (deck.css `deck-fly-pick`, `deck-fly-skip`). */
+export const FLY_OFF_MS = 380;
+
+/** A card leaving the top of the Deck: drawn once as a decoration, never read by tests or assistive tech. */
+interface Leaving {
+  readonly card: CatalogEntry;
+  readonly direction: "pick" | "skip";
+  /** Where the drag left it, in px, so the fly-off starts under the pointer. */
+  readonly fromX: number;
+  readonly n: number;
+}
 
 export interface DeckProps {
   /** Called with card A and card B when the visitor presses Start (R31.7: the session posts them to /api/run). */
@@ -49,58 +69,120 @@ export function describeNotice(state: DeckState): string | null {
   return `${nameOf(state.notice.entryId)} is already on the slab. Pick a different card for the other side.`;
 }
 
+/** "07 / 15". */
+function specimenNumber(position: number): string {
+  return `${String(position + 1).padStart(2, "0")} / ${String(DECK_CARDS.length)}`;
+}
+
+type Move = "pick" | "skip";
+
 export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DECK }: DeckProps): ReactElement {
   const [state, dispatch] = useReducer(reduceDeck, initial);
+  const reduced = useReducedMotion();
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const [deals, setDeals] = useState(0);
   const card = topCard(state);
   const summary = pairSummary(state);
   const notice = describeNotice(state);
 
+  const move = useCallback(
+    (type: Move, fromX = 0) => {
+      const before = topCard(state);
+      const after = topCard(reduceDeck(state, { type }));
+      dispatch({ type });
+      if (after.id === before.id) return;
+      setDeals((n) => n + 1);
+      if (!reduced) setLeaving((last) => ({ card: before, direction: type, fromX, n: (last?.n ?? 0) + 1 }));
+    },
+    [state, reduced],
+  );
+
+  // The flying copy leaves on its own animationend; this is the backstop for engines that send none.
+  useEffect(() => {
+    if (leaving === null) return;
+    const timer = setTimeout(() => {
+      setLeaving((current) => (current?.n === leaving.n ? null : current));
+    }, FLY_OFF_MS + 120);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [leaving]);
+
   return (
     <section className="deck" aria-label="The Deck">
-      <h2 className="deck__title">The Morgue deck</h2>
-      <p className="deck__hint">Swipe right or press Pick to put a card on the slab. Swipe left or press Skip to see the next one.</p>
-      <div className="deck__table">
-        <button type="button" className="deck__button deck__button--skip" data-testid="deck-skip" aria-keyshortcuts="ArrowLeft" onClick={() => { dispatch({ type: "skip" }); }}>
-          Skip
-        </button>
-        <div className="deck__stack">
-          <span className="deck__back deck__back--far" aria-hidden="true" />
-          <span className="deck__back" aria-hidden="true" />
-          <DeckCard card={card} position={state.position} picked={state.picks.indexOf(card.id)} dispatch={dispatch} />
+      <header className="deck__header">
+        <h2 className="deck__title">The Morgue</h2>
+        <p className="deck__hint">Swipe right or press Pick to put a card on the slab. Swipe left or press Skip to see the next one.</p>
+      </header>
+      <div className="deck__bench">
+        <div className="deck__table">
+          <button type="button" className="deck__button deck__button--skip" data-testid="deck-skip" aria-keyshortcuts="ArrowLeft" onClick={() => { move("skip"); }}>
+            <span className="deck__button-icon" aria-hidden="true" />
+            Skip
+          </button>
+          <div className="deck__stack">
+            <span className="deck__back deck__back--far" aria-hidden="true" />
+            <span className="deck__back" aria-hidden="true" />
+            <DeckCard card={card} position={state.position} picked={state.picks.indexOf(card.id)} deal={deals % 2 === 0 ? "even" : "odd"} dealt={deals > 0} move={move} />
+            {leaving === null ? null : (
+              <FlyingCard
+                key={leaving.n}
+                leaving={leaving}
+                onDone={() => {
+                  setLeaving((current) => (current?.n === leaving.n ? null : current));
+                }}
+              />
+            )}
+          </div>
+          <button type="button" className="deck__button deck__button--pick" data-testid="deck-pick" aria-keyshortcuts="ArrowRight" onClick={() => { move("pick"); }}>
+            <span className="deck__button-icon" aria-hidden="true" />
+            Pick
+          </button>
         </div>
-        <button type="button" className="deck__button deck__button--pick" data-testid="deck-pick" aria-keyshortcuts="ArrowRight" onClick={() => { dispatch({ type: "pick" }); }}>
-          Pick
-        </button>
+
+        <div className="deck__slab">
+          <ol className="deck__picks" data-testid="deck-picks" aria-label="Your picks">
+            {SLOT_NAMES.map((slot, index) => {
+              const id = state.picks[index];
+              return (
+                <li key={slot} className="deck__slot" data-slot={slot} data-entry-id={id ?? ""}>
+                  {id === undefined ? `Card ${slot}: pick a card` : `Card ${slot}: ${nameOf(id)}`}
+                </li>
+              );
+            })}
+          </ol>
+          <p className="deck__notice" role="status" data-testid="deck-notice">
+            {notice ?? ""}
+          </p>
+
+          {summary === null ? (
+            <SlabWaiting picks={state.picks.length} />
+          ) : (
+            <PairPanel
+              summary={summary}
+              startDisabled={startDisabled}
+              startLabel={startLabel}
+              onStart={() => {
+                onStart({ a: summary.a.id, b: summary.b.id });
+              }}
+              onPutBack={() => {
+                dispatch({ type: "put-back" });
+              }}
+            />
+          )}
+        </div>
       </div>
-
-      <ol className="deck__picks" data-testid="deck-picks" aria-label="Your picks">
-        {SLOT_NAMES.map((slot, index) => {
-          const id = state.picks[index];
-          return (
-            <li key={slot} className="deck__slot" data-slot={slot} data-entry-id={id ?? ""}>
-              {id === undefined ? `Card ${slot}: pick a card` : `Card ${slot}: ${nameOf(id)}`}
-            </li>
-          );
-        })}
-      </ol>
-      <p className="deck__notice" role="status" data-testid="deck-notice">
-        {notice ?? ""}
-      </p>
-
-      {summary === null ? null : (
-        <PairPanel
-          summary={summary}
-          startDisabled={startDisabled}
-          startLabel={startLabel}
-          onStart={() => {
-            onStart({ a: summary.a.id, b: summary.b.id });
-          }}
-          onPutBack={() => {
-            dispatch({ type: "put-back" });
-          }}
-        />
-      )}
     </section>
+  );
+}
+
+/** What the slab says before two cards are on it. */
+function SlabWaiting({ picks }: { picks: number }): ReactElement {
+  return (
+    <div className="slab-waiting" aria-hidden="true">
+      <p className="slab-waiting__line">{picks === 0 ? "The slab is empty." : "One part on the slab. One more."}</p>
+      <p className="slab-waiting__sub">Two cards make a creature. Dead ones make a burial.</p>
+    </div>
   );
 }
 
@@ -110,7 +192,18 @@ interface Drag {
   readonly y: number;
 }
 
-function DeckCard({ card, position, picked, dispatch }: { card: CatalogEntry; position: number; picked: number; dispatch: (action: DeckAction) => void }): ReactElement {
+interface DeckCardProps {
+  card: CatalogEntry;
+  position: number;
+  picked: number;
+  /** Alternates on every new top card so the deal animation restarts on the same element. */
+  deal: "even" | "odd";
+  /** False for the first card, which is not dealt. */
+  dealt: boolean;
+  move: (type: Move, fromX?: number) => void;
+}
+
+function DeckCard({ card, position, picked, deal, dealt, move }: DeckCardProps): ReactElement {
   const drag = useRef<Drag | null>(null);
 
   const follow = (element: HTMLElement, dx: number | null): void => {
@@ -142,9 +235,10 @@ function DeckCard({ card, position, picked, dispatch }: { card: CatalogEntry; po
     if (start?.pointerId !== event.pointerId) return;
     drag.current = null;
     const width = event.currentTarget.getBoundingClientRect().width;
+    const dx = event.clientX - start.x;
     follow(event.currentTarget, null);
-    const decision = classifySwipe({ dx: event.clientX - start.x, dy: event.clientY - start.y, width });
-    if (decision !== null) dispatch({ type: decision });
+    const decision = classifySwipe({ dx, dy: event.clientY - start.y, width });
+    if (decision !== null) move(decision, dx);
   };
   const onPointerCancel = (event: PointerEvent<HTMLElement>): void => {
     if (drag.current?.pointerId !== event.pointerId) return;
@@ -152,8 +246,8 @@ function DeckCard({ card, position, picked, dispatch }: { card: CatalogEntry; po
     follow(event.currentTarget, null);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key === "ArrowRight") dispatch({ type: "pick" });
-    else if (event.key === "ArrowLeft") dispatch({ type: "skip" });
+    if (event.key === "ArrowRight") move("pick");
+    else if (event.key === "ArrowLeft") move("skip");
     else return;
     event.preventDefault();
   };
@@ -166,6 +260,7 @@ function DeckCard({ card, position, picked, dispatch }: { card: CatalogEntry; po
       data-testid="deck-card"
       data-entry-id={card.id}
       data-dead={dead ? "true" : "false"}
+      data-deal={dealt ? deal : undefined}
       tabIndex={0}
       aria-roledescription="card"
       aria-label={`${card.name}, card ${String(position + 1)} of ${String(DECK_CARDS.length)}${dead ? ", dead" : ""}. Right arrow picks, left arrow skips.`}
@@ -175,14 +270,33 @@ function DeckCard({ card, position, picked, dispatch }: { card: CatalogEntry; po
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
     >
-      <p className="deck-card__count">{`${String(position + 1)} / ${String(DECK_CARDS.length)}`}</p>
-      {dead ? (
-        <p className="deck-card__dead" data-testid="deck-card-dead">
-          Dead
-        </p>
-      ) : null}
+      <span className="deck-card__stamp deck-card__stamp--pick" aria-hidden="true">
+        Pick
+      </span>
+      <span className="deck-card__stamp deck-card__stamp--skip" aria-hidden="true">
+        Skip
+      </span>
+      <div className="deck-card__top">
+        <p className="deck-card__count lab-tag">{`Specimen ${specimenNumber(position)}`}</p>
+        {dead ? (
+          <p className="deck-card__dead" data-testid="deck-card-dead">
+            Dead
+          </p>
+        ) : (
+          <span className="deck-card__pulse lab-tag" aria-hidden="true">
+            Live
+          </span>
+        )}
+      </div>
       <h3 className="deck-card__name">{card.name}</h3>
       <p className="deck-card__description">{card.description}</p>
+      <p className="deck-card__types" aria-hidden="true">
+        {card.dataTypeTags.map((tag) => (
+          <span key={tag} className="deck-card__type">
+            {tag}
+          </span>
+        ))}
+      </p>
       <ul className="deck-card__moods" aria-label="Moods">
         {card.moodTags.map((mood) => (
           <li key={mood} className="deck-card__mood" data-mood={mood}>
@@ -196,16 +310,44 @@ function DeckCard({ card, position, picked, dispatch }: { card: CatalogEntry; po
   );
 }
 
+/** The copy of a card that flies off the top: decoration only. */
+function FlyingCard({ leaving, onDone }: { leaving: Leaving; onDone: () => void }): ReactElement {
+  const element = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    element.current?.style.setProperty("--deck-fly-from", `${String(leaving.fromX)}px`);
+  }, [leaving.fromX]);
+  return (
+    <div ref={element} className="deck-flying" data-direction={leaving.direction} data-dead={leaving.card.alive ? "false" : "true"} aria-hidden="true" onAnimationEnd={onDone}>
+      <span className="deck-flying__stamp">{leaving.direction === "pick" ? "On the slab" : "Back in the drawer"}</span>
+      <span className="deck-flying__name">{leaving.card.name}</span>
+      <span className="deck-flying__description">{leaving.card.description}</span>
+    </div>
+  );
+}
+
 function PairPanel(props: { summary: PairSummary; startDisabled: boolean; startLabel: string; onStart: () => void; onPutBack: () => void }): ReactElement {
   const { summary } = props;
+  const gauge = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    gauge.current?.style.setProperty("--pair-score", String(Math.max(0, Math.min(100, summary.score.score)) / 100));
+  }, [summary.score.score]);
   return (
     <section className="pair" data-testid="pair" aria-label="Your pair">
-      <h3 className="pair__title">{`${summary.a.name} + ${summary.b.name}`}</h3>
-      <p className="pair__score" data-testid="pair-score" data-score={String(summary.score.score)}>
-        <span className="pair__score-label">Pair_Score </span>
-        <span className="pair__score-value">{String(summary.score.score)}</span>
-        <span className="pair__score-scale"> / 100</span>
-      </p>
+      <h3 className="pair__title">
+        <span className="pair__part">{summary.a.name}</span>
+        <span className="pair__plus"> + </span>
+        <span className="pair__part">{summary.b.name}</span>
+      </h3>
+      <div className="pair__meter">
+        <p className="pair__score" data-testid="pair-score" data-score={String(summary.score.score)}>
+          <span className="pair__score-label">Pair_Score </span>
+          <span className="pair__score-value">{String(summary.score.score)}</span>
+          <span className="pair__score-scale"> / 100</span>
+        </p>
+        <div ref={gauge} className="pair__gauge" aria-hidden="true">
+          <span className="pair__gauge-fill" />
+        </div>
+      </div>
       <p className="pair__reason" data-testid="pair-reason">
         {summary.score.reason}
       </p>
@@ -215,12 +357,13 @@ function PairPanel(props: { summary: PairSummary; startDisabled: boolean; startL
         </p>
       ) : (
         <figure className="pair__example">
-          <figcaption>Worked example</figcaption>
+          <figcaption className="lab-tag">Worked example</figcaption>
           <p data-testid="worked-example">{summary.workedExample}</p>
         </figure>
       )}
       <div className="pair__actions">
         <button type="button" className="pair__start" data-testid="start" disabled={props.startDisabled} onClick={props.onStart}>
+          <span className="pair__start-bolt" aria-hidden="true" />
           {props.startLabel}
         </button>
         <button type="button" className="pair__put-back" data-testid="deck-put-back" onClick={props.onPutBack}>
