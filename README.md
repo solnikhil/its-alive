@@ -144,6 +144,8 @@ The three dead cards in the deck are [Quotable](https://github.com/lukePeavey/qu
 
 Creatures are generated through [OpenRouter](https://openrouter.ai/).
 
+Lettering: [Creepster](https://fonts.google.com/specimen/Creepster) by Sideshow (SIL Open Font License 1.1) and [Special Elite](https://fonts.google.com/specimen/Special+Elite) by Astigmatic (Apache License 2.0), self-hosted in `packages/page/src/fonts/` with their licence files.
+
 ## Licence
 
 MIT. See [`LICENSE`](LICENSE).
