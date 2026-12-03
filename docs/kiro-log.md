@@ -667,3 +667,27 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **What happened:** The user asked to run the Phase 0 gate on a free OpenRouter model instead of the four paid candidates. The CLI refused any id without a price, so `:free` ids could not run. Kiro's shell also cannot reach openrouter.ai (its sandbox proxy refuses the tunnel), so the run itself has to start from the user's terminal.
 - **What changed:** `tools/phase0/cost.ts` prices any well-formed `<vendor>/<model>:free` id at $0; the ledger still records every call and charges any non-zero cost the provider reports. A unit test pins which ids count as free. Free models are limited to 20 requests a minute and 50 a day account-wide (1,000 a day after $10 of lifetime credits), so one model's 10 Pairs (at most 30 calls) fit in a day; four free models do not without credits. Free ids seen on 2 Dec 2026 included `google/gemma-4-31b-it:free`, `nvidia/nemotron-3-ultra-550b-a55b:free` and `nvidia/nemotron-3.5-super-vl:free`.
 - **Links:** `tools/phase0/cost.ts`, `tools/phase0/cost.test.ts`, `tools/phase0/cli.ts`
+
+### 2026-12-03 21:44 IST — Phase 0 sandbox runner tolerates the Windows-injected environment names (user-approved loosening)
+
+- **Trigger:** spec change (sandbox rule loosened with the user's explicit approval)
+- **Kiro feature:** vibe session; steering (`sandbox-rules.md`)
+- **What happened:** On Windows every sandbox child came back as a host error, "the sandbox child's environment is not empty: HOMEDRIVE, HOMEPATH, LOGONSERVER, PATH, SYSTEMDRIVE, SYSTEMROOT, TEMP, USERDOMAIN, USERNAME, USERPROFILE, WINDIR", so no creature could be judged (12 of 14 `sandbox-runner.test.ts` tests failed on Node 26.13.1). Root cause: spawned with `env: {}`, libuv on Windows still adds these 11 names to the child's environment block, copying the values from the parent (its `required_vars` list). `node -e` under `--permission` with `env: {}` printed exactly these names. None is a secret, and creature code cannot read the environment: its `vm` context has no `process`.
+- **What changed:** Nikhil approved tolerating these names on Windows only. `tools/phase0/sandbox-runner.ts` adds `WINDOWS_INJECTED_ENV`, `MACOS_INJECTED_ENV`, `osInjectedEnv(platform)` and `leakedEnvNames(keys, platform)`; `OS_INJECTED_ENV` is now the running platform's list (macOS `__CF_USER_TEXT_ENCODING`, Windows the 11 names, Linux none). Any other name still refuses the child, on every platform. New tests pin each platform's list, that `OPENROUTER_API_KEY`, `IP_SALT`, `NODE_OPTIONS`, `HOME` and a differently cased `Path` are never tolerated anywhere, and that a real child on Linux reports an empty environment. `sandbox-runner.test.ts` and `evaluate.test.ts` pass on Windows (45 tests). `sandbox-rules.md` and `docs/node-permission-model.md` name the tolerated names per platform.
+- **Links:** files `tools/phase0/sandbox-runner.ts`, `tools/phase0/sandbox-runner.test.ts`, `.kiro/steering/sandbox-rules.md`, `docs/node-permission-model.md`
+
+### 2026-12-03 21:58 IST — The guard hook checked on Windows; its test no longer needs /bin/sh
+
+- **Trigger:** corrected mistake (test portability)
+- **Kiro feature:** hook (PreToolUse `guard-frame-policy.json`), vibe session
+- **What happened:** The guard's command (`npm run --silent check:node && npm run --silent hook:guard-frame-policy`) was run on Windows 11 in cmd.exe with tool-call JSON on stdin. It exited 2 with the reason for `allow-same-origin` added to `public/_headers` (absolute backslash, relative and forward-slash paths) and for `SANDBOX_TIMEOUT_MS` raised to 60,000 ms, and exited 0 with no output for an unrelated write. Its own test spawned `/bin/sh`, which Windows does not have, so 4 of its 5 tests failed there. In Windows PowerShell 5.1 the command does not parse (`&&` is not a statement separator before PowerShell 7) and exits 1, which a PreToolUse hook treats as a non-blocking failure; cmd.exe, PowerShell 7 and POSIX shells run it.
+- **What changed:** `scripts/hooks/guard-frame-policy.test.ts` runs the hook's command with `shell: true` (cmd.exe on Windows, /bin/sh elsewhere); all 5 tests pass on Windows. The hook command itself is unchanged.
+- **Links:** files `scripts/hooks/guard-frame-policy.test.ts`
+
+### 2026-12-03 22:05 IST — Credit lines shown as links
+
+- **Trigger:** spec change (part of task 29.1)
+- **Kiro feature:** vibe session
+- **What happened:** The run screen's inputs list showed each Credit_Line as plain text, although `/api/run` returns each Catalog link with it. R2.11 and R38.3 need a visible link to sunrise-sunset.org and the CC BY 4.0 credit for Open-Meteo.
+- **What changed:** `packages/page/src/credits/credit-line.tsx` (`CreditText`, `creditHref`) draws a Credit_Line as a link (`target="_blank"`, `rel="noopener noreferrer"`) when its link is an absolute http(s) URL, and as plain text otherwise; the text stays a React text child. `panels.tsx` uses it in the inputs list. The frame is untouched, so `npm run build` and `check:csp` pass with the same two Frame_Policy hashes. Task 29.1 stays open: replays and the Gallery do not exist yet, and the fossil label is still the inputs list's.
+- **Links:** files `packages/page/src/credits/credit-line.tsx`, `packages/page/src/credits/credit-line.css`, `packages/page/src/credits/credit-line.test.tsx`, `packages/page/src/panels/panels.tsx`, `packages/page/src/panels/panels.test.tsx`
