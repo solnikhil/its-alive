@@ -42,7 +42,7 @@ Other facts found while probing 26.13.1:
 
 - `-e` code runs under `--permission` with no file-read grant, and `--disallow-code-generation-from-strings` does not block it. It does block `eval` and `new Function` in the main realm and in every `vm` context.
 - `vm.Script` compiles source passed in by the embedder under `--disallow-code-generation-from-strings`; inside a context created with `codeGeneration: { strings: false, wasm: false }`, `eval` throws "Code generation from strings disallowed for this context".
-- Spawned with `env: {}`, a child on macOS still sees one variable, `__CF_USER_TEXT_ENCODING`, which the OS adds to every process. The runner tolerates that name only (`OS_INJECTED_ENV`).
+- Spawned with `env: {}`, a child on macOS still sees one variable, `__CF_USER_TEXT_ENCODING`, which the OS adds to every process. On Windows, libuv adds 11 names to every child's environment block, copying their values from the parent: `HOMEDRIVE`, `HOMEPATH`, `LOGONSERVER`, `PATH`, `SYSTEMDRIVE`, `SYSTEMROOT`, `TEMP`, `USERDOMAIN`, `USERNAME`, `USERPROFILE` and `WINDIR` (observed on Node 26.13.1, 3 Dec 2026). The runner tolerates exactly the names of the platform it runs on (`osInjectedEnv`, `OS_INJECTED_ENV`) and none on Linux.
 - Inherited stdio pipes keep working under `--permission` without `--allow-net`, so the runner's frame protocol over stdin/stdout needs no grant.
 
 ## Isolation layers of the Phase 0 sandbox runner

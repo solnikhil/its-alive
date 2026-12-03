@@ -12,7 +12,7 @@ import { FAULT_KINDS, checkBothInputsRead, checkNoFaults, type JsonValue } from 
 import { HARNESS_FAULT_KINDS } from "@its-alive/shared/harness-protocol";
 
 import type { ExecutionRequest, SandboxExecution, SandboxRan } from "./sandbox-runner.ts";
-import { OS_INJECTED_ENV, SANDBOX_TIMEOUT_MS, runExecution, sandboxRuntimeProblem } from "./sandbox-runner.ts";
+import { OS_INJECTED_ENV, SANDBOX_TIMEOUT_MS, WINDOWS_INJECTED_ENV, leakedEnvNames, osInjectedEnv, runExecution, sandboxRuntimeProblem } from "./sandbox-runner.ts";
 
 const SAMPLES = { A: { features: [{ mag: 4.2, place: "Ridgecrest" }] }, B: [{ title: "Ozymandias", lines: ["I met a traveller"] }] } as const satisfies Record<"A" | "B", JsonValue>;
 
@@ -169,6 +169,44 @@ describe("runExecution: the child's environment", () => {
     } finally {
       delete process.env.ITS_ALIVE_SANDBOX_TEST_MARKER;
     }
+  });
+});
+
+describe("the tolerated OS-injected environment names", () => {
+  it("tolerates libuv's Windows names on Windows only", () => {
+    expect(leakedEnvNames(WINDOWS_INJECTED_ENV, "win32")).toEqual([]);
+    expect(leakedEnvNames(WINDOWS_INJECTED_ENV, "linux")).toEqual([...WINDOWS_INJECTED_ENV]);
+    expect(leakedEnvNames(WINDOWS_INJECTED_ENV, "darwin")).toEqual([...WINDOWS_INJECTED_ENV]);
+  });
+
+  it("tolerates macOS's one name on macOS only", () => {
+    expect(leakedEnvNames(["__CF_USER_TEXT_ENCODING"], "darwin")).toEqual([]);
+    expect(leakedEnvNames(["__CF_USER_TEXT_ENCODING"], "win32")).toEqual(["__CF_USER_TEXT_ENCODING"]);
+    expect(leakedEnvNames(["__CF_USER_TEXT_ENCODING"], "linux")).toEqual(["__CF_USER_TEXT_ENCODING"]);
+  });
+
+  it("tolerates nothing on Linux", () => {
+    expect(osInjectedEnv("linux")).toEqual([]);
+    expect(leakedEnvNames(["PATH"], "linux")).toEqual(["PATH"]);
+  });
+
+  it("never tolerates a secret or any other name, on any platform", () => {
+    for (const platform of ["win32", "darwin", "linux", "freebsd"] as const) {
+      expect(leakedEnvNames(["OPENROUTER_API_KEY", "IP_SALT", "NODE_OPTIONS", "Path", "HOME", ...osInjectedEnv(platform)], platform)).toEqual([
+        "OPENROUTER_API_KEY",
+        "IP_SALT",
+        "NODE_OPTIONS",
+        "Path",
+        "HOME",
+      ]);
+    }
+  });
+
+  it("matches what this platform's real empty-environment child reports", async () => {
+    const execution = ran(await runExecution(setupRequest(GOOD)));
+    const keys = execution.diagnostics.childEnvKeys ?? [];
+    expect(leakedEnvNames(keys)).toEqual([]);
+    if (process.platform === "linux") expect(keys).toEqual([]);
   });
 });
 

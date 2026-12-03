@@ -11,8 +11,10 @@
 //    another process.
 // 2. An empty environment (`env: {}`): OPENROUTER_API_KEY and every other
 //    variable of the parent are absent. macOS still injects
-//    `__CF_USER_TEXT_ENCODING` into every process it starts; that is the only
-//    name tolerated (OS_INJECTED_ENV).
+//    `__CF_USER_TEXT_ENCODING` into every process it starts, and on Windows
+//    libuv adds its 11 required names (SYSTEMROOT, PATH, USERNAME, ...);
+//    only those names, and only on their own platform, are tolerated
+//    (osInjectedEnv, OS_INJECTED_ENV). Linux tolerates none.
 // 3. Node's permission model: `--permission` with no `--allow-*` grant, on
 //    Node 26.13.1 or later, where it also denies the network (TCP, Unix
 //    domain sockets, UDP, DNS, fetch, WebSocket) as well as the file system,
@@ -104,8 +106,45 @@ export const SANDBOX_NODE_FLAGS: readonly string[] = [
 /** Permission scopes the child must report as denied. */
 export const SANDBOX_PERMISSION_SCOPES: readonly string[] = ["fs", "fs.read", "fs.write", "child", "worker", "net", "inspector", "wasi", "addon"];
 
-/** Environment names the operating system adds to every process it starts, even with an empty environment. */
-export const OS_INJECTED_ENV: readonly string[] = ["__CF_USER_TEXT_ENCODING"];
+/** The name macOS adds to every process it starts, even with an empty environment. */
+export const MACOS_INJECTED_ENV: readonly string[] = ["__CF_USER_TEXT_ENCODING"];
+
+/**
+ * The names libuv adds on Windows to every child's environment block, even
+ * with `env: {}`, copying each value from the parent (libuv's
+ * `required_vars` in `src/win/process.c`). None is a secret, and creature
+ * code cannot read the environment: the `vm` context has no `process`.
+ * User-approved on 3 Dec 2026 (docs/kiro-log.md).
+ */
+export const WINDOWS_INJECTED_ENV: readonly string[] = [
+  "HOMEDRIVE",
+  "HOMEPATH",
+  "LOGONSERVER",
+  "PATH",
+  "SYSTEMDRIVE",
+  "SYSTEMROOT",
+  "TEMP",
+  "USERDOMAIN",
+  "USERNAME",
+  "USERPROFILE",
+  "WINDIR",
+];
+
+/** The environment names tolerated in a sandbox child on `platform`: macOS's one name, Windows's libuv names, none elsewhere. */
+export function osInjectedEnv(platform: NodeJS.Platform = process.platform): readonly string[] {
+  if (platform === "darwin") return MACOS_INJECTED_ENV;
+  if (platform === "win32") return WINDOWS_INJECTED_ENV;
+  return [];
+}
+
+/** Environment names the operating system adds to every process it starts on this platform, even with an empty environment. */
+export const OS_INJECTED_ENV: readonly string[] = osInjectedEnv();
+
+/** The child's environment names that are not tolerated on `platform` (an empty list when the environment passes). */
+export function leakedEnvNames(envKeys: readonly string[], platform: NodeJS.Platform = process.platform): string[] {
+  const tolerated = osInjectedEnv(platform);
+  return envKeys.filter((key) => !tolerated.includes(key));
+}
 
 export const SANDBOX_LIMITS = {
   /** Largest frame either side sends or accepts (length header checked before the payload is buffered). */
@@ -246,7 +285,7 @@ function encodeFrame(frame: ParentFrame): Buffer {
 function permissionProblem(frame: Extract<ChildFrame, { t: "booted" }>): string | undefined {
   const held = SANDBOX_PERMISSION_SCOPES.filter((scope) => frame.permissions[scope] !== false);
   if (held.length > 0) return `the sandbox child holds or could not check permission scopes: ${held.join(", ")}`;
-  const leaked = frame.envKeys.filter((key) => !OS_INJECTED_ENV.includes(key));
+  const leaked = leakedEnvNames(frame.envKeys);
   if (leaked.length > 0) return `the sandbox child's environment is not empty: ${leaked.join(", ")}`;
   if (sandboxRuntimeProblem(frame.node) !== undefined) return `the sandbox child runs Node ${frame.node}, older than ${SANDBOX_MIN_NODE}`;
   return undefined;
