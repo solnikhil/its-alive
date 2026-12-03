@@ -1,5 +1,7 @@
-/* The Panels (task 26.1). Stacked on narrow screens; side by side from
-   1,024 px (R32.1, PANELS_SIDE_BY_SIDE_MIN_WIDTH_PX in panels.tsx). */
+/* The Panels (task 26.1): three lab monitors. Stacked on narrow screens;
+   side by side from 1,024 px (R32.1, PANELS_SIDE_BY_SIDE_MIN_WIDTH_PX in
+   panels.tsx). The receiving panel's lamp pulses; not under reduced
+   motion. */
 
 .panels {
   display: grid;
@@ -11,8 +13,10 @@
   padding: 0.4rem 0.8rem;
   justify-self: start;
   border-radius: 0.4rem;
-  border: 1px solid var(--lab-bolt);
+  border: 1px dashed var(--lab-bolt);
+  background: rgb(255 216 74 / 0.06);
   color: var(--lab-bolt);
+  font-family: var(--lab-font-type);
   font-weight: 700;
 }
 
@@ -34,12 +38,19 @@
   min-height: 12rem;
   border-radius: 0.75rem;
   border: 2px solid var(--lab-line);
-  background: var(--lab-panel);
+  background:
+    repeating-linear-gradient(0deg, rgb(125 255 106 / 0.025) 0 1px, transparent 1px 3px),
+    #08110c;
+  box-shadow: inset 0 0 1.5rem rgb(0 0 0 / 0.6);
   overflow: hidden;
+  transition: border-color 0.2s ease-out, box-shadow 0.2s ease-out;
 }
 
 .panel[data-active="true"] {
   border-color: var(--lab-alive);
+  box-shadow:
+    inset 0 0 1.5rem rgb(0 0 0 / 0.5),
+    0 0 1.2rem rgb(125 255 106 / 0.25);
 }
 
 .panel__header {
@@ -48,13 +59,43 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: var(--lab-panel-deep);
+  border-bottom: 1px solid var(--lab-line);
+  background: var(--lab-panel);
 }
 
 .panel__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
-  font-size: 0.95rem;
-  letter-spacing: 0.12em;
+  font: 400 0.95rem / 1 var(--lab-font-type);
+  letter-spacing: 0.16em;
+  color: var(--lab-stitch);
+}
+
+/* The monitor's lamp: dim until text arrives, lit while receiving. */
+.panel__title::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--lab-line-bright);
+}
+
+.panel[data-active="true"] .panel__title::before {
+  background: var(--lab-alive);
+  box-shadow: 0 0 0.6rem var(--lab-alive);
+  animation: panel-lamp 1s ease-in-out infinite;
+}
+
+@keyframes panel-lamp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 
 .panel__receiving {
@@ -73,23 +114,49 @@
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 0.85rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #c9f7c1;
+  font: 0.85rem/1.5 var(--lab-font-mono);
+}
+
+.panel__text:empty::before {
+  content: "awaiting signal…";
+  color: var(--lab-muted);
+  font-style: italic;
 }
 
 .inputs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+@media (min-width: 640px) {
+  .inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .inputs__item {
-  padding: 0.4rem 0.75rem;
-  border-radius: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.6rem;
   border: 1px solid var(--lab-line);
+  border-left: 4px solid var(--lab-line-bright);
   background: var(--lab-panel-deep);
+}
+
+.inputs__item[data-source="live"] {
+  border-left-color: var(--lab-alive);
+}
+
+.inputs__item[data-source="fossil"] {
+  border-left-color: var(--lab-bolt);
+}
+
+.inputs__item[data-source="failed"] {
+  border-left-color: var(--lab-dead);
 }
 
 .inputs__name {
@@ -114,6 +181,15 @@
 
 .inputs__credit {
   display: block;
+  margin-top: 0.2rem;
   font-size: 0.8rem;
   color: var(--lab-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel[data-active="true"] .panel__title::before {
+    animation: none;
+    transition: none;
+  }
 }

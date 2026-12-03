@@ -1,0 +1,322 @@
+/* The operating table (lab-bench.tsx). The seam's state is data-seam on
+   the section: empty, stitching, alive or torn. Each step carries
+   data-step-status: waiting, current, done or failed. */
+
+.bench {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border-radius: var(--lab-radius);
+  border: 1px solid var(--lab-line);
+  background:
+    linear-gradient(180deg, rgb(231 215 181 / 0.05), transparent 30%),
+    var(--lab-panel-deep);
+  box-shadow: var(--lab-shadow);
+}
+
+.bench__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bench__title {
+  margin: 0;
+  font: 400 clamp(1.5rem, 3.5vw, 1.9rem) / 1 var(--lab-font-display);
+  letter-spacing: 0.05em;
+  color: var(--lab-stitch);
+}
+
+.bench__attempt {
+  margin: 0;
+  color: var(--lab-bolt);
+}
+
+/* --- The table: part A, the seam, part B ------------------------------- */
+
+.bench__table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(3rem, 0.8fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.bench__part {
+  display: grid;
+  gap: 0.2rem;
+  min-height: 4.5rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.6rem;
+  border: 2px solid var(--lab-line-bright);
+  background: var(--lab-panel-raised);
+}
+
+.bench__part--a {
+  transform: rotate(-1.5deg);
+}
+
+.bench__part--b {
+  transform: rotate(1.5deg);
+  text-align: right;
+}
+
+.bench__name {
+  font: 400 clamp(1.1rem, 2.8vw, 1.45rem) / 1.1 var(--lab-font-display);
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+.bench[data-seam="empty"] .bench__name {
+  color: var(--lab-muted);
+}
+
+.bench__seam {
+  position: relative;
+  height: 2.5rem;
+}
+
+.bench__thread {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bench__thread-line,
+.bench__thread-cross {
+  fill: none;
+  stroke: var(--lab-stitch);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.bench__thread-line {
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  opacity: 0.6;
+}
+
+.bench__thread-cross {
+  stroke-width: 3;
+}
+
+.bench[data-seam="empty"] .bench__thread {
+  opacity: 0.25;
+}
+
+.bench[data-seam="stitching"] .bench__thread-cross {
+  stroke-dasharray: 30;
+  animation: bench-stitch 1.8s linear infinite;
+}
+
+.bench[data-seam="stitching"] .bench__thread-line {
+  animation: bench-thread 0.9s linear infinite;
+}
+
+.bench[data-seam="alive"] .bench__thread-line,
+.bench[data-seam="alive"] .bench__thread-cross {
+  stroke: var(--lab-alive);
+  opacity: 1;
+  filter: drop-shadow(0 0 4px rgb(125 255 106 / 0.8));
+}
+
+.bench[data-seam="alive"] .bench__part {
+  border-color: var(--lab-alive);
+  box-shadow: 0 0 1.2rem rgb(125 255 106 / 0.3);
+}
+
+.bench[data-seam="torn"] .bench__thread {
+  opacity: 0.6;
+}
+
+.bench[data-seam="torn"] .bench__thread-line {
+  stroke: var(--lab-danger);
+  stroke-dasharray: 2 14;
+}
+
+.bench[data-seam="torn"] .bench__thread-cross {
+  stroke: var(--lab-danger);
+  stroke-dasharray: 4 26;
+}
+
+.bench[data-seam="torn"] .bench__part {
+  border-color: var(--lab-dead);
+  filter: grayscale(0.7);
+}
+
+.bench[data-seam="torn"] .bench__part--a {
+  transform: rotate(-4deg) translateX(-0.4rem);
+}
+
+.bench[data-seam="torn"] .bench__part--b {
+  transform: rotate(4deg) translateX(0.4rem);
+}
+
+/* The needle: hidden unless the seam is being stitched. */
+.bench__needle {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1.4rem;
+  height: 0.25rem;
+  margin-top: -0.125rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--lab-stone-light), #f4f7f5);
+  box-shadow: 0 0 0.6rem rgb(255 216 74 / 0.8);
+  opacity: 0;
+}
+
+.bench[data-seam="stitching"] .bench__needle {
+  opacity: 1;
+  animation: bench-needle 1.8s ease-in-out infinite;
+}
+
+@keyframes bench-stitch {
+  from {
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes bench-thread {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@keyframes bench-needle {
+  0% {
+    left: 0;
+    transform: translateY(-0.4rem) rotate(-20deg);
+  }
+  25% {
+    transform: translateY(0.4rem) rotate(20deg);
+  }
+  50% {
+    left: calc(100% - 1.4rem);
+    transform: translateY(-0.4rem) rotate(-20deg);
+  }
+  75% {
+    transform: translateY(0.4rem) rotate(20deg);
+  }
+  100% {
+    left: 0;
+    transform: translateY(-0.4rem) rotate(-20deg);
+  }
+}
+
+/* --- The steps --------------------------------------------------------- */
+
+.bench__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.bench__step {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--lab-line);
+  color: var(--lab-muted);
+  font-size: 0.9rem;
+}
+
+.bench__step-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  font-family: var(--lab-font-type);
+  font-size: 0.8rem;
+}
+
+.bench__step[data-step-status="done"] {
+  color: var(--lab-alive);
+  border-color: rgb(125 255 106 / 0.4);
+}
+
+.bench__step[data-step-status="done"] .bench__step-number {
+  background: var(--lab-alive);
+  border-color: var(--lab-alive);
+  color: var(--lab-ink);
+}
+
+.bench__step[data-step-status="current"] {
+  color: var(--lab-bolt);
+  border-color: var(--lab-bolt);
+  background: rgb(255 216 74 / 0.07);
+}
+
+.bench__step[data-step-status="current"] .bench__step-number {
+  animation: bench-pulse 1.4s ease-in-out infinite;
+}
+
+.bench__step[data-step-status="failed"] {
+  color: var(--lab-danger);
+  border-color: var(--lab-danger);
+  background: rgb(255 154 134 / 0.07);
+}
+
+@keyframes bench-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 216 74 / 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 0.4rem rgb(255 216 74 / 0);
+  }
+}
+
+/* The run-status line, under the steps. */
+.bench .run-screen__status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.bench[data-seam="alive"] .run-screen__status {
+  color: var(--lab-alive);
+}
+
+.bench[data-seam="torn"] .run-screen__status {
+  color: var(--lab-danger);
+}
+
+@media (max-width: 30rem) {
+  .bench__table {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+
+  .bench__part--b {
+    text-align: left;
+  }
+
+  .bench__seam {
+    height: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bench *,
+  .bench *::before,
+  .bench *::after {
+    animation: none !important;
+  }
+
+  .bench[data-seam="stitching"] .bench__needle {
+    left: calc(50% - 0.7rem);
+  }
+}

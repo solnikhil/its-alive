@@ -1,28 +1,146 @@
-/* The run screen's layout (Phase 3). The Locked_Frame embed is styled from
-   its container only: the iframe keeps exactly the attributes R15.2 allows. */
+/* The run screen's layout. Mobile first; from 1,024 px the chamber puts the
+   verdict and the specimen tank side by side. The Locked_Frame embed is
+   styled from its container only: the iframe keeps exactly the attributes
+   R15.2 allows. */
 
 .run-screen {
   display: grid;
-  gap: 1.25rem;
+  gap: 1.5rem;
   max-width: 80rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+  padding: 1.25rem 1rem 2.5rem;
 }
 
+@media (min-width: 640px) {
+  .run-screen {
+    padding: 1.75rem 1.5rem 3rem;
+  }
+}
+
+/* --- The hero ---------------------------------------------------------- */
+
 .run-screen__header {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0.25rem;
   text-align: center;
 }
 
-.run-screen__title {
+.run-screen__kicker {
   margin: 0;
+  color: var(--lab-stitch);
+}
+
+.run-screen__title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+  margin: 0;
+  font: 400 clamp(3.2rem, 11vw, 7rem) / 0.95 var(--lab-font-display);
+  letter-spacing: 0.04em;
+}
+
+.run-screen__wordmark {
   color: var(--lab-alive);
-  font: 900 clamp(2rem, 6vw, 3.5rem) / 1 Impact, "Arial Black", system-ui, sans-serif;
-  letter-spacing: 0.05em;
+  text-shadow:
+    0 0 0.5rem rgb(125 255 106 / 0.55),
+    0 0 2rem rgb(125 255 106 / 0.35),
+    0 0.3rem 0 var(--lab-alive-deep),
+    0 0.45rem 0.6rem rgb(0 0 0 / 0.7);
+  animation: run-screen-hum 4s ease-in-out infinite;
+}
+
+/* The coils' bolts either side of the wordmark. */
+.run-screen__bolt {
+  flex: none;
+  width: clamp(1.4rem, 4vw, 2.6rem);
+  height: clamp(3rem, 9vw, 5.5rem);
+  background: linear-gradient(180deg, #fff6bf, var(--lab-bolt));
+  clip-path: polygon(58% 0, 10% 58%, 44% 58%, 32% 100%, 90% 38%, 55% 38%);
+  filter: drop-shadow(0 0 0.6rem rgb(255 216 74 / 0.7));
+  animation: run-screen-arc 3s ease-in-out infinite;
+}
+
+.run-screen__bolt--right {
+  transform: scaleX(-1);
+  animation-delay: 1.5s;
+}
+
+@keyframes run-screen-hum {
+  0%,
+  100% {
+    text-shadow:
+      0 0 0.5rem rgb(125 255 106 / 0.55),
+      0 0 2rem rgb(125 255 106 / 0.35),
+      0 0.3rem 0 var(--lab-alive-deep),
+      0 0.45rem 0.6rem rgb(0 0 0 / 0.7);
+  }
+  50% {
+    text-shadow:
+      0 0 0.7rem rgb(125 255 106 / 0.75),
+      0 0 3rem rgb(125 255 106 / 0.5),
+      0 0.3rem 0 var(--lab-alive-deep),
+      0 0.45rem 0.6rem rgb(0 0 0 / 0.7);
+  }
+}
+
+@keyframes run-screen-arc {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .run-screen__tagline {
-  margin: 0.4rem 0 0;
+  margin: 0;
+  max-width: 40rem;
+  color: var(--lab-text);
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+}
+
+.run-screen__how {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
   color: var(--lab-muted);
+  font-size: 0.92rem;
+}
+
+.run-screen__how li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.run-screen__how-step {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--lab-stitch);
+  color: var(--lab-stitch);
+  font-family: var(--lab-font-type);
+  font-size: 0.8rem;
+}
+
+/* --- Status, alerts, publish, repairs ---------------------------------- */
+
+.run-screen__status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .run-screen__status {
@@ -30,17 +148,40 @@
   font-weight: 700;
 }
 
+.run-screen__meet {
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem;
+  border-radius: 999px;
+  border: 2px solid var(--lab-stitch);
+  background: transparent;
+  color: var(--lab-stitch);
+  font-family: var(--lab-font-type);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.run-screen__meet:hover {
+  background: rgb(231 215 181 / 0.1);
+}
+
+[data-run-status="alive"] .run-screen__meet {
+  border-color: var(--lab-alive);
+  color: var(--lab-alive);
+}
+
 .run-screen__alert {
   margin: 0;
   padding: 0.6rem 0.9rem;
   border-radius: 0.5rem;
   border: 1px solid var(--lab-danger);
+  background: rgb(255 154 134 / 0.08);
   color: var(--lab-danger);
 }
 
 .run-screen__publish {
   margin: 0;
   color: var(--lab-muted);
+  font-size: 0.9rem;
 }
 
 .run-screen__repairs {
@@ -53,23 +194,161 @@
 }
 
 .run-screen__repairs li {
-  padding: 0.25rem 0.7rem;
+  padding: 0.25rem 0.8rem;
   border-radius: 999px;
-  border: 1px solid var(--lab-bolt);
+  border: 1px dashed var(--lab-bolt);
+  background: rgb(255 216 74 / 0.06);
   color: var(--lab-bolt);
-  font-size: 0.9rem;
+  font-family: var(--lab-font-type);
+  font-size: 0.85rem;
+}
+
+/* --- The chamber: verdict and specimen tank ---------------------------- */
+
+.chamber {
+  display: grid;
+  gap: 1.25rem;
+  scroll-margin-top: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .chamber {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+}
+
+.chamber__verdict {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.chamber-waiting {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1.25rem;
+  border-radius: var(--lab-radius);
+  border: 1px dashed var(--lab-line-bright);
+  background: rgb(0 0 0 / 0.2);
+}
+
+.chamber-waiting__title {
+  margin: 0;
+  font: 400 1.7rem / 1.1 var(--lab-font-display);
+  letter-spacing: 0.04em;
+  color: var(--lab-stitch);
+}
+
+.chamber-waiting[data-waiting="active"] .chamber-waiting__title {
+  color: var(--lab-bolt);
+}
+
+.chamber-waiting__text {
+  margin: 0;
+  color: var(--lab-muted);
 }
 
 .run-screen__creature {
-  border-radius: 1rem;
-  border: 2px solid var(--lab-line);
+  display: grid;
+  gap: 0.4rem;
+}
+
+.run-screen__creature-label {
+  margin: 0;
+}
+
+/* The tank: glass, rivets and a green glow once something lives in it. */
+.run-screen__tank {
+  position: relative;
+  border-radius: 1.1rem;
+  border: 3px solid var(--lab-line-bright);
   background: var(--lab-panel-deep);
+  box-shadow:
+    inset 0 0 2rem rgb(0 0 0 / 0.6),
+    var(--lab-shadow);
   overflow: hidden;
+}
+
+.run-screen__tank::before,
+.run-screen__tank::after {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  z-index: 1;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #c9d3ce, #4b5650);
+  pointer-events: none;
+}
+
+.run-screen__tank::before {
+  left: 0.5rem;
+}
+
+.run-screen__tank::after {
+  right: 0.5rem;
+}
+
+.chamber[data-chamber="alive"] .run-screen__tank {
+  border-color: var(--lab-alive);
+  box-shadow:
+    inset 0 0 2rem rgb(0 0 0 / 0.4),
+    0 0 2.5rem rgb(125 255 106 / 0.35),
+    var(--lab-shadow);
+}
+
+.chamber[data-chamber="buried"] .run-screen__tank {
+  border-color: var(--lab-stone);
+  filter: grayscale(0.6);
 }
 
 .run-screen__creature iframe {
   display: block;
   width: 100%;
-  min-height: 24rem;
+  min-height: 26rem;
   border: 0;
+}
+
+/* Over the tank while nothing lives in it. Pointer events pass through. */
+.run-screen__tank-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  background:
+    radial-gradient(ellipse at 50% 60%, rgb(125 255 106 / 0.08), transparent 60%),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 6px),
+    var(--lab-panel-deep);
+  color: var(--lab-muted);
+  font: 400 1.5rem / 1.2 var(--lab-font-display);
+  letter-spacing: 0.05em;
+  text-align: center;
+  pointer-events: none;
+}
+
+.chamber[data-chamber="active"] .run-screen__tank-empty {
+  color: var(--lab-bolt);
+  animation: run-screen-bubble 2.4s ease-in-out infinite;
+}
+
+@keyframes run-screen-bubble {
+  0%,
+  100% {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  50% {
+    background-position: 0 -0.75rem, 0 0, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-screen__wordmark,
+  .run-screen__bolt,
+  .run-screen__tank-empty {
+    animation: none !important;
+  }
 }

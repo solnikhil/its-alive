@@ -1,0 +1,44 @@
+// The operating table's steps and seam (lab-bench.tsx), from each
+// controller state.
+
+import { describe, expect, it } from "vitest";
+import type { ControllerState } from "./controller.ts";
+import { BENCH_STEPS, benchSteps, seamOf } from "./lab-bench.tsx";
+
+const run = { pair: { a: "usgs-earthquakes", b: "poetrydb" }, startedAt: 0, deadlineAt: 300_000 } as const;
+const statuses = (state: ControllerState): string[] => benchSteps(state).map((step) => step.status);
+
+describe("benchSteps", () => {
+  it("has the five steps in Run order", () => {
+    expect(BENCH_STEPS.map((step) => step.key)).toEqual(["fetch", "generate", "parse", "run", "check"]);
+  });
+
+  it("waits on every step before a Run and marks every step done once it lives", () => {
+    expect(statuses({ status: "idle" })).toEqual(["waiting", "waiting", "waiting", "waiting", "waiting"]);
+    expect(statuses({ status: "alive", runId: "r", attempt: 0, endedAt: 1, expectedResult: [], publish: "sending", ...run })).toEqual(["done", "done", "done", "done", "done"]);
+  });
+
+  it("marks the steps before the current Stage done and the current one current", () => {
+    expect(statuses({ status: "active", stage: "parse", attempt: 0, runId: "r", ...run })).toEqual(["done", "done", "current", "waiting", "waiting"]);
+    expect(statuses({ status: "active", stage: "fetch", attempt: 0, runId: null, ...run })).toEqual(["current", "waiting", "waiting", "waiting", "waiting"]);
+  });
+
+  it("lights the writing step for a repair", () => {
+    expect(statuses({ status: "active", stage: "repair", attempt: 1, runId: "r", ...run })).toEqual(["done", "current", "waiting", "waiting", "waiting"]);
+  });
+
+  it("marks the Stage a Run was buried at failed", () => {
+    const buried: ControllerState = { status: "buried", runId: "r", attempt: 2, endedAt: 9, stage: "check", check: { number: 4, name: "button does something" }, errorType: "check-failed", errorText: "x", publish: "sending", ...run };
+    expect(statuses(buried)).toEqual(["done", "done", "done", "done", "failed"]);
+    expect(statuses({ ...buried, stage: "fetch", check: null, errorType: "out-of-quota" })).toEqual(["failed", "waiting", "waiting", "waiting", "waiting"]);
+  });
+});
+
+describe("seamOf", () => {
+  it("is empty, stitching, alive or torn with the Run", () => {
+    expect(seamOf({ status: "idle" })).toBe("empty");
+    expect(seamOf({ status: "active", stage: "generate", attempt: 0, runId: "r", ...run })).toBe("stitching");
+    expect(seamOf({ status: "alive", runId: "r", attempt: 0, endedAt: 1, expectedResult: [], publish: "none", ...run })).toBe("alive");
+    expect(seamOf({ status: "buried", runId: null, attempt: 0, endedAt: 1, stage: "fetch", check: null, errorType: "out-of-quota", errorText: "x", publish: "none", ...run })).toBe("torn");
+  });
+});

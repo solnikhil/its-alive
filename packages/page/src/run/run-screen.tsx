@@ -20,10 +20,13 @@
 // Attempt, kind and failed check; the Tombstone carries its error type.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
+import { CreditsFooter } from "../credits/credits-footer.tsx";
 import { Deck } from "../deck/deck.tsx";
 import { InputSources, Panels } from "../panels/panels.tsx";
+import { useReducedMotion } from "../reduced-motion.ts";
 import { AliveBadge, Celebration } from "../verdict/alive-moment.tsx";
 import { BurialScene } from "../verdict/burial-scene.tsx";
+import { LabBench } from "./lab-bench.tsx";
 import type { ControllerState, RunPair } from "./controller.ts";
 import { INITIAL_STATE } from "./controller.ts";
 import type { FrameHost } from "./frame-host.ts";
@@ -144,17 +147,62 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
 
   const state = snapshot.controller;
   const publish = describePublish(state, snapshot.publishText);
+  const reduced = useReducedMotion();
+  const chamber = useRef<HTMLElement | null>(null);
+
+  // The screen never scrolls by itself. A Run that lives offers a button
+  // that brings the chamber into view, so the visitor chooses when to look.
+  const meetCreature = useCallback(() => {
+    const target = chamber.current;
+    if (target !== null && typeof target.scrollIntoView === "function") target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [reduced]);
+
   return (
-    <main className="run-screen">
+    <main className="run-screen" data-run-status={state.status}>
       <header className="run-screen__header">
-        <h1 className="run-screen__title">IT&apos;S ALIVE!</h1>
+        <p className="run-screen__kicker lab-tag">The Frankenstein API lab</p>
+        <h1 className="run-screen__title">
+          <span className="run-screen__bolt run-screen__bolt--left" aria-hidden="true" />
+          <span className="run-screen__wordmark">IT&apos;S ALIVE!</span>
+          <span className="run-screen__bolt run-screen__bolt--right" aria-hidden="true" />
+        </h1>
         <p className="run-screen__tagline">Match two free APIs. The lab stitches a creature from their live data and checks whether it lives.</p>
+        <ol className="run-screen__how" aria-label="How it works">
+          <li>
+            <span className="run-screen__how-step" aria-hidden="true">
+              1
+            </span>
+            Pick two API cards from the Morgue
+          </li>
+          <li>
+            <span className="run-screen__how-step" aria-hidden="true">
+              2
+            </span>
+            A model stitches a creature from their live data
+          </li>
+          <li>
+            <span className="run-screen__how-step" aria-hidden="true">
+              3
+            </span>
+            Six checks: ALIVE, or buried in the Graveyard
+          </li>
+        </ol>
       </header>
+
       <Deck onStart={start} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start" : "Start another"} />
 
-      <p className="run-screen__status" data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
-        {describeStatus(state)}
-      </p>
+      <LabBench state={state}>
+        <div className="run-screen__status-row">
+          <p className="run-screen__status" data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
+            {describeStatus(state)}
+          </p>
+          {state.status === "alive" || state.status === "buried" ? (
+            <button type="button" className="run-screen__meet" onClick={meetCreature}>
+              {state.status === "alive" ? "Meet the creature" : "Visit the grave"}
+            </button>
+          ) : null}
+        </div>
+      </LabBench>
 
       <InputSources pair={state.status === "idle" ? null : state.pair} inputs={snapshot.inputs} />
 
@@ -169,21 +217,53 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
       ) : null}
 
       {state.status === "alive" ? <Celebration key={state.runId} clock={environment.clock} /> : null}
-      {state.status === "alive" ? <AliveBadge attempt={state.attempt} /> : null}
-      {state.status === "buried" ? <BurialScene state={state} /> : null}
 
-      {publish === null ? null : (
-        <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
-          {publish}
-        </p>
-      )}
+      <section ref={chamber} className="chamber" data-chamber={state.status} aria-label="The chamber">
+        <div className="chamber__verdict">
+          {state.status === "alive" ? <AliveBadge attempt={state.attempt} /> : null}
+          {state.status === "buried" ? <BurialScene state={state} /> : null}
+          {state.status === "idle" || state.status === "active" ? <ChamberWaiting status={state.status} /> : null}
 
-      {snapshot.player?.status === "failed" ? <p className="run-screen__alert" role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
+          {publish === null ? null : (
+            <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
+              {publish}
+            </p>
+          )}
 
-      <section className="run-screen__creature" aria-label="The creature">
-        <LockedFrame title="The lab's locked frame" frameRef={iframe} />
+          {snapshot.player?.status === "failed" ? <p className="run-screen__alert" role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
+        </div>
+
+        <section className="run-screen__creature" aria-label="The creature">
+          <p className="run-screen__creature-label lab-tag" aria-hidden="true">
+            Specimen tank · locked, no network
+          </p>
+          <div className="run-screen__tank">
+            <LockedFrame title="The lab's locked frame" frameRef={iframe} />
+            {state.status === "alive" ? null : (
+              <p className="run-screen__tank-empty" aria-hidden="true">
+                {state.status === "buried" ? "Nothing woke up in here." : state.status === "active" ? "The creature wakes in here." : "The tank is empty."}
+              </p>
+            )}
+          </div>
+        </section>
       </section>
+
+      <CreditsFooter />
     </main>
+  );
+}
+
+/** What the verdict side of the chamber says before there is a verdict. */
+function ChamberWaiting({ status }: { readonly status: "idle" | "active" }): ReactElement {
+  return (
+    <div className="chamber-waiting" data-waiting={status}>
+      <p className="chamber-waiting__title">{status === "idle" ? "No creature yet" : "Hold your breath…"}</p>
+      <p className="chamber-waiting__text">
+        {status === "idle"
+          ? "Put two cards on the slab and press Start. A creature that passes all six checks is declared ALIVE; one that fails is buried with its cause of death."
+          : "The lab is stitching. When the checks are done, the verdict lands here."}
+      </p>
+    </div>
   );
 }
 
