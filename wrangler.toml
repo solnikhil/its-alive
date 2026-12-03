@@ -44,13 +44,13 @@ not_found_handling = "single-page-application"
 html_handling = "auto-trailing-slash"
 
 # The one D1 database (R27.1). Schema: migrations/0001_init.sql.
-# PLACEHOLDER: database_id must be replaced with the id printed by
-# `npx wrangler d1 create its-alive` at the first deploy (checkpoint task 15,
-# with the user's approval). Local development and the tests never use it.
+# database_id is the remote database `npx wrangler d1 create its-alive`
+# created for the first deploy (checkpoint task 15). It is not a secret.
+# Local development and the tests never use it.
 [[d1_databases]]
 binding = "DB"
 database_name = "its-alive"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "281abecc-84b8-4ca9-a9bc-6ad567f8341c"
 migrations_dir = "migrations"
 
 # Server configuration (R29.3). MODEL_ID is the model chosen at the Phase 0

@@ -432,9 +432,9 @@ When all 111 pass, tick checkpoint 20 (and task 27.2) in `tasks.md` and add a da
 
 ## First deploy (tasks 15 and 16)
 
-**Status: not started; needs your approval.** Wrangler is not logged in, no
-custom domain is configured and `wrangler.toml` still has the placeholder
-`database_id`. Tasks 15 and 16 stay `[~]` in `tasks.md`.
+**Status: in progress.** The remote D1 database `its-alive` exists and its
+`database_id` (281abecc-84b8-4ca9-a9bc-6ad567f8341c) is in `wrangler.toml`.
+No custom domain is configured yet. Tasks 15 and 16 stay `[~]` in `tasks.md`.
 
 ### What the deploy creates
 
