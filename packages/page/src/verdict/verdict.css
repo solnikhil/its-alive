@@ -1,8 +1,12 @@
 /* The ALIVE moment and the burial scene (task 26.2), outside the Locked_Frame.
-   The celebration's animation lasts 2.4 s (CELEBRATION_MS in alive-moment.tsx,
-   R34.1: at most 3 s). Its glow pulses twice in that time, smoothly, so
+
+   Every animation here runs once and lasts at most 3 s. The celebration's
+   lasts 2.4 s (CELEBRATION_MS in alive-moment.tsx, R34.1). Its glow pulses
+   twice in that time, smoothly, and the shock rings grow slowly, so
    nothing flashes. Under reduced motion every animation here is off and the
    static styling stays (R34.2). */
+
+/* --- The celebration --------------------------------------------------- */
 
 .celebration {
   position: fixed;
@@ -11,24 +15,46 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
+  gap: clamp(0.75rem, 3vw, 2rem);
   pointer-events: none;
-  background: radial-gradient(circle at center, rgb(125 255 106 / 0.18), transparent 60%);
+  background:
+    radial-gradient(circle at center, rgb(125 255 106 / 0.28), transparent 55%),
+    rgb(3 8 5 / 0.72);
 }
 
 .celebration__words {
+  position: relative;
   margin: 0;
-  font: 900 clamp(2.5rem, 9vw, 6rem) / 1 Impact, "Arial Black", system-ui, sans-serif;
+  font: 400 clamp(3.5rem, 14vw, 10rem) / 1 var(--lab-font-display);
   letter-spacing: 0.04em;
   color: var(--lab-alive);
-  text-shadow: 0 0 1.2rem rgb(125 255 106 / 0.7), 0 0.2rem 0 var(--lab-ink);
+  text-shadow:
+    0 0 1.2rem rgb(125 255 106 / 0.7),
+    0 0 4rem rgb(125 255 106 / 0.4),
+    0 0.3rem 0 var(--lab-alive-deep);
 }
 
 .celebration__bolt {
-  width: 1.5rem;
-  height: 4rem;
-  background: var(--lab-bolt);
+  position: relative;
+  width: clamp(2rem, 6vw, 4rem);
+  height: clamp(5rem, 15vw, 10rem);
+  background: linear-gradient(180deg, #fffbe0, var(--lab-bolt));
   clip-path: polygon(55% 0, 0 55%, 45% 55%, 30% 100%, 100% 40%, 55% 40%);
+  filter: drop-shadow(0 0 1rem rgb(255 216 74 / 0.9));
+}
+
+/* Shock rings behind the words. */
+.celebration__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60vmin;
+  height: 60vmin;
+  margin: -30vmin 0 0 -30vmin;
+  border-radius: 50%;
+  border: 3px solid rgb(125 255 106 / 0.5);
+  box-shadow: 0 0 2rem rgb(125 255 106 / 0.35);
+  opacity: 0.5;
 }
 
 .celebration[data-motion="full"] .celebration__words {
@@ -43,38 +69,51 @@
   animation: lab-bolt-right 2.4s ease-out both;
 }
 
+.celebration[data-motion="full"] .celebration__ring {
+  animation: lab-ring 1.6s ease-out both;
+}
+
+.celebration[data-motion="full"] .celebration__ring--late {
+  animation: lab-ring-late 2.2s ease-out both;
+}
+
 .celebration[data-motion="full"] {
   animation: lab-fade 2.4s ease-in-out both;
 }
 
 @keyframes lab-wake {
   0% {
-    transform: scale(0.6);
+    transform: scale(0.4) rotate(-6deg);
+    opacity: 0;
     text-shadow: 0 0 0 rgb(125 255 106 / 0);
   }
-  25% {
-    transform: scale(1.08);
-    text-shadow: 0 0 2rem rgb(125 255 106 / 0.9), 0 0.2rem 0 var(--lab-ink);
+  18% {
+    transform: scale(1.12) rotate(2deg);
+    opacity: 1;
+    text-shadow: 0 0 2.5rem rgb(125 255 106 / 0.95), 0 0 5rem rgb(125 255 106 / 0.5), 0 0.3rem 0 var(--lab-alive-deep);
+  }
+  32% {
+    transform: scale(0.98) rotate(-1deg);
   }
   50% {
     transform: scale(1);
-    text-shadow: 0 0 0.8rem rgb(125 255 106 / 0.5), 0 0.2rem 0 var(--lab-ink);
+    text-shadow: 0 0 0.9rem rgb(125 255 106 / 0.55), 0 0 3rem rgb(125 255 106 / 0.3), 0 0.3rem 0 var(--lab-alive-deep);
   }
   75% {
-    text-shadow: 0 0 1.6rem rgb(125 255 106 / 0.8), 0 0.2rem 0 var(--lab-ink);
+    text-shadow: 0 0 1.8rem rgb(125 255 106 / 0.85), 0 0 4.5rem rgb(125 255 106 / 0.45), 0 0.3rem 0 var(--lab-alive-deep);
   }
   100% {
     transform: scale(1);
-    text-shadow: 0 0 1.2rem rgb(125 255 106 / 0.7), 0 0.2rem 0 var(--lab-ink);
+    text-shadow: 0 0 1.2rem rgb(125 255 106 / 0.7), 0 0 4rem rgb(125 255 106 / 0.4), 0 0.3rem 0 var(--lab-alive-deep);
   }
 }
 
 @keyframes lab-bolt-left {
   0% {
-    transform: translateX(-3rem) rotate(-20deg);
+    transform: translate(-40vw, -20vh) rotate(-30deg);
     opacity: 0;
   }
-  30%,
+  14%,
   100% {
     transform: none;
     opacity: 1;
@@ -83,13 +122,39 @@
 
 @keyframes lab-bolt-right {
   0% {
-    transform: translateX(3rem) rotate(20deg) scaleX(-1);
+    transform: translate(40vw, -20vh) rotate(30deg) scaleX(-1);
     opacity: 0;
   }
-  30%,
+  14%,
   100% {
     transform: scaleX(-1);
     opacity: 1;
+  }
+}
+
+@keyframes lab-ring {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes lab-ring-late {
+  0%,
+  25% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
   }
 }
 
@@ -107,32 +172,88 @@
   transform: scaleX(-1);
 }
 
+.celebration[data-motion="reduced"] .celebration__ring--late {
+  display: none;
+}
+
+/* --- The certificate of life ------------------------------------------- */
+
 .alive-badge {
+  position: relative;
   display: grid;
   gap: 0.5rem;
-  padding: 1rem 1.25rem;
-  border-radius: 1rem;
+  padding: 1.25rem 1.4rem 1.4rem;
+  border-radius: var(--lab-radius);
   border: 2px solid var(--lab-alive);
-  background: var(--lab-panel);
+  outline: 1px dashed rgb(125 255 106 / 0.45);
+  outline-offset: -0.5rem;
+  background:
+    radial-gradient(circle at 100% 0, rgb(125 255 106 / 0.18), transparent 50%),
+    var(--lab-panel);
+  box-shadow: 0 0 2rem rgb(125 255 106 / 0.2), var(--lab-shadow);
+  overflow: hidden;
+}
+
+.alive-badge__seal {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  border: 3px double var(--lab-alive);
+  background:
+    radial-gradient(circle, transparent 52%, rgb(125 255 106 / 0.15) 53%),
+    transparent;
+  transform: rotate(-12deg);
+}
+
+.alive-badge__seal::after {
+  content: "";
+  position: absolute;
+  inset: 1.05rem 1.35rem;
+  background: var(--lab-alive);
+  clip-path: polygon(58% 0, 10% 58%, 44% 58%, 32% 100%, 90% 38%, 55% 38%);
+}
+
+.alive-badge__kicker {
+  margin: 0;
+  color: var(--lab-alive);
 }
 
 .alive-badge__title {
   margin: 0;
   color: var(--lab-alive);
-  font: 900 1.6rem / 1 Impact, "Arial Black", system-ui, sans-serif;
-  letter-spacing: 0.1em;
+  font: 400 clamp(3rem, 8vw, 4.5rem) / 0.95 var(--lab-font-display);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 1rem rgb(125 255 106 / 0.55), 0 0.25rem 0 var(--lab-alive-deep);
 }
 
 .alive-badge__summary {
   margin: 0;
+  font-weight: 700;
 }
 
 .alive-badge__checks {
   display: grid;
-  gap: 0.25rem;
-  margin: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 640px) {
+  .alive-badge__checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.alive-badge__check {
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.4rem;
+  background: rgb(125 255 106 / 0.07);
+  font-size: 0.92rem;
 }
 
 .alive-badge__mark {
@@ -140,33 +261,158 @@
   font-weight: 900;
 }
 
+/* --- The graveyard ----------------------------------------------------- */
+
 .burial {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 0.75rem;
-  padding: 1rem 0 0;
-  background: linear-gradient(to bottom, transparent 70%, rgb(60 44 30 / 0.6) 70%);
+  min-height: 30rem;
+  padding: 1.25rem 1rem 0;
+  border-radius: var(--lab-radius);
+  border: 1px solid #2a2836;
+  /* Night sky over dark ground. */
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 8%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 64% 14%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 82% 26%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 46% 30%, #fff 50%, transparent 51%),
+    linear-gradient(to bottom, #151425 0%, #1d1a2e 55%, #12161a 78%, #0c100d 100%);
+  box-shadow: var(--lab-shadow);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.burial__kicker {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  color: var(--lab-dead);
+}
+
+.burial__moon {
+  position: absolute;
+  top: 1.25rem;
+  right: 8%;
+  z-index: 0;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffbe8, #e6dfc0 60%, #c9c1a0);
+  box-shadow: 0 0 3rem rgb(255 251 232 / 0.35);
+}
+
+/* A bite out of the moon. */
+.burial__moon::after {
+  content: "";
+  position: absolute;
+  top: -0.4rem;
+  left: 1.3rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: #161526;
+}
+
+.burial__hills {
+  position: absolute;
+  inset: auto -10% 0;
+  z-index: 0;
+  height: 32%;
+  background:
+    radial-gradient(ellipse 45% 70% at 20% 100%, #141c17 98%, transparent 100%),
+    radial-gradient(ellipse 55% 80% at 78% 100%, #111814 98%, transparent 100%);
+}
+
+.burial__fence {
+  position: absolute;
+  inset: auto 0 18%;
+  z-index: 0;
+  height: 3.5rem;
+  background:
+    linear-gradient(#0d120f, #0d120f) 0 45% / 100% 0.3rem no-repeat,
+    linear-gradient(#0d120f, #0d120f) 0 80% / 100% 0.3rem no-repeat,
+    repeating-linear-gradient(90deg, #0d120f 0 0.35rem, transparent 0.35rem 2.2rem);
+  clip-path: polygon(0 12%, 100% 12%, 100% 100%, 0 100%);
+  opacity: 0.9;
+}
+
+/* Peeks out from behind the stone's left shoulder. */
+.burial__ghost {
+  position: absolute;
+  top: 4.5rem;
+  left: 4%;
+  z-index: 2;
+  width: 3rem;
+  height: 3.75rem;
+  border-radius: 1.5rem 1.5rem 0.4rem 0.4rem;
+  background: rgb(232 236 255 / 0.85);
+  clip-path: polygon(0 0, 100% 0, 100% 88%, 83% 100%, 66% 88%, 50% 100%, 33% 88%, 16% 100%, 0 88%);
+  opacity: 0.75;
+}
+
+.burial__ghost-eyes {
+  position: absolute;
+  top: 1.1rem;
+  left: 0.75rem;
+  width: 0.45rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #1a1829;
+  box-shadow: 1rem 0 0 #1a1829;
+}
+
+.burial[data-motion="full"] .burial__ghost {
+  animation: lab-ghost 3s ease-out both;
+}
+
+@keyframes lab-ghost {
+  0% {
+    transform: translateY(3rem) scale(0.6);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-0.5rem) scale(1);
+    opacity: 0.75;
+  }
 }
 
 .tombstone {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: 0.4rem;
-  width: min(100%, 34rem);
-  padding: 2rem 1.5rem 1.5rem;
-  border-radius: 10rem 10rem 0.5rem 0.5rem;
-  border: 3px solid #8d9a93;
-  background: #4b5650;
+  width: min(100%, 30rem);
+  margin-top: 0.5rem;
+  padding: 2.25rem 1.5rem 2rem;
+  border-radius: 12rem 12rem 0.4rem 0.4rem;
+  border: 3px solid var(--lab-stone-light);
+  border-bottom: 0;
+  /* Weathered granite. */
+  background:
+    radial-gradient(circle at 20% 15%, rgb(255 255 255 / 0.1), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgb(0 0 0 / 0.18), transparent 45%),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 9px),
+    var(--lab-stone);
+  box-shadow:
+    inset 0 -1.5rem 2rem rgb(0 0 0 / 0.3),
+    0 1rem 2rem rgb(0 0 0 / 0.6);
   color: #f1f5f2;
   text-align: center;
 }
 
 .burial[data-motion="full"] .tombstone {
-  animation: lab-rise 0.8s ease-out both;
+  animation: lab-rise 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
 @keyframes lab-rise {
   from {
-    transform: translateY(1.5rem);
+    transform: translateY(3rem) rotate(-2deg);
     opacity: 0;
   }
   to {
@@ -175,43 +421,74 @@
   }
 }
 
+/* Engraved lettering: a dark cut with a light lower edge. */
 .tombstone__rip {
   margin: 0;
-  font: 700 1.1rem / 1 Georgia, "Times New Roman", serif;
-  letter-spacing: 0.3em;
+  font: 400 clamp(2.5rem, 7vw, 3.6rem) / 1 var(--lab-font-display);
+  letter-spacing: 0.15em;
+  color: #2c3330;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35), 0 -1px 0 rgb(0 0 0 / 0.4);
 }
 
 .tombstone__title {
   margin: 0;
-  font: 700 1.3rem / 1.2 Georgia, "Times New Roman", serif;
+  font: 400 1.35rem / 1.2 var(--lab-font-type);
+  letter-spacing: 0.04em;
 }
 
 .tombstone__line {
   margin: 0;
+  font-family: var(--lab-font-type);
+}
+
+.tombstone__cause {
+  margin: 0.5rem 0 0;
+  font-family: var(--lab-font-type);
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #dde3df;
 }
 
 .tombstone__error {
-  margin: 0.5rem 0 0;
-  padding: 0.6rem;
-  max-height: 16rem;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  max-height: 14rem;
   overflow: auto;
   border-radius: 0.4rem;
-  background: rgb(0 0 0 / 0.35);
+  background: rgb(10 14 12 / 0.55);
+  color: #f1f5f2;
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 0.8rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 0.8rem/1.45 var(--lab-font-mono);
+}
+
+/* Grass at the foot of the stone. */
+.tombstone__grass {
+  position: absolute;
+  inset: auto -1.5rem -0.5rem;
+  height: 1.5rem;
+  background: repeating-linear-gradient(100deg, #233b26 0 0.3rem, #1a2c1d 0.3rem 0.55rem);
+  clip-path: polygon(0 100%, 0 40%, 4% 0, 8% 45%, 12% 10%, 16% 50%, 20% 5%, 24% 45%, 28% 15%, 32% 50%, 36% 0, 40% 45%, 44% 10%, 48% 50%, 52% 5%, 56% 45%, 60% 15%, 64% 50%, 68% 0, 72% 45%, 76% 10%, 80% 50%, 84% 5%, 88% 45%, 92% 15%, 96% 50%, 100% 30%, 100% 100%);
 }
 
 .burial__ground {
-  margin: 0 0 0.75rem;
-  color: var(--lab-muted);
+  position: relative;
+  z-index: 2;
+  margin: 0 0 1rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.4rem;
+  background: rgb(0 0 0 / 0.45);
+  color: var(--lab-text);
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .celebration,
   .celebration *,
-  .burial .tombstone {
+  .burial .tombstone,
+  .burial .burial__ghost {
     animation: none !important;
   }
 }

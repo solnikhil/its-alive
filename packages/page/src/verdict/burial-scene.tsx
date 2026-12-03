@@ -21,6 +21,13 @@ export function BurialScene({ state }: BurialSceneProps): ReactElement {
   const reduced = useReducedMotion();
   return (
     <section className="burial" data-motion={reduced ? "reduced" : "full"} aria-label="Burial">
+      <span className="burial__moon" aria-hidden="true" />
+      <span className="burial__hills" aria-hidden="true" />
+      <span className="burial__fence" aria-hidden="true" />
+      <span className="burial__ghost" aria-hidden="true">
+        <span className="burial__ghost-eyes" />
+      </span>
+      <p className="burial__kicker lab-tag">The Graveyard</p>
       <div className="burial__stone tombstone" data-testid="tombstone" data-error-type={state.errorType} data-check={state.check === null ? "" : String(state.check.number)} aria-label="Tombstone">
         <p className="tombstone__rip" aria-hidden="true">
           R.I.P.
@@ -28,9 +35,11 @@ export function BurialScene({ state }: BurialSceneProps): ReactElement {
         <h2 className="tombstone__title">{state.runId === null ? "Here lies a creature that never began" : "Here lies a creature"}</h2>
         <p className="tombstone__line" data-testid="tombstone-stage">{`Stage: ${state.stage}`}</p>
         {state.check === null ? null : <p className="tombstone__line" data-testid="tombstone-check">{`Failed check ${String(state.check.number)}: ${state.check.name}`}</p>}
+        <p className="tombstone__cause">Cause of death</p>
         <pre className="tombstone__error" data-testid="tombstone-error">
           {state.errorText}
         </pre>
+        <span className="tombstone__grass" aria-hidden="true" />
       </div>
       <p className="burial__ground">{state.runId === null ? "The lab never opened a Run, so nothing goes to the Graveyard." : "Its Tombstone goes to the Graveyard. Pick two cards and try again."}</p>
     </section>

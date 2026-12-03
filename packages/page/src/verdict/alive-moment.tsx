@@ -42,6 +42,8 @@ export function Celebration({ clock }: CelebrationProps): ReactElement | null {
   if (!shown) return null;
   return (
     <div className="celebration" data-testid="celebration" data-motion={reduced ? "reduced" : "full"} role="status">
+      <span className="celebration__ring" aria-hidden="true" />
+      <span className="celebration__ring celebration__ring--late" aria-hidden="true" />
       <span className="celebration__bolt celebration__bolt--left" aria-hidden="true" />
       <p className="celebration__words">{CELEBRATION_WORDS}</p>
       <span className="celebration__bolt celebration__bolt--right" aria-hidden="true" />
@@ -58,6 +60,8 @@ export function AliveBadge({ attempt }: AliveBadgeProps): ReactElement {
   const repairs = attempt === 0 ? "first try" : attempt === 1 ? "after one repair" : `after ${String(attempt)} repairs`;
   return (
     <section className="alive-badge" data-testid="alive" data-attempt={String(attempt)} aria-label="ALIVE">
+      <span className="alive-badge__seal" aria-hidden="true" />
+      <p className="alive-badge__kicker lab-tag">Certificate of life</p>
       <h2 className="alive-badge__title">ALIVE</h2>
       <p className="alive-badge__summary">{`It passed all six checks, ${repairs}.`}</p>
       <ol className="alive-badge__checks" aria-label="The six checks it passed">
