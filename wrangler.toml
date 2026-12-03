@@ -58,7 +58,7 @@ migrations_dir = "migrations"
 # task 7 sets it there, and scripts/wrangler-config.test.ts keeps the two
 # equal. An empty MODEL_ID means no model is configured.
 [vars]
-MODEL_ID = ""
+MODEL_ID = "openai/gpt-oss-120b"
 
 # Runtime secrets, by name only (R29.1). Wrangler warns in local dev when one
 # is missing and uses these names for type generation.

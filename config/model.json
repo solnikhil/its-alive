@@ -1,4 +1,4 @@
 {
   "$comment": "The chosen generation model (OpenRouter model id). null until checkpoint 7 (Phase 0 model gate) picks one and records it here; the seed-pairs File Save hook on .kiro/steering/creature-codegen.md reads it and skips while it is null. Schema and reader: scripts/lib/model-config.ts.",
-  "modelId": null
+  "modelId": "openai/gpt-oss-120b"
 }
