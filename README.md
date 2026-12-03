@@ -75,7 +75,7 @@ npm run db:migrate:local  # apply migrations/ to the local D1 in .wrangler/state
 npm run worker:dev        # builds, then serves the app and /api/* at http://localhost:8787
 ```
 
-`wrangler dev` reads local secrets through Wrangler's own local secret loading (a `.dev.vars` file you create yourself with `OPENROUTER_API_KEY` and `IP_SALT`; it is ignored by git). Without a model id in `wrangler.toml`, `/api/generate` answers `model-not-configured`; the Deck, the fetches and the rest of the API still work.
+`wrangler dev` reads local secrets through Wrangler's own local secret loading (a `.dev.vars` file you create yourself with `OPENROUTER_API_KEY` and `IP_SALT`; it is ignored by git). `MODEL_ID` in `wrangler.toml` names the model. Without `OPENROUTER_API_KEY`, `/api/generate` answers `model-not-configured`, but the Deck, the fetches and the rest of the API still work.
 
 The browser suites need the Playwright browsers once: `npx playwright install chromium webkit firefox`, then `npm run test:e2e`.
 
@@ -97,7 +97,7 @@ npx wrangler deploy
 npm run smoke -- https://<your domain>
 ```
 
-Before deploying, uncomment the `routes` entry in [`wrangler.toml`](wrangler.toml) with your domain and set `MODEL_ID` to the model recorded in [`config/model.json`](config/model.json). `IP_SALT` only has to be random and kept: changing it changes every visitor's key. [`docs/handoff.md`](docs/handoff.md) has the full checklist.
+Before deploying, uncomment the `routes` entry in [`wrangler.toml`](wrangler.toml) with your domain. `MODEL_ID` there must match [`config/model.json`](config/model.json); a test keeps the two equal. `IP_SALT` only has to be random and kept: changing it changes every visitor's key. [`docs/handoff.md`](docs/handoff.md) has the full checklist.
 
 ## Daily limits
 
@@ -112,7 +112,7 @@ When a call limit is reached, the Server answers HTTP 429 with the reset time (`
 
 ## Phase 0 model gate
 
-The model gate is built but has **not been run yet**. It picks the generation model by running 10 recorded Pairs through checks 1 to 5 with up to two repairs each, in the Node sandbox. The whole run is capped at $1 (`--cap`), and `:free` OpenRouter models cost $0.
+The model gate picks the generation model by running 10 recorded Pairs through checks 1 to 5 with up to two repairs each, in the Node sandbox. It passes when a model brings at least 7 of 10 to ALIVE. The whole run is capped at $1 (`--cap`), and `:free` OpenRouter models cost $0.
 
 ```sh
 npm run phase0 -- <model-id>...                   # 10 recorded Pairs per model
@@ -121,7 +121,14 @@ npm run phase0 -- --seed-pairs --model <model-id> # print only the Pairs that co
 
 The Pairs are in `docs/phase0/pairs.json` (drawn on first use), and each model's report goes to `docs/phase0/`. See `tools/phase0/cli.ts` for every flag.
 
-**Results:** `TODO: fill in after the gate runs` (chosen model, ALIVE count by attempt, report link).
+**Results (3 Dec 2026):** the gate passed on `openai/gpt-oss-120b`, now the app's model.
+
+- 10 of 10 Pairs ALIVE, 6 of them on the first attempt.
+- 15 model calls, 5 of them repairs.
+- Median generation time 4.1 s.
+- Total cost $0.0082.
+
+Summary: [`docs/phase0/report.md`](docs/phase0/report.md). Full report: [`docs/phase0/report-openai__gpt-oss-120b.md`](docs/phase0/report-openai__gpt-oss-120b.md).
 
 ## Credits
 

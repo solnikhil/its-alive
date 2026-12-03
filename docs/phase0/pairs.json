@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "algorithm": "xorshift32-fisher-yates-v1",
+  "seed": 1230830019,
+  "liveCards": [
+    "usgs-earthquakes",
+    "noaa-kp-index",
+    "noaa-tides",
+    "open-meteo",
+    "sunrise-sunset",
+    "frankfurter",
+    "cat-facts",
+    "poetrydb",
+    "jokeapi",
+    "cleveland-art",
+    "met-museum",
+    "dog-ceo"
+  ],
+  "samples": "fossil+second",
+  "drawnAt": "2026-12-03T16:45:41.948Z",
+  "pairs": [
+    {
+      "index": 1,
+      "a": "sunrise-sunset",
+      "b": "usgs-earthquakes"
+    },
+    {
+      "index": 2,
+      "a": "cat-facts",
+      "b": "open-meteo"
+    },
+    {
+      "index": 3,
+      "a": "cleveland-art",
+      "b": "poetrydb"
+    },
+    {
+      "index": 4,
+      "a": "jokeapi",
+      "b": "poetrydb"
+    },
+    {
+      "index": 5,
+      "a": "open-meteo",
+      "b": "met-museum"
+    },
+    {
+      "index": 6,
+      "a": "cat-facts",
+      "b": "jokeapi"
+    },
+    {
+      "index": 7,
+      "a": "dog-ceo",
+      "b": "sunrise-sunset"
+    },
+    {
+      "index": 8,
+      "a": "sunrise-sunset",
+      "b": "cleveland-art"
+    },
+    {
+      "index": 9,
+      "a": "jokeapi",
+      "b": "usgs-earthquakes"
+    },
+    {
+      "index": 10,
+      "a": "open-meteo",
+      "b": "poetrydb"
+    }
+  ]
+}

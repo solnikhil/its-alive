@@ -200,7 +200,7 @@ Implementation language is TypeScript throughout, as in the design. Tests use Vi
     - Sweep for hook catches, counterexamples, spec changes and corrected mistakes not yet logged
     - _Requirements: 43.2_
 
-- [~] 7. Checkpoint - Phase 0 model gate
+- [x] 7. Checkpoint - Phase 0 model gate
   - Ask the user to approve the candidate model list and the $1 spend before the first paid run. Run the CLI and write the Phase 0 report for the user in `docs/phase0/report.md`.
   - Per model, the report gives: ALIVE count out of 10; first-attempt ALIVE count; failed checks and repairs used; median time to first token; median and total generation time; output tokens; cost.
   - The report also gives: the recommended model and why; three example creatures, including the weakest one that passed; and anything in the brief that turned out wrong.

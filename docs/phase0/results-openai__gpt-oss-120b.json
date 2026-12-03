@@ -1,0 +1,739 @@
+{
+  "version": 1,
+  "model": "openai/gpt-oss-120b",
+  "price": {
+    "inputPerMillion": 0.05,
+    "outputPerMillion": 0.25
+  },
+  "checks": "1-5",
+  "samples": "fossil+second",
+  "startedAt": "2026-12-03T16:45:41.959Z",
+  "finishedAt": "2026-12-03T16:46:13.672Z",
+  "run": {
+    "pairsSeed": 1230830019,
+    "pairsFile": "docs\\phase0\\pairs.json",
+    "promptFile": ".kiro/steering/creature-codegen.md",
+    "promptSha256": "a955e25be14192eb34be3b1a3325fadea2502ccdaf51ffc1955909aa62c31f49",
+    "capUsd": 0.25,
+    "concurrency": 3,
+    "nodeVersion": "26.13.1"
+  },
+  "summary": {
+    "pairs": 10,
+    "alive": 10,
+    "firstAttemptAlive": 6,
+    "buried": 0,
+    "hostErrors": 0,
+    "stopped": 0,
+    "notRun": 0,
+    "complete": true,
+    "calls": 15,
+    "repairsUsed": 5,
+    "medianFirstTokenMs": 576,
+    "medianGenerationMs": 4113,
+    "totalGenerationMs": 62773,
+    "outputTokens": 12668,
+    "callsWithoutTokenCount": 0,
+    "chargedUsd": 0.00820946,
+    "reportedUsd": 0.00820946,
+    "callsWithoutReportedCost": 0
+  },
+  "stop": null,
+  "pairs": [
+    {
+      "pair": {
+        "index": 1,
+        "a": "sunrise-sunset",
+        "b": "usgs-earthquakes"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 0,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 1,
+            "a": "sunrise-sunset",
+            "b": "usgs-earthquakes"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:41.962Z",
+          "firstTokenMs": 1008,
+          "generationMs": 4608,
+          "promptTokens": 2428,
+          "outputTokens": 731,
+          "reasoningTokens": 100,
+          "reportedCostUsd": 0.00048168,
+          "chargedUsd": 0.00048168,
+          "worstCaseUsd": 0.0018562000000000001,
+          "finishReason": "stop",
+          "evaluationMs": 286,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Sunquake",
+            "mood": "ominous"
+          },
+          "sections": {
+            "requirements": "WHEN sample A changes THE SYSTEM SHALL update the title shake amount  \nWHEN sample B changes THE SYSTEM SHALL update the magnitude meter  \nWHEN the \"Toggle Sun\" button is pressed THE SYSTEM SHALL switch shown sun times  \nWHEN both samples are unchanged THE SYSTEM SHALL produce identical views  \n",
+            "design": "- Compute `daySec` from A.results.day_length (seconds) and `maxMag` as the highest properties.mag in B.features.  \n- Store `showSunrise` flag (boolean) to decide which sun time to display.  \n- Title shake = clamp(daySec / 86400, 0, 1).  \n- Meter value = clamp(maxMag / 10, 0, 1).  \n",
+            "code": "const meta = { name: \"Sunquake\", mood: \"ominous\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  const daySecRaw = (a && a.results && typeof a.results.day_length === \"number\") ? a.results.day_length : 0;\n  const daySec = Math.max(0, Math.min(86400, Math.floor(daySecRaw)));\n\n  let maxMag = 0;\n  if (b && Array.isArray(b.features)) {\n    for (const f of b.features) {\n      const mag = f && f.properties && typeof f.properties.mag === \"number\" ? f.properties.mag : 0;\n      if (mag > maxMag) maxMag = mag;\n    }\n  }\n  maxMag = Math.max(0, maxMag);\n\n  return {\n    daySec,\n    maxMag,\n    showSunrise: true\n  };\n}\n\nfunction view(state) {\n  const shake = Math.max(0, Math.min(1, state.daySec / 86400));\n  const meterVal = Math.max(0, Math.min(1, state.maxMag / 10));\n\n  const sunTime = state.showSunrise\n    ? (state.daySec ? \"Sunrise at \" + (state.daySec ? \"today\" : \"unknown\") : \"Sunrise unknown\")\n    : (state.daySec ? \"Sunset at \" + (state.daySec ? \"today\" : \"unknown\") : \"Sunset unknown\");\n\n  // Fallback safe strings\n  const safeSun = typeof sunTime === \"string\" && sunTime ? sunTime : \"Sun time unknown\";\n\n  return [\n    { kind: \"title\", text: meta.name, shake },\n    { kind: \"stat\", label: \"Day length (s)\", value: state.daySec },\n    { kind: \"meter\", label: \"Max magnitude\", value: meterVal },\n    { kind: \"text\", text: safeSun },\n    { kind: \"button\", label: \"Toggle Sun\", action: \"toggleSun\" }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"toggleSun\") {\n    return { ...state, showSunrise: !state.showSunrise };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 2,
+        "a": "cat-facts",
+        "b": "open-meteo"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 1,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 2,
+            "a": "cat-facts",
+            "b": "open-meteo"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:42.027Z",
+          "firstTokenMs": 916,
+          "generationMs": 4496,
+          "promptTokens": 1845,
+          "outputTokens": 938,
+          "reasoningTokens": 124,
+          "reportedCostUsd": 0.00050373,
+          "chargedUsd": 0.00050373,
+          "worstCaseUsd": 0.0016707,
+          "finishReason": "stop",
+          "evaluationMs": 295,
+          "warnings": [],
+          "stage": "checks",
+          "failedCheck": "check 4 (button does something)",
+          "check": 4,
+          "errorType": "check-failed",
+          "errorText": "pressing button 2 (\"Reset\", action \"reset\") from the setup state changed nothing but that button; the view after it was: [{\"kind\":\"title\",\"text\":\"Cat‑Weather Chronicle\",\"shake\":0.38},{\"kind\":\"stat\",\"label\":\"Temp\",\"value\":17.5,\"unit\":\"°C\"},{\"kind\":\"meter\",\"label\":\"Wind\",\"value\":0.19},{\"kind\":\"list\",\"items\":[\"Unlike dogs, cats do not have a sweet tooth. Scientists believe this is due to a mutation in a key taste receptor.\",\"When a cat chases its prey, it keeps its head level. Dogs and humans bob their heads up and down.\"]},{\"kind\":\"button\",\"label\":\"More facts\",\"action\":\"next\"},{\"kind\":\"button\",\"label\":\"Reset\",\"action\":\"reset\"}]. Every button's action must change at least one other block",
+          "meta": {
+            "name": "Cat‑Weather Chronicle",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN sample A changes THE SYSTEM SHALL adjust the number of cat‑facts displayed.  \nWHEN sample B changes THE SYSTEM SHALL adjust the title shake intensity and the wind‑speed meter.  \nWHEN the “More facts” button is pressed THE SYSTEM SHALL advance to the next page of facts.  \nWHEN the “Reset” button is pressed THE SYSTEM SHALL return to the first page.  \n",
+            "design": "Compute `temp` from B.current.temperature_2m and use `Math.ceil(temp/10)` to pick how many facts to show per page.  \nCompute `wind` from B.current.wind_speed_10m and map it to a 0‑1 meter (wind/20, clamped).  \nCompute `shake` from B.current.wind_speed_10m / 10, clamped, and apply to the title.  \nState stores `facts` (array of strings), `page` (int), `perPage` (int), `windMeter` (0‑1), `titleShake` (0‑1).  \n",
+            "code": "const meta = { name: \"Cat‑Weather Chronicle\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  // Extract cat facts safely\n  const rawFacts = Array.isArray(a?.data) ? a.data : [];\n  const facts = rawFacts\n    .map(item => (item && typeof item.fact === \"string\" ? item.fact : null))\n    .filter(f => typeof f === \"string\" && f);\n\n  // Temperature determines how many facts per page (1‑6)\n  const temp = typeof b?.current?.temperature_2m === \"number\" ? b.current.temperature_2m : 0;\n  const perPage = Math.max(1, Math.min(6, Math.ceil(temp / 10)));\n\n  // Wind speed for meter and title shake\n  const wind = typeof b?.current?.wind_speed_10m === \"number\" ? b.current.wind_speed_10m : 0;\n  const windMeter = Math.max(0, Math.min(1, wind / 20));\n  const titleShake = Math.max(0, Math.min(1, wind / 10));\n\n  return {\n    facts,\n    page: 0,\n    perPage,\n    windMeter,\n    titleShake,\n    temperature: typeof b?.current?.temperature_2m === \"number\" ? b.current.temperature_2m : null,\n    weatherCode: typeof b?.current?.weather_code === \"number\" ? b.current.weather_code : null\n  };\n}\n\nfunction view(state) {\n  const start = (state.page * state.perPage) % (state.facts.length || 1);\n  const slice = (state.facts.length\n    ? state.facts.slice(start, start + state.perPage)\n    : [\"(no cat facts available)\"]\n  );\n\n  return [\n    {\n      kind: \"title\",\n      text: meta.name,\n      shake: state.titleShake\n    },\n    {\n      kind: \"stat\",\n      label: \"Temp\",\n      value: state.temperature !== null ? state.temperature : \"—\",\n      unit: \"°C\"\n    },\n    {\n      kind: \"meter\",\n      label: \"Wind\",\n      value: state.windMeter\n    },\n    {\n      kind: \"list\",\n      items: slice\n    },\n    {\n      kind: \"button\",\n      label: \"More facts\",\n      action: \"next\"\n    },\n    {\n      kind: \"button\",\n      label: \"Reset\",\n      action: \"reset\"\n    }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"next\") {\n    return { ...state, page: state.page + 1 };\n  }\n  if (action === \"reset\") {\n    return { ...state, page: 0 };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 2,
+            "a": "cat-facts",
+            "b": "open-meteo"
+          },
+          "attempt": 1,
+          "startedAt": "2026-12-03T16:45:46.818Z",
+          "firstTokenMs": 537,
+          "generationMs": 4113,
+          "promptTokens": 2725,
+          "outputTokens": 921,
+          "reasoningTokens": 62,
+          "reportedCostUsd": 0.00057681,
+          "chargedUsd": 0.00057681,
+          "worstCaseUsd": 0.0019975,
+          "finishReason": "stop",
+          "evaluationMs": 291,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Cat‑Weather Chronicle",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN temperature changes THE SYSTEM SHALL adjust how many cat facts are shown per page  \nWHEN wind speed changes THE SYSTEM SHALL adjust the title shake and wind meter  \nWHEN the “More facts” button is pressed THE SYSTEM SHALL advance to the next set of cat facts  \nWHEN the “Reset” button is pressed THE SYSTEM SHALL return to the first page AND update a reset counter display  \n",
+            "design": "- Extract cat facts from sample A, keep them in `state.facts`.  \n- From sample B read `temperature_2m` → compute `perPage` (1‑6).  \n- From sample B read `wind_speed_10m` → compute `windMeter` (0‑1) and `titleShake` (0‑1).  \n- Add `resetCount` starting at 0.  \n- View shows title (shaking), a temperature stat, a wind meter, a list of current facts, a text block with reset count, and two buttons.  \n- “next” increments `page`.  \n- “reset” sets `page` to 0 and increments `resetCount` (so another block changes).  \n",
+            "code": "const meta = { name: \"Cat‑Weather Chronicle\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  // ----- Cat facts -----\n  const rawFacts = Array.isArray(a?.data) ? a.data : [];\n  const facts = rawFacts\n    .map(item => (item && typeof item.fact === \"string\" ? item.fact : null))\n    .filter(f => typeof f === \"string\" && f);\n  const safeFacts = facts.length ? facts : [\"(no cat facts available)\"];\n\n  // ----- Weather -----\n  const temp = typeof b?.current?.temperature_2m === \"number\" ? b.current.temperature_2m : 0;\n  const perPage = Math.max(1, Math.min(6, Math.ceil(temp / 10)));\n\n  const wind = typeof b?.current?.wind_speed_10m === \"number\" ? b.current.wind_speed_10m : 0;\n  const windMeter = Math.max(0, Math.min(1, wind / 20));\n  const titleShake = Math.max(0, Math.min(1, wind / 10));\n\n  return {\n    facts: safeFacts,\n    page: 0,\n    perPage,\n    windMeter,\n    titleShake,\n    temperature: typeof b?.current?.temperature_2m === \"number\" ? b.current.temperature_2m : null,\n    resetCount: 0\n  };\n}\n\nfunction view(state) {\n  const start = (state.page * state.perPage) % state.facts.length;\n  const slice = state.facts.slice(start, start + state.perPage);\n  const items = slice.length ? slice : [\"(no cat facts available)\"];\n\n  return [\n    {\n      kind: \"title\",\n      text: meta.name,\n      shake: state.titleShake\n    },\n    {\n      kind: \"stat\",\n      label: \"Temp\",\n      value: state.temperature !== null ? state.temperature : \"—\",\n      unit: \"°C\"\n    },\n    {\n      kind: \"meter\",\n      label: \"Wind\",\n      value: state.windMeter\n    },\n    {\n      kind: \"list\",\n      items\n    },\n    {\n      kind: \"text\",\n      text: `Resets performed: ${state.resetCount}`\n    },\n    {\n      kind: \"button\",\n      label: \"More facts\",\n      action: \"next\"\n    },\n    {\n      kind: \"button\",\n      label: \"Reset\",\n      action: \"reset\"\n    }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"next\") {\n    return { ...state, page: state.page + 1 };\n  }\n  if (action === \"reset\") {\n    return { ...state, page: 0, resetCount: state.resetCount + 1 };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 3,
+        "a": "cleveland-art",
+        "b": "poetrydb"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 0,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 3,
+            "a": "cleveland-art",
+            "b": "poetrydb"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:42.029Z",
+          "firstTokenMs": 921,
+          "generationMs": 4146,
+          "promptTokens": 2224,
+          "outputTokens": 925,
+          "reasoningTokens": 240,
+          "reportedCostUsd": 0.00053316,
+          "chargedUsd": 0.00053316,
+          "worstCaseUsd": 0.0018196,
+          "finishReason": "stop",
+          "evaluationMs": 339,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Canvas & Verse",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN sample A changes THE SYSTEM SHALL adjust how many poem lines are shown in the list block  \nWHEN sample B changes THE SYSTEM SHALL adjust the shake intensity of the title block  \nWHEN the \"Next stanza\" button is pressed THE SYSTEM SHALL advance the displayed slice of poem lines  \nWHEN the worker restarts with identical samples THE SYSTEM SHALL produce identical blocks  \nWHEN any required field is missing THE SYSTEM SHALL fall back to a safe default value  \n",
+            "design": "Compute `artCount` from the length of A.data and store in state.  \nCompute `poemLines` from B[0].lines, filter to non‑empty strings, store in state.  \n`view` uses `artCount` to slice `poemLines` (max 6 items) and uses the word count of the poem title to set `shake` on the title.  \n`on` handles the \"next\" action by incrementing a page index, wrapping around the poem length.  \n",
+            "code": "const meta = { name: \"Canvas & Verse\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  const artArray = Array.isArray(a && a.data) ? a.data : [];\n  const artCount = Math.max(1, Math.min(6, artArray.length));\n\n  const poemObj = (Array.isArray(b) && b[0]) || {};\n  const title = typeof poemObj.title === \"string\" ? poemObj.title : \"Untitled\";\n  const lines = Array.isArray(poemObj.lines)\n    ? poemObj.lines.filter(l => typeof l === \"string\" && l)\n    : [];\n\n  const safeLines = lines.length ? lines : [\"(no poem available)\"];\n\n  const firstImage = (artArray[0] && artArray[0].images && artArray[0].images.web && artArray[0].images.web.url) || \"\";\n\n  return {\n    artCount,\n    safeLines,\n    title,\n    page: 0,\n    firstImage\n  };\n}\n\nfunction view(state) {\n  const maxSlice = state.artCount;\n  const start = (state.page * maxSlice) % state.safeLines.length;\n  const slice = state.safeLines.slice(start, start + maxSlice);\n  const titleShake = Math.max(0, Math.min(1, (state.title.split(/\\s+/).length || 0) / 20));\n\n  return [\n    { kind: \"title\", text: meta.name, shake: titleShake },\n    {\n      kind: \"image\",\n      src: state.firstImage,\n      alt: \"Featured artwork\"\n    },\n    {\n      kind: \"list\",\n      items: slice.length ? slice : [\"(nothing)\"]\n    },\n    {\n      kind: \"text\",\n      text: \"Showing lines \" + (start + 1) + \"–\" + (start + slice.length)\n    },\n    {\n      kind: \"button\",\n      label: \"Next stanza\",\n      action: \"next\"\n    }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"next\") {\n    return { ...state, page: state.page + 1 };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 4,
+        "a": "jokeapi",
+        "b": "poetrydb"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 0,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 4,
+            "a": "jokeapi",
+            "b": "poetrydb"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:46.518Z",
+          "firstTokenMs": 514,
+          "generationMs": 3746,
+          "promptTokens": 1866,
+          "outputTokens": 927,
+          "reasoningTokens": 249,
+          "reportedCostUsd": 0.00050166,
+          "chargedUsd": 0.00050166,
+          "worstCaseUsd": 0.0016959000000000002,
+          "finishReason": "stop",
+          "evaluationMs": 264,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Joke‑Poem Mixer",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN sample A changes THE SYSTEM SHALL adjust how many poem lines are listed and how much the title shakes.  \nWHEN sample B changes THE SYSTEM SHALL display a different set of poem lines based on the current page.  \nWHEN the user presses the “More verses” button THE SYSTEM SHALL advance to the next chunk of poem lines.  \nWHEN the joke delivery is missing THE SYSTEM SHALL show “(no punchline)”.  \nWHEN the poem lines array is empty THE SYSTEM SHALL show a single placeholder line.  \n",
+            "design": "- Compute `wordCount` from A.setup (words separated by whitespace).  \n- Store `lines` from B[0].lines (fallback to placeholder).  \n- `page` starts at 0; each press increments it.  \n- Title shake = clamp(wordCount / 20, 0, 1).  \n- List shows `chunkSize = clamp(Math.ceil(wordCount / 5), 1, 6)` lines starting at `page * chunkSize`.  \n",
+            "code": "const meta = { name: \"Joke‑Poem Mixer\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n  // safe extraction\n  const setupText = typeof a?.setup === \"string\" ? a.setup : \"\";\n  const wordCount = setupText.split(/\\s+/).filter(w => w).length;\n  const rawLines = Array.isArray(b?.[0]?.lines) ? b[0].lines : [];\n  const lines = rawLines.filter(l => typeof l === \"string\" && l);\n  return {\n    wordCount: Number.isFinite(wordCount) ? wordCount : 0,\n    lines: lines.length ? lines : [\"(the poem is silent)\"],\n    page: 0\n  };\n}\n\nfunction view(state) {\n  const wc = Number.isFinite(state.wordCount) ? state.wordCount : 0;\n  const shake = Math.max(0, Math.min(1, wc / 20));\n  const chunkSize = Math.max(1, Math.min(6, Math.ceil(wc / 5)));\n  const start = (state.page || 0) * chunkSize;\n  const items = state.lines.slice(start, start + chunkSize);\n  const displayItems = items.length ? items : [\"(no more verses)\"];\n  const delivery = typeof state?.delivery === \"string\" ? state.delivery :\n                   typeof state?.jokeDelivery === \"string\" ? state.jokeDelivery :\n                   \"(no punchline)\";\n\n  // In case the joke delivery wasn't stored in state, fetch it now defensively\n  const jokeDelivery = delivery;\n\n  return [\n    { kind: \"title\", text: meta.name, shake },\n    { kind: \"stat\", label: \"Setup words\", value: wc, unit: \"w\" },\n    { kind: \"text\", text: jokeDelivery },\n    { kind: \"list\", items: displayItems },\n    { kind: \"button\", label: \"More verses\", action: \"more\" }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"more\") {\n    return { ...state, page: (state.page || 0) + 1 };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 5,
+        "a": "open-meteo",
+        "b": "met-museum"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 1,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 5,
+            "a": "open-meteo",
+            "b": "met-museum"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:46.857Z",
+          "firstTokenMs": 830,
+          "generationMs": 4232,
+          "promptTokens": 1839,
+          "outputTokens": 892,
+          "reasoningTokens": 207,
+          "reportedCostUsd": 0.00048663,
+          "chargedUsd": 0.00048663,
+          "worstCaseUsd": 0.0016648000000000001,
+          "finishReason": "stop",
+          "evaluationMs": 301,
+          "warnings": [],
+          "stage": "checks",
+          "failedCheck": "check 2 (shows something real)",
+          "check": 2,
+          "errorType": "invalid-blocks",
+          "errorText": "the view from the press of button 1 (\"Show code\", action \"toggle\") (on, then view) was rejected at $[4].unit (blank-text): $[4].unit is an empty string; shown text must not be empty",
+          "meta": {
+            "name": "Weather Gallery",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN sample A changes THEN the title shake amount must change proportionally to the temperature.\nWHEN sample B changes THEN the image source must update to the new object's image URL.\nWHEN the \"Show code\" button is pressed THEN the view must toggle displaying the weather code stat.\nWHEN wind speed changes THEN the wind meter value must reflect the new speed proportionally.\nWHEN any required field is missing THEN a safe fallback value must be shown instead of causing an error.",
+            "design": "Compute `temp` from A.current.temperature_2m and use it to set title.shake (temp/40, clamped).\nCompute `wind` from A.current.wind_speed_10m and map to a meter (wind/30, clamped).\nPass B.primaryImageSmall and B.title to an image block and an alt text.\nStore a boolean `showCode` in state; toggle it with the button action \"toggle\".\nRender a stat for temperature always, and render the weather code only when `showCode` is true.",
+            "code": "const meta = { name: \"Weather Gallery\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  const tempRaw = a && a.current && typeof a.current.temperature_2m === \"number\" ? a.current.temperature_2m : 0;\n  const windRaw = a && a.current && typeof a.current.wind_speed_10m === \"number\" ? a.current.wind_speed_10m : 0;\n  const codeRaw = a && a.current && typeof a.current.weather_code === \"number\" ? a.current.weather_code : null;\n\n  const imgSrc = b && typeof b.primaryImageSmall === \"string\" ? b.primaryImageSmall : \"\";\n  const imgAlt = b && typeof b.title === \"string\" ? b.title : \"artwork\";\n\n  return {\n    temp: tempRaw,\n    wind: windRaw,\n    code: codeRaw,\n    showCode: false,\n    imgSrc,\n    imgAlt\n  };\n}\n\nfunction view(state) {\n  const shake = Math.max(0, Math.min(1, (state.temp || 0) / 40));\n  const windVal = Math.max(0, Math.min(1, (state.wind || 0) / 30));\n\n  const blocks = [\n    { kind: \"title\", text: meta.name, shake },\n    { kind: \"image\", src: state.imgSrc || \"\", alt: state.imgAlt || \"artwork\" },\n    { kind: \"stat\", label: \"Temp\", value: state.temp ?? 0, unit: \"°C\" },\n    { kind: \"meter\", label: \"Wind\", value: windVal }\n  ];\n\n  if (state.showCode && typeof state.code === \"number\") {\n    blocks.push({ kind: \"stat\", label: \"Code\", value: state.code, unit: \"\" });\n  }\n\n  blocks.push({ kind: \"button\", label: state.showCode ? \"Hide code\" : \"Show code\", action: \"toggle\" });\n\n  return blocks;\n}\n\nfunction on(action, state) {\n  if (action === \"toggle\") {\n    return { ...state, showCode: !state.showCode };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 5,
+            "a": "open-meteo",
+            "b": "met-museum"
+          },
+          "attempt": 1,
+          "startedAt": "2026-12-03T16:45:51.390Z",
+          "firstTokenMs": 497,
+          "generationMs": 3308,
+          "promptTokens": 2472,
+          "outputTokens": 742,
+          "reasoningTokens": 132,
+          "reportedCostUsd": 0.0004896,
+          "chargedUsd": 0.0004896,
+          "worstCaseUsd": 0.0018899000000000001,
+          "finishReason": "stop",
+          "evaluationMs": 348,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Weather Gallery",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN a weather temperature changes THE SYSTEM SHALL adjust the title shake intensity.\nWHEN a wind speed changes THE SYSTEM SHALL adjust the wind meter value.\nWHEN the toggle button is pressed THE SYSTEM SHALL show or hide the weather code stat.\nWHEN any input field is missing THE SYSTEM SHALL fall back to a safe default.\nWHEN the same samples are reused THE SYSTEM SHALL produce identical views.",
+            "design": "Compute `temp` and `wind` from sample A, `code` from sample A, and image data from sample B.  \n`temp` drives title shake, `wind` drives a meter, and `code` is displayed only when `showCode` is true.  \nThe button toggles `showCode`. All fallback values are hard‑coded.",
+            "code": "const meta = { name: \"Weather Gallery\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  const temp = typeof a?.current?.temperature_2m === \"number\" ? a.current.temperature_2m : 0;\n  const wind = typeof a?.current?.wind_speed_10m === \"number\" ? a.current.wind_speed_10m : 0;\n  const code = typeof a?.current?.weather_code === \"number\" ? a.current.weather_code : null;\n\n  const imgSrc = typeof b?.primaryImageSmall === \"string\" && b.primaryImageSmall ? b.primaryImageSmall : \"\";\n  const imgAlt = typeof b?.title === \"string\" && b.title ? b.title : \"artwork\";\n\n  return { temp, wind, code, showCode: false, imgSrc, imgAlt };\n}\n\nfunction view(state) {\n  const shake = Math.max(0, Math.min(1, (state.temp || 0) / 40));\n  const windVal = Math.max(0, Math.min(1, (state.wind || 0) / 30));\n\n  const blocks = [\n    { kind: \"title\", text: meta.name, shake },\n    { kind: \"image\", src: state.imgSrc, alt: state.imgAlt },\n    { kind: \"stat\", label: \"Temp\", value: state.temp, unit: \"°C\" },\n    { kind: \"meter\", label: \"Wind\", value: windVal }\n  ];\n\n  if (state.showCode && typeof state.code === \"number\") {\n    blocks.push({ kind: \"stat\", label: \"Code\", value: state.code, unit: \"code\" });\n  }\n\n  blocks.push({ kind: \"button\", label: state.showCode ? \"Hide code\" : \"Show code\", action: \"toggle\" });\n  return blocks;\n}\n\nfunction on(action, state) {\n  if (action === \"toggle\") {\n    return { ...state, showCode: !state.showCode };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 6,
+        "a": "cat-facts",
+        "b": "jokeapi"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 1,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 6,
+            "a": "cat-facts",
+            "b": "jokeapi"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:50.529Z",
+          "firstTokenMs": 564,
+          "generationMs": 3557,
+          "promptTokens": 1774,
+          "outputTokens": 798,
+          "reasoningTokens": 144,
+          "reportedCostUsd": 0.00044694,
+          "chargedUsd": 0.00044694,
+          "worstCaseUsd": 0.0016583000000000001,
+          "finishReason": "stop",
+          "evaluationMs": 167,
+          "warnings": [],
+          "stage": "checks",
+          "failedCheck": "check 2 (shows something real)",
+          "check": 2,
+          "errorType": "invalid-blocks",
+          "errorText": "the view from the first call (setup with samples A and B, then view) was rejected at $[2].by (wrong-type): $[2].by must be a non-empty string; got undefined",
+          "meta": {
+            "name": "Cat‑Joke Mixer",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN sample A is received THE SYSTEM SHALL count the number of cat facts and store it in state.factCount  \nWHEN sample B is received THE SYSTEM SHALL copy the joke's setup and delivery into state.setup and state.delivery  \nWHEN the view is rendered THE SYSTEM SHALL shake the title proportionally to factCount (max 1)  \nWHEN the button \"Reveal punchline\" is pressed THE SYSTEM SHALL toggle visibility of the delivery text  \n",
+            "design": "- From sample A we compute `factCount` = number of valid fact strings.  \n- From sample B we copy `setup` and `delivery` strings.  \n- The state also holds `showDelivery` (boolean) toggled by the button.  \n- The title block uses `shake` = min(1, factCount / 5).  \n- A list block shows up to three cat facts.  \n- A quote block always shows the joke setup; if `showDelivery` is true the delivery appears as the `by` field.  \n",
+            "code": "const meta = { name: \"Cat‑Joke Mixer\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  // extract facts safely\n  const rawFacts = Array.isArray(a?.data) ? a.data : [];\n  const facts = rawFacts\n    .map(item => (item && typeof item.fact === \"string\") ? item.fact : null)\n    .filter(f => typeof f === \"string\" && f);\n  const factCount = facts.length;\n\n  // extract joke safely\n  const setupText = typeof b?.setup === \"string\" ? b.setup : \"(no setup)\";\n  const deliveryText = typeof b?.delivery === \"string\" ? b.delivery : \"(no punchline)\";\n\n  return {\n    factCount,\n    facts,\n    setup: setupText,\n    delivery: deliveryText,\n    showDelivery: false\n  };\n}\n\nfunction view(state) {\n  const shake = Math.max(0, Math.min(1, (state.factCount || 0) / 5));\n\n  // show up to three facts\n  const displayedFacts = (Array.isArray(state.facts) ? state.facts : []).slice(0, 3);\n  const listItems = displayedFacts.length ? displayedFacts : [\"(no cat facts)\"];\n\n  const quote = {\n    kind: \"quote\",\n    text: state.setup || \"(missing joke)\",\n  };\n  if (state.showDelivery) {\n    quote.by = state.delivery;\n  }\n\n  return [\n    { kind: \"title\", text: meta.name, shake },\n    { kind: \"list\", items: listItems },\n    { kind: \"quote\", text: state.setup, by: state.showDelivery ? state.delivery : undefined },\n    { kind: \"button\", label: state.showDelivery ? \"Hide punchline\" : \"Reveal punchline\", action: \"toggle\" }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"toggle\") {\n    return { ...state, showDelivery: !state.showDelivery };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 6,
+            "a": "cat-facts",
+            "b": "jokeapi"
+          },
+          "attempt": 1,
+          "startedAt": "2026-12-03T16:45:54.255Z",
+          "firstTokenMs": 529,
+          "generationMs": 3571,
+          "promptTokens": 2368,
+          "outputTokens": 803,
+          "reasoningTokens": 140,
+          "reportedCostUsd": 0.0005022,
+          "chargedUsd": 0.0005022,
+          "worstCaseUsd": 0.0018813000000000002,
+          "finishReason": "stop",
+          "evaluationMs": 277,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Cat‑Joke Mixer",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN sample A changes THE SYSTEM SHALL adjust the title shake and the number of listed cat facts.  \nWHEN sample B changes THE SYSTEM SHALL change the joke text shown in the quote block.  \nWHEN the “Reveal punchline” button is pressed THE SYSTEM SHALL display the delivery as the quote author.  \nWHEN the “Hide punchline” button is pressed THE SYSTEM SHALL hide the delivery author.  \nWHEN both samples are unchanged THE SYSTEM SHALL produce identical block output on repeated runs.  ",
+            "design": "- Compute `factCount` from A’s array length; use it to set `shake` (clamped) and to limit displayed facts.  \n- Preserve the first three facts in `facts` for the list block.  \n- Read `setup` and `delivery` strings from B, falling back to placeholders.  \n- Store a boolean `showDelivery` in state; toggling it adds a non‑empty `by` field to the quote.  \n- `view` builds: title (shaking), list of facts, quote with optional author, button whose label reflects the toggle state.  ",
+            "code": "const meta = { name: \"Cat‑Joke Mixer\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  const rawFacts = Array.isArray(a?.data) ? a.data : [];\n  const facts = rawFacts\n    .map(item => (item && typeof item.fact === \"string\") ? item.fact : null)\n    .filter(f => typeof f === \"string\" && f);\n  const factCount = facts.length;\n\n  const setupText = typeof b?.setup === \"string\" ? b.setup : \"(no setup)\";\n  const deliveryText = typeof b?.delivery === \"string\" ? b.delivery : \"(no punchline)\";\n\n  return {\n    factCount,\n    facts,\n    setup: setupText,\n    delivery: deliveryText,\n    showDelivery: false\n  };\n}\n\nfunction view(state) {\n  const shake = Math.max(0, Math.min(1, (state.factCount || 0) / 5));\n\n  const displayedFacts = (Array.isArray(state.facts) ? state.facts : []).slice(0, 3);\n  const listItems = displayedFacts.length ? displayedFacts : [\"(no cat facts)\"];\n\n  const quoteBlock = {\n    kind: \"quote\",\n    text: state.setup || \"(missing joke)\"\n  };\n  if (state.showDelivery) {\n    // delivery is guaranteed to be a non‑empty string from setup()\n    quoteBlock.by = state.delivery || \"(unknown)\";\n  }\n\n  const buttonLabel = state.showDelivery ? \"Hide punchline\" : \"Reveal punchline\";\n\n  return [\n    { kind: \"title\", text: meta.name, shake },\n    { kind: \"list\", items: listItems },\n    quoteBlock,\n    { kind: \"button\", label: buttonLabel, action: \"toggle\" }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"toggle\") {\n    return { ...state, showDelivery: !state.showDelivery };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 7,
+        "a": "dog-ceo",
+        "b": "sunrise-sunset"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 0,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 7,
+            "a": "dog-ceo",
+            "b": "sunrise-sunset"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:51.223Z",
+          "firstTokenMs": 636,
+          "generationMs": 3167,
+          "promptTokens": 1789,
+          "outputTokens": 758,
+          "reasoningTokens": 70,
+          "reportedCostUsd": 0.00043389,
+          "chargedUsd": 0.00043389,
+          "worstCaseUsd": 0.0016394,
+          "finishReason": "stop",
+          "evaluationMs": 293,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Sun‑Dog Companion",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN a sample A with a dog image URL is provided THE SYSTEM SHALL display the image in an image block.  \nWHEN a sample B with sunrise information is provided THE SYSTEM SHALL compute the day‑length fraction and show it in a meter block.  \nWHEN both samples are present THE SYSTEM SHALL let the title shake proportionally to the day‑length fraction.  \nWHEN the user clicks the “More Sun” button THE SYSTEM SHALL advance to the next sunrise‑related fact.  \nWHEN either sample changes THE SYSTEM SHALL produce a different first view.  \n",
+            "design": "Compute `dayFraction = day_length / 86400` from B; use it for meter value and title shake.  \nExtract the dog image URL from A for an image block.  \nSelect a sunrise fact (sunrise, sunset, solar_noon, civil_twilight_begin, civil_twilight_end) based on a page index stored in state; advance page on button press.  \n",
+            "code": "const meta = { name: \"Sun‑Dog Companion\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  // safe extraction of dog image\n  const img = (a && typeof a.message === \"string\") ? a.message : \"\";\n\n  // safe extraction of day length\n  const results = b && b.results ? b.results : {};\n  const daySec = Number.isFinite(results.day_length) ? results.day_length : 0;\n  const dayFraction = Math.max(0, Math.min(1, daySec / 86400));\n\n  // list of sunrise‑related timestamps\n  const facts = [\n    { label: \"Sunrise\", value: results.sunrise },\n    { label: \"Solar Noon\", value: results.solar_noon },\n    { label: \"Sunset\", value: results.sunset },\n    { label: \"Civil Twilight Begin\", value: results.civil_twilight_begin },\n    { label: \"Civil Twilight End\", value: results.civil_twilight_end }\n  ].filter(f => typeof f.value === \"string\");\n\n  return {\n    img,\n    dayFraction,\n    facts,\n    page: 0\n  };\n}\n\nfunction view(state) {\n  const { img, dayFraction, facts, page } = state;\n\n  // pick current fact, wrap around\n  const idx = ((page % facts.length) + facts.length) % facts.length;\n  const cur = facts[idx] || { label: \"Info\", value: \"N/A\" };\n\n  return [\n    {\n      kind: \"title\",\n      text: meta.name,\n      shake: dayFraction\n    },\n    {\n      kind: \"image\",\n      src: img,\n      alt: \"A happy dog\"\n    },\n    {\n      kind: \"meter\",\n      label: \"Day‑light fraction\",\n      value: dayFraction\n    },\n    {\n      kind: \"text\",\n      text: `${cur.label}: ${cur.value}`\n    },\n    {\n      kind: \"button\",\n      label: \"More Sun\",\n      action: \"next\"\n    }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"next\") {\n    return { ...state, page: state.page + 1 };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 8,
+        "a": "sunrise-sunset",
+        "b": "cleveland-art"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 0,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 8,
+            "a": "sunrise-sunset",
+            "b": "cleveland-art"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:54.684Z",
+          "firstTokenMs": 539,
+          "generationMs": 3297,
+          "promptTokens": 2174,
+          "outputTokens": 753,
+          "reasoningTokens": 118,
+          "reportedCostUsd": 0.00046674,
+          "chargedUsd": 0.00046674,
+          "worstCaseUsd": 0.0017767,
+          "finishReason": "stop",
+          "evaluationMs": 277,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Sunrise Gallery",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN sample A changes THE SYSTEM SHALL adjust the title shake intensity and the displayed number of artworks  \nWHEN sample B changes THE SYSTEM SHALL change which artwork images appear in the list  \nWHEN the user presses the \"Next art\" button THE SYSTEM SHALL advance to the next set of artworks  \n",
+            "design": "Compute dayLengthHours = (A.results.day_length ?? 0) / 3600  \nCompute shake = clamp(dayLengthHours / 24, 0, 1)  \nCompute maxShow = clamp(Math.round(dayLengthHours / 8), 1, 3) – number of artworks to list  \nState stores page index to rotate through B.data  \n",
+            "code": "const meta = { name: \"Sunrise Gallery\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n  const daySec = (a && a.results && typeof a.results.day_length === \"number\") ? a.results.day_length : 0;\n  const dayHours = daySec / 3600;\n  const shake = Math.max(0, Math.min(1, dayHours / 24));\n  const maxShow = Math.max(1, Math.min(3, Math.round(dayHours / 8)));\n  const artworks = Array.isArray(b && b.data) ? b.data : [];\n  return {\n    dayHours,\n    shake,\n    maxShow,\n    artworks,\n    page: 0\n  };\n}\n\nfunction view(state) {\n  const start = (state.page * state.maxShow) % Math.max(1, state.artworks.length);\n  const slice = state.artworks.slice(start, start + state.maxShow);\n  const items = slice.map(item => {\n    const title = typeof item.title === \"string\" ? item.title : \"Untitled\";\n    const creator = (item.creators && item.creators[0] && item.creators[0].description) || \"\";\n    return creator ? `${title} – ${creator}` : title;\n  });\n  const imageBlocks = slice.map(item => {\n    const url = item.images && item.images.web && item.images.web.url;\n    const alt = typeof item.title === \"string\" ? item.title : \"artwork\";\n    return {\n      kind: \"image\",\n      src: typeof url === \"string\" ? url : \"\",\n      alt\n    };\n  });\n  return [\n    { kind: \"title\", text: meta.name, shake: state.shake },\n    { kind: \"stat\", label: \"Day length\", value: (state.dayHours).toFixed(2), unit: \"h\" },\n    { kind: \"list\", items: items.length ? items : [\"(no artworks)\"] },\n    ...imageBlocks,\n    { kind: \"button\", label: \"Next art\", action: \"next\" }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"next\") {\n    return { ...state, page: state.page + 1 };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 9,
+        "a": "jokeapi",
+        "b": "usgs-earthquakes"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 0,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 9,
+            "a": "jokeapi",
+            "b": "usgs-earthquakes"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:55.047Z",
+          "firstTokenMs": 1680,
+          "generationMs": 5926,
+          "promptTokens": 2338,
+          "outputTokens": 999,
+          "reasoningTokens": 219,
+          "reportedCostUsd": 0.00098017,
+          "chargedUsd": 0.00098017,
+          "worstCaseUsd": 0.0018441,
+          "finishReason": "stop",
+          "evaluationMs": 302,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Quake‑Joke Fusion",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN sample A changes THE SYSTEM SHALL update the joke setup text block in the view.\nWHEN sample B changes THE SYSTEM SHALL adjust the title shake intensity and the number of listed earthquake places.\nWHEN the user clicks the \"Punchline\" button THE SYSTEM SHALL reveal or hide the joke delivery text.\nWHEN the view is rendered THE SYSTEM SHALL include at least one title, one button, and one non‑title block.\nWHEN the state is serialized and restored THE SYSTEM SHALL produce identical view output for the same inputs.\n",
+            "design": "Compute `mag` as the highest magnitude from sample B and store in state.\nCollect `places` array from each feature’s `properties.place` (up to 6 items) and store in state.\nStore `showPunchline` flag in state, toggled by the button action.\nIn view, use `mag` to set `title.shake` and the count of `places` shown; display joke setup always and delivery only when `showPunchline` is true.\n",
+            "code": "const meta = { name: \"Quake‑Joke Fusion\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  // Extract magnitude\n  let mag = 0;\n  if (b && Array.isArray(b.features)) {\n    for (const f of b.features) {\n      const m = f && f.properties && typeof f.properties.mag === \"number\" ? f.properties.mag : NaN;\n      if (Number.isFinite(m) && m > mag) mag = m;\n    }\n  }\n\n  // Extract up to six place strings\n  const places = [];\n  if (b && Array.isArray(b.features)) {\n    for (const f of b.features) {\n      const p = f && f.properties && typeof f.properties.place === \"string\" ? f.properties.place : null;\n      if (p) {\n        places.push(p);\n        if (places.length >= 6) break;\n      }\n    }\n  }\n\n  const setupText = a && typeof a.setup === \"string\" ? a.setup : \"(no joke)\";\n  const deliveryText = a && typeof a.delivery === \"string\" ? a.delivery : \"(no punchline)\";\n\n  return {\n    mag: Number.isFinite(mag) ? mag : 0,\n    places,\n    setupText,\n    deliveryText,\n    showPunchline: false\n  };\n}\n\nfunction view(state) {\n  const shake = Math.max(0, Math.min(1, state.mag / 10));\n  const maxItems = Math.max(1, Math.min(6, Math.ceil(state.mag)));\n  const listItems = state.places.slice(0, maxItems);\n\n  const blocks = [\n    { kind: \"title\", text: meta.name, shake },\n    { kind: \"text\", text: state.setupText },\n    { kind: \"stat\", label: \"Max Magnitude\", value: Number(state.mag.toFixed(2)), unit: \"M\" },\n    { kind: \"list\", items: listItems.length ? listItems : [\"(no locations)\"] },\n    { kind: \"button\", label: state.showPunchline ? \"Hide Punchline\" : \"Show Punchline\", action: \"toggle\" }\n  ];\n\n  if (state.showPunchline) {\n    blocks.splice(2, 0, { kind: \"text\", text: state.deliveryText });\n  }\n\n  return blocks;\n}\n\nfunction on(action, state) {\n  if (action === \"toggle\") {\n    return { ...state, showPunchline: !state.showPunchline };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    },
+    {
+      "pair": {
+        "index": 10,
+        "a": "open-meteo",
+        "b": "poetrydb"
+      },
+      "outcome": "alive",
+      "aliveAttempt": 2,
+      "attempts": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 10,
+            "a": "open-meteo",
+            "b": "poetrydb"
+          },
+          "attempt": 0,
+          "startedAt": "2026-12-03T16:45:58.104Z",
+          "firstTokenMs": 919,
+          "generationMs": 4997,
+          "promptTokens": 1941,
+          "outputTokens": 727,
+          "reasoningTokens": 0,
+          "reportedCostUsd": 0.0005576,
+          "chargedUsd": 0.0005576,
+          "worstCaseUsd": 0.0017083000000000003,
+          "finishReason": "stop",
+          "evaluationMs": 303,
+          "warnings": [],
+          "stage": "checks",
+          "failedCheck": "check 4 (button does something)",
+          "check": 4,
+          "errorType": "check-failed",
+          "errorText": "pressing button 2 (\"Reset\", action \"reset\") from the setup state changed nothing but that button; the view after it was: [{\"kind\":\"title\",\"text\":\"Weather Poet\",\"glow\":0.19},{\"kind\":\"meter\",\"label\":\"Weather mood\",\"value\":0},{\"kind\":\"list\",\"items\":[\"I met a traveller from an antique land\",\"Who said: Two vast and trunkless legs of stone\",\"Stand in the desert...Near them, on the sand,\",\"Half sunk, a shattered visage lies, whose frown,\"]},{\"kind\":\"button\",\"label\":\"More verses\",\"action\":\"next\"},{\"kind\":\"button\",\"label\":\"Reset\",\"action\":\"reset\"}]. Every button's action must change at least one other block",
+          "meta": {
+            "name": "Weather Poet",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN the temperature from sample A changes THE SYSTEM SHALL adjust how many poem lines are shown in the list block.  \nWHEN the wind speed from sample A changes THE SYSTEM SHALL vary the glow intensity of the title block.  \nWHEN the weather code from sample A changes THE SYSTEM SHALL set the meter value representing “weather mood”.  \nWHEN the user clicks the “More verses” button THE SYSTEM SHALL advance the displayed slice of poem lines.  \nWHEN the user clicks the “Reset” button THE SYSTEM SHALL return to the first set of poem lines.  \n",
+            "design": "Compute `temp` from A.current.temperature_2m and map to `lineCount = clamp(Math.round(temp / 5), 1, 6)`.  \nCompute `wind` from A.current.wind_speed_10m and set `titleGlow = clamp(wind / 20, 0, 1)`.  \nCompute `code` from A.current.weather_code and set `weatherMeter = clamp(code / 100, 0, 1)`.  \nStore `page` in state to paginate poem lines from B[0].lines.  \n",
+            "code": "const meta = { name: \"Weather Poet\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n  const tempRaw = a && a.current && typeof a.current.temperature_2m === \"number\" ? a.current.temperature_2m : 0;\n  const windRaw = a && a.current && typeof a.current.wind_speed_10m === \"number\" ? a.current.wind_speed_10m : 0;\n  const codeRaw = a && a.current && typeof a.current.weather_code === \"number\" ? a.current.weather_code : 0;\n  const lineCount = Math.min(6, Math.max(1, Math.round(tempRaw / 5)));\n  const titleGlow = Math.min(1, Math.max(0, windRaw / 20));\n  const weatherMeter = Math.min(1, Math.max(0, codeRaw / 100));\n  const poem = Array.isArray(b) && b[0] && Array.isArray(b[0].lines) ? b[0].lines : [];\n  return {\n    lineCount,\n    titleGlow,\n    weatherMeter,\n    poem,\n    page: 0\n  };\n}\n\nfunction view(state) {\n  const start = (state.page * state.lineCount) % state.poem.length;\n  const items = state.poem.slice(start, start + state.lineCount);\n  return [\n    { kind: \"title\", text: meta.name, glow: state.titleGlow },\n    { kind: \"meter\", label: \"Weather mood\", value: state.weatherMeter },\n    { kind: \"list\", items: items.length ? items : [\"(no verses)\"] },\n    { kind: \"button\", label: \"More verses\", action: \"next\" },\n    { kind: \"button\", label: \"Reset\", action: \"reset\" }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"next\") {\n    return { ...state, page: state.page + 1 };\n  }\n  if (action === \"reset\") {\n    return { ...state, page: 0 };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 10,
+            "a": "open-meteo",
+            "b": "poetrydb"
+          },
+          "attempt": 1,
+          "startedAt": "2026-12-03T16:46:03.404Z",
+          "firstTokenMs": 576,
+          "generationMs": 5526,
+          "promptTokens": 2655,
+          "outputTokens": 781,
+          "reasoningTokens": 0,
+          "reportedCostUsd": 0.000656,
+          "chargedUsd": 0.000656,
+          "worstCaseUsd": 0.0019693000000000002,
+          "finishReason": "stop",
+          "evaluationMs": 320,
+          "warnings": [],
+          "stage": "checks",
+          "failedCheck": "check 4 (button does something)",
+          "check": 4,
+          "errorType": "check-failed",
+          "errorText": "pressing button 2 (\"Reset\", action \"reset\") from the setup state changed nothing but that button; the view after it was: [{\"kind\":\"title\",\"text\":\"Weather Poet\",\"glow\":0.19},{\"kind\":\"meter\",\"label\":\"Weather mood\",\"value\":0},{\"kind\":\"list\",\"items\":[\"I met a traveller from an antique land\",\"Who said: Two vast and trunkless legs of stone\",\"Stand in the desert...Near them, on the sand,\",\"Half sunk, a shattered visage lies, whose frown,\"]},{\"kind\":\"button\",\"label\":\"More verses\",\"action\":\"next\"},{\"kind\":\"button\",\"label\":\"Reset\",\"action\":\"reset\"}]. Every button's action must change at least one other block",
+          "meta": {
+            "name": "Weather Poet",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN temperature changes THE SYSTEM SHALL adjust how many poem lines are shown.  \nWHEN wind speed changes THE SYSTEM SHALL adjust the title’s glow intensity.  \nWHEN weather code changes THE SYSTEM SHALL adjust the weather mood meter.  \nWHEN the “More verses” button is pressed THE SYSTEM SHALL advance to the next slice of poem lines.  \nWHEN the “Reset” button is pressed THE SYSTEM SHALL return to the first slice *and* restore the original title glow.  \n",
+            "design": "Compute `lineCount` from A.current.temperature_2m (1‑6 lines).  \nCompute `titleGlow` from A.current.wind_speed_10m (0‑1).  \nCompute `weatherMeter` from A.current.weather_code (0‑1).  \nStore the original `titleGlow` as `baseGlow` for reset.  \n`view` shows title (with current glow), a meter, a list of poem lines, and two buttons.  \n`on(\"next\")` increments page; `on(\"reset\")` sets page to 0 and restores `titleGlow` to `baseGlow`.  \n",
+            "code": "const meta = { name: \"Weather Poet\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  const temp = typeof a?.current?.temperature_2m === \"number\" ? a.current.temperature_2m : 0;\n  const wind = typeof a?.current?.wind_speed_10m === \"number\" ? a.current.wind_speed_10m : 0;\n  const code = typeof a?.current?.weather_code === \"number\" ? a.current.weather_code : 0;\n\n  const lineCount = Math.min(6, Math.max(1, Math.round(temp / 5)));\n  const titleGlow = Math.min(1, Math.max(0, wind / 20));\n  const weatherMeter = Math.min(1, Math.max(0, code / 100));\n\n  const poemObj = Array.isArray(b) && b[0] ? b[0] : {};\n  const poemLines = Array.isArray(poemObj.lines) ? poemObj.lines.filter(l => typeof l === \"string\") : [];\n\n  return {\n    lineCount,\n    titleGlow,\n    baseGlow: titleGlow,\n    weatherMeter,\n    poem: poemLines,\n    page: 0\n  };\n}\n\nfunction view(state) {\n  const start = (state.page * state.lineCount) % (state.poem.length || 1);\n  const items = state.poem.slice(start, start + state.lineCount);\n  const listItems = items.length ? items : [\"(no verses)\"];\n\n  return [\n    { kind: \"title\", text: meta.name, glow: Math.min(1, Math.max(0, state.titleGlow)) },\n    { kind: \"meter\", label: \"Weather mood\", value: state.weatherMeter },\n    { kind: \"list\", items: listItems },\n    { kind: \"button\", label: \"More verses\", action: \"next\" },\n    { kind: \"button\", label: \"Reset\", action: \"reset\" }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"next\") {\n    return { ...state, page: state.page + 1 };\n  }\n  if (action === \"reset\") {\n    return { ...state, page: 0, titleGlow: state.baseGlow };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "pair": {
+            "index": 10,
+            "a": "open-meteo",
+            "b": "poetrydb"
+          },
+          "attempt": 2,
+          "startedAt": "2026-12-03T16:46:09.251Z",
+          "firstTokenMs": 497,
+          "generationMs": 4083,
+          "promptTokens": 2693,
+          "outputTokens": 973,
+          "reasoningTokens": 188,
+          "reportedCostUsd": 0.00059265,
+          "chargedUsd": 0.00059265,
+          "worstCaseUsd": 0.0019833000000000003,
+          "finishReason": "stop",
+          "evaluationMs": 337,
+          "warnings": [],
+          "stage": "alive",
+          "failedCheck": null,
+          "check": null,
+          "errorType": null,
+          "errorText": null,
+          "meta": {
+            "name": "Weather Poet",
+            "mood": "cute"
+          },
+          "sections": {
+            "requirements": "WHEN the weather temperature rises THE SYSTEM SHALL increase the number of poem lines shown  \nWHEN the wind speed rises THE SYSTEM SHALL increase the title shake amount  \nWHEN the weather code rises THE SYSTEM SHALL raise the weather‑mood meter  \nWHEN the “More verses” button is pressed THE SYSTEM SHALL scroll to the next set of lines  \nWHEN the “Reset” button is pressed THE SYSTEM SHALL restore the first verse and flip the title glow  \n",
+            "design": "Compute `temp` → `lineCount` (1‑6 lines).  \nCompute `wind` → `titleShake` (clamped 0‑1).  \nCompute `code` → `weatherMeter` (0‑1).  \nStore poem lines array and a boolean `altGlow`.  \n`view` uses `lineCount`, `titleShake`, `weatherMeter`, current `page`, and `altGlow` to build blocks.  \n`on(\"next\")` increments `page`.  \n`on(\"reset\")` sets `page` to 0 and toggles `altGlow` so the title glow changes.  \n",
+            "code": "const meta = { name: \"Weather Poet\", mood: \"cute\" };\n\nasync function setup(alive) {\n  const a = await alive.fetch(\"A\");\n  const b = await alive.fetch(\"B\");\n\n  const temp = typeof a?.current?.temperature_2m === \"number\" ? a.current.temperature_2m : 0;\n  const wind = typeof a?.current?.wind_speed_10m === \"number\" ? a.current.wind_speed_10m : 0;\n  const code = typeof a?.current?.weather_code === \"number\" ? a.current.weather_code : 0;\n\n  const lineCount = Math.max(1, Math.min(6, Math.round(temp / 5) || 1));\n  const titleShake = Math.max(0, Math.min(1, wind / 20));\n  const weatherMeter = Math.max(0, Math.min(1, code / 100));\n\n  const poemObj = Array.isArray(b) && b[0] ? b[0] : {};\n  const poemLines = Array.isArray(poemObj.lines)\n    ? poemObj.lines.filter(l => typeof l === \"string\" && l)\n    : [];\n\n  return {\n    lineCount,\n    titleShake,\n    weatherMeter,\n    poem: poemLines,\n    page: 0,\n    altGlow: false // flips on reset\n  };\n}\n\nfunction view(state) {\n  const total = state.poem.length || 1;\n  const start = (state.page * state.lineCount) % total;\n  const slice = state.poem.slice(start, start + state.lineCount);\n  const listItems = slice.length ? slice : [\"(no verses)\"];\n\n  const titleGlow = state.altGlow ? 0.2 : 0.8; // visible change on reset\n\n  return [\n    {\n      kind: \"title\",\n      text: meta.name,\n      shake: state.titleShake,\n      glow: Math.max(0, Math.min(1, titleGlow))\n    },\n    {\n      kind: \"meter\",\n      label: \"Weather mood\",\n      value: state.weatherMeter\n    },\n    {\n      kind: \"list\",\n      items: listItems\n    },\n    {\n      kind: \"button\",\n      label: \"More verses\",\n      action: \"next\"\n    },\n    {\n      kind: \"button\",\n      label: \"Reset\",\n      action: \"reset\"\n    }\n  ];\n}\n\nfunction on(action, state) {\n  if (action === \"next\") {\n    return { ...state, page: state.page + 1 };\n  }\n  if (action === \"reset\") {\n    return { ...state, page: 0, altGlow: !state.altGlow };\n  }\n  return state;\n}"
+          },
+          "ignoredText": {
+            "beforeRequirements": 0,
+            "afterEnd": 0
+          }
+        }
+      ]
+    }
+  ]
+}
