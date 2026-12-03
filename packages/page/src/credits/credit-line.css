@@ -1,0 +1,12 @@
+/* A Credit_Line's link (credit-line.tsx): visibly a link, in the credit's own colour. */
+
+.credit-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+}
+
+.credit-link:hover {
+  color: var(--lab-bolt);
+}

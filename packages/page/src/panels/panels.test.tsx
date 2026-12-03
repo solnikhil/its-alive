@@ -192,3 +192,19 @@ describe("input sources (R32.5)", () => {
     expect(screen.queryByTestId("inputs")).toBeNull();
   });
 });
+
+describe("credit lines in the inputs list (R38.2, R38.3)", () => {
+  it("links sunrise-sunset.org and Open-Meteo's CC BY 4.0 credit visibly", () => {
+    const a = input("A", "open-meteo", "live");
+    const b = input("B", "sunrise-sunset", "fossil");
+    render(<InputSources pair={{ a: "open-meteo", b: "sunrise-sunset" }} inputs={[a, b]} />);
+    const meteo = screen.getByRole("link", { name: "Weather data by Open-Meteo.com, licensed CC BY 4.0." });
+    expect(meteo.getAttribute("href")).toBe("https://open-meteo.com/");
+    const sun = screen.getByRole("link", { name: "Sunrise and sunset times by sunrise-sunset.org." });
+    expect(sun.getAttribute("href")).toBe("https://sunrise-sunset.org/");
+    for (const link of [meteo, sun]) {
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(link.getAttribute("target")).toBe("_blank");
+    }
+  });
+});

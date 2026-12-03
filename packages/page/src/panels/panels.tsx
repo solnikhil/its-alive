@@ -21,6 +21,7 @@
 
 import { useLayoutEffect, useRef, type ReactElement } from "react";
 import { getCatalogEntry, type CatalogEntryId, type Section } from "@its-alive/shared";
+import { CreditText } from "../credits/credit-line.tsx";
 import type { InputView, PanelsView } from "../run/session.ts";
 import "./panels.css";
 
@@ -116,7 +117,7 @@ export function InputSources({ pair, inputs }: InputSourcesProps): ReactElement 
         return (
           <li key={slot} className="inputs__item" data-slot={slot} data-source={input.source}>
             <span className="inputs__name">{`${slot}: ${input.name}`}</span> <span className="inputs__source">{describeSource(input)}</span>
-            <span className="inputs__credit">{` ${input.creditLine.text}`}</span>
+            <CreditText credit={input.creditLine} />
           </li>
         );
       })}
