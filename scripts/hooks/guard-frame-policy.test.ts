@@ -1,6 +1,8 @@
 // The PreToolUse hook as Kiro runs it (task 13.3): the hook file's own
 // command, in the project root, with the tool call JSON on stdin. Exit 2 with
 // the reason on stderr blocks the call; exit 0 with no output lets it run.
+// The command runs in the platform shell (`shell: true`: /bin/sh on POSIX,
+// cmd.exe on Windows), so these tests also show the hook works on Windows.
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -19,8 +21,13 @@ function run(toolName: string, toolInput: Record<string, unknown>): { status: nu
   const input = JSON.stringify({ hook_event_name: "PreToolUse", cwd: root, session_id: "test", tool_name: toolName, tool_input: toolInput });
   const env = { ...process.env };
   delete env.NODE_USE_SYSTEM_CA;
-  const result = spawnSync("/bin/sh", ["-c", hook?.action.command ?? "false"], { cwd: root, input, encoding: "utf8", env });
+  const result = runHookCommand(input, env);
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+/** The hook's command in the platform shell, as a hook runner starts it: /bin/sh -c on POSIX, cmd.exe /d /s /c on Windows. */
+function runHookCommand(input: string, env: NodeJS.ProcessEnv = process.env) {
+  return spawnSync(hook?.action.command ?? "false", { shell: true, cwd: root, input, encoding: "utf8", env });
 }
 
 describe(".kiro/hooks/guard-frame-policy.json", () => {
@@ -33,7 +40,8 @@ describe(".kiro/hooks/guard-frame-policy.json", () => {
   });
 });
 
-describe("the hook command", () => {
+// Each run starts npm twice; on Windows under a loaded suite that alone can pass 5 s.
+describe("the hook command", { timeout: 30_000 }, () => {
   it("exits 2 with the reason on stderr for a loosening write", () => {
     const result = run("str_replace", { path: "public/_headers", oldStr: "connect-src 'none'", newStr: "connect-src 'self'" });
     expect(result.status).toBe(2);
@@ -59,7 +67,7 @@ describe("the hook command", () => {
   });
 
   it("blocks when stdin is not a tool call", () => {
-    const result = spawnSync("/bin/sh", ["-c", hook?.action.command ?? "false"], { cwd: root, input: "", encoding: "utf8" });
+    const result = runHookCommand("");
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("the guard could not read the tool call");
   });
