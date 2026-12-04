@@ -21,6 +21,9 @@ Learners and hackathon builders who want free data to build with. Free-API lists
 - Lab vocabulary: Morgue (catalog), Fossil (saved sample), Dead_Card, resurrect, creature, ALIVE, buried, Tombstone, Graveyard.
 - Messages, badges and credits always sit outside the Locked_Frame.
 - Respect `prefers-reduced-motion`: no flashing or movement, static styling instead.
+- The Page is the Monster Lab Arcade (4 Dec 2026): a retro arcade cabinet running a mad-scientist lab game. Short arcade phrases sit beside, never instead of, the sentences a visitor needs: PRESS START, INSERT TWO SPECIMENS, STITCHING…, REVIVE!, JOLT!, STAGE CLEAR, GAME OVER, PLAY AGAIN. Blood red is for GAME OVER only.
+- One screen at a time: the title screen, LEVEL 1 the Morgue, LEVEL 2 the operating table (inputs, REQUIREMENTS / DESIGN / CODE, REVIVEs), LEVEL 3 the jolt (the creature and its HP bar), then STAGE CLEAR or GAME OVER. A finished Run's levels stay one press away on the level indicator.
+- Sound is synthesized in the browser, starts off, and plays only after the visitor turns it on.
 
 ## The creature loop
 

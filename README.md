@@ -4,6 +4,16 @@ A Kiroween 2026 entry in the Frankenstein category.
 
 A visitor picks two cards from a deck of free public APIs. A language model writes a tiny program, a "creature", that combines live data from both. Its REQUIREMENTS, DESIGN and CODE stream onto the screen as they are written. The creature then runs inside a locked, sandboxed frame, and the app checks it: a creature that passes is declared ALIVE, and one that fails is buried with a tombstone that shows its cause of death.
 
+The Page plays like a retro arcade game, the Monster Lab Arcade, one screen at a time:
+
+- **Title screen:** the pitch, the three steps and PRESS START. The HUD across the top holds this browser's ALIVE and BURIED counts, the sound switches and a level indicator.
+- **Level 1, the Morgue:** swipe or press Pick and Skip through the deck. Two picks show the pair's COMPATIBILITY meter and rank, the reason and a worked example, with Start and Put both back.
+- **Level 2, the operating table:** where each input came from (live or fossil) with its credit link, and the REQUIREMENTS, DESIGN and CODE panels filling as the model writes. A failed attempt earns a REVIVE, up to two repairs.
+- **Level 3, the jolt:** the creature wakes in the locked frame while a six-segment HP bar fills, one segment per passed check.
+- **Result:** STAGE CLEAR with the ALIVE certificate and the creature still playable, or GAME OVER with the tombstone's stage, failed check and full error. PLAY AGAIN returns to Level 1, and the level indicator takes you back to a finished Run's lab notes.
+
+Sound is synthesized in your browser with the Web Audio API (a chiptune loop and effects, no audio files). It starts off; the speaker in the HUD turns it on, and the choice is remembered in this browser. Under `prefers-reduced-motion` nothing blinks or moves.
+
 **Try it:** [https://its-alive.nikhilsolanki1403.workers.dev](https://its-alive.nikhilsolanki1403.workers.dev)
 
 ### Not built yet
@@ -155,7 +165,7 @@ The three dead cards in the deck are [Quotable](https://github.com/lukePeavey/qu
 
 Creatures are generated through [OpenRouter](https://openrouter.ai/).
 
-Lettering: [Creepster](https://fonts.google.com/specimen/Creepster) by Sideshow (SIL Open Font License 1.1) and [Special Elite](https://fonts.google.com/specimen/Special+Elite) by Astigmatic (Apache License 2.0), self-hosted in `packages/page/src/fonts/` with their licence files.
+Lettering: [Creepster](https://fonts.google.com/specimen/Creepster) by Sideshow (SIL Open Font License 1.1), [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38 (SIL Open Font License 1.1) and [Special Elite](https://fonts.google.com/specimen/Special+Elite) by Astigmatic (Apache License 2.0), self-hosted in `packages/page/src/fonts/` with their licence files.
 
 ## Licence
 
