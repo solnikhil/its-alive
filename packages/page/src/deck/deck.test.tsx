@@ -50,7 +50,7 @@ describe("the card face", () => {
       expect(card().getAttribute("data-dead")).toBe(entry.alive ? "false" : "true");
       expect(card().getAttribute("aria-label")?.includes(", dead.")).toBe(!entry.alive);
       if (stamp !== null) {
-        expect(stamp.textContent).toBe("Dead");
+        expect(stamp.textContent).toBe("Cursed");
         marked.push(entry.id);
       }
       await user.click(screen.getByRole("button", { name: "Skip" }));
@@ -184,8 +184,8 @@ describe("a third pick", () => {
     expect(slots.map((slot) => slot.getAttribute("data-entry-id"))).toEqual([cardAt(0).id, cardAt(2).id]);
     const notice = screen.getByTestId("deck-notice");
     expect(notice.getAttribute("role")).toBe("status");
-    expect(notice.textContent).toBe(`Card B is now ${cardAt(2).name}, in place of ${cardAt(1).name}. The pair is ${cardAt(0).name} + ${cardAt(2).name}.`);
-    await user.click(screen.getByRole("button", { name: "Put both back" }));
+    expect(notice.textContent).toBe(`B replaced Card B is now ${cardAt(2).name}, in place of ${cardAt(1).name}. The pair is ${cardAt(0).name} + ${cardAt(2).name}.`);
+    await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(pick.textContent).toBe("Pick");
     // The pick count, as the run screen hears it: one, two, then none.
     expect(reported).toEqual([1, 2, 0]);
@@ -193,23 +193,23 @@ describe("a third pick", () => {
 });
 
 describe("a Dead_Card on the slab", () => {
-  it("says DEAD on its face, in its slot and in the pair's title", async () => {
+  it("says CURSED on its face, in its slot and in the pair's title", async () => {
     const { user, card } = setup();
     const [dead] = DEAD;
     const [live] = LIVE;
     if (dead === undefined || live === undefined) throw new Error("live and dead cards");
     while (card().getAttribute("data-entry-id") !== dead.card.id) await user.click(screen.getByRole("button", { name: "Skip" }));
-    expect(within(card()).getByTestId("deck-card-dead").textContent).toBe("Dead");
+    expect(within(card()).getByTestId("deck-card-dead").textContent).toBe("Cursed");
     await user.click(screen.getByRole("button", { name: "Pick" }));
     const slotA = within(screen.getByTestId("deck-picks")).getAllByRole("listitem")[0];
     expect(slotA?.getAttribute("data-dead")).toBe("true");
-    expect(slotA?.textContent).toBe(`Card A: ${dead.card.name}, Dead`);
+    expect(slotA?.textContent).toBe(`Card A: ${dead.card.name}, Cursed`);
     while (card().getAttribute("data-entry-id") !== live.card.id) await user.click(screen.getByRole("button", { name: "Skip" }));
     await user.click(screen.getByRole("button", { name: "Pick" }));
     expect(within(screen.getByTestId("deck-picks")).getAllByRole("listitem")[1]?.getAttribute("data-dead")).toBe("false");
     const pair = screen.getByTestId("pair");
-    expect(within(pair).getAllByTestId("pair-dead").map((tag) => tag.textContent)).toEqual([", Dead"]);
-    expect(within(pair).getByRole("heading").textContent).toBe(`${dead.card.name}, Dead + ${live.card.name}`);
+    expect(within(pair).getAllByTestId("pair-dead").map((tag) => tag.textContent)).toEqual([", Cursed"]);
+    expect(within(pair).getByRole("heading").textContent).toBe(`${dead.card.name}, Cursed + ${live.card.name}`);
   });
 });
 
@@ -225,8 +225,8 @@ describe("a duplicate pick (R31.6)", () => {
 
     const slots = within(screen.getByTestId("deck-picks")).getAllByRole("listitem");
     expect(slots.map((slot) => slot.getAttribute("data-entry-id"))).toEqual([first.id, ""]);
-    expect(slots.map((slot) => slot.textContent)).toEqual([`Card A: ${first.name}`, "Card B: pick a card"]);
-    expect(screen.getByRole("status").textContent).toBe(`${first.name} is already on the slab. Pick a different card for the other side.`);
+    expect(slots.map((slot) => slot.textContent)).toEqual([`Card A: ${first.name}`, "Card B: Empty"]);
+    expect(screen.getByRole("status").textContent).toBe(`Already picked ${first.name} is already on the slab. Pick a different card for the other side.`);
     expect(screen.queryByTestId("pair")).toBeNull();
     expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
   });
@@ -248,11 +248,11 @@ describe("the pair (R31.5)", () => {
       const expected = scorePair(a.card, b.card);
       const score = screen.getByTestId("pair-score");
       expect(score.getAttribute("data-score")).toBe(String(expected.score));
-      expect(score.textContent).toBe(`Pair score ${String(expected.score)} / 100`);
+      expect(score.textContent).toBe(`Pair score ${String(expected.score)}/100`);
       expect(screen.getByTestId("pair-reason").textContent).toBe(expected.reason);
       expect(screen.getByTestId("worked-example").textContent).toBe(getWorkedExample(a.card.id, b.card.id));
       expect(screen.getByRole("heading", { name: `${a.card.name} + ${b.card.name}` })).toBeTruthy();
-      await user.click(screen.getByRole("button", { name: "Put both back" }));
+      await user.click(screen.getByRole("button", { name: "Clear" }));
       expect(screen.queryByTestId("pair")).toBeNull();
     }
     // Some 150 clicks through the whole Deck: about 10 s on a slow machine.
@@ -272,7 +272,7 @@ describe("the pair (R31.5)", () => {
     expect(screen.getByTestId("pair-score").getAttribute("data-score")).toBe(String(expected.score));
     expect(screen.getByTestId("pair-reason").textContent).toBe(expected.reason);
     expect(screen.queryByTestId("worked-example")).toBeNull();
-    expect(screen.getByTestId("no-worked-example").textContent).toContain("a dead card is on the slab");
+    expect(screen.getByTestId("no-worked-example").textContent).toContain("a cursed card is on the slab");
     await user.click(screen.getByRole("button", { name: "Start" }));
     expect(started).toEqual([{ a: dead.card.id, b: live.card.id }]);
   });
@@ -285,5 +285,26 @@ describe("the pair (R31.5)", () => {
     expect((start as HTMLButtonElement).disabled).toBe(true);
     await user.click(start);
     expect(started).toEqual([]);
+  });
+});
+
+describe("Enter from the scene's heading (enterRef)", () => {
+  it("picks until two cards are on the slab, then starts with card A then card B", async () => {
+    const started: RunPair[] = [];
+    const enterRef: { current: (() => void) | null } = { current: null };
+    render(<Deck onStart={(pair) => started.push(pair)} startDisabled={false} startLabel="Start" enterRef={enterRef} />);
+    const press = async (): Promise<void> => {
+      const { act } = await import("@testing-library/react");
+      act(() => {
+        enterRef.current?.();
+      });
+    };
+    await press();
+    await press();
+    const slots = within(screen.getByTestId("deck-picks")).getAllByRole("listitem");
+    expect(slots.map((slot) => slot.getAttribute("data-entry-id"))).toEqual([cardAt(0).id, cardAt(1).id]);
+    expect(started).toEqual([]);
+    await press();
+    expect(started).toEqual([{ a: cardAt(0).id, b: cardAt(1).id }]);
   });
 });

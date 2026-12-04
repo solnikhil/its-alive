@@ -1,878 +1,566 @@
-/* The Deck (task 25.1): specimen cards on a lab bench. Colours and fonts
-   come from the lab theme in ../lab.css. Mobile first: the card stack sits
-   above the slab; from 1,024 px they share a row.
+/* LEVEL 1's card select (deck.tsx): the specimen reel on the left (58%)
+   with ← SKIP and PICK → under it, the slab on the right (42%): sockets A
+   and B, MATCH, PAIR NOTES, START EXPERIMENT and CLEAR.
 
-   Motion (all off under prefers-reduced-motion):
-   - a dragged card follows the pointer and tilts, and its PICK or SKIP
-     stamp fades in with the drag (--deck-drag-x, --deck-drag-turn);
-   - a card that leaves flies off right or left (.deck-flying, 380 ms,
-     FLY_OFF_MS in deck.tsx);
-   - the next card is dealt from the stack (data-deal, 260 ms). */
+   Motion (all off under prefers-reduced-motion): a dragged card follows
+   the pointer and tilts, its PICK or SKIP stamp showing with the drag
+   (--deck-drag-x, --deck-drag-turn, set through the CSSOM); the reel steps
+   the next card in over 160 ms and a socket snaps shut over 100 ms, both
+   in stepped frames. */
 
 .deck {
   display: grid;
-  gap: var(--lab-space-inner);
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  gap: var(--arc-gap);
+  min-height: 0;
 }
 
-/* The Deck's heading and hint are LEVEL 1's header (../arcade/arcade.css). */
-
-/* The deck and the slab: stacked, deck first, below 1,024 px (two equal
-   columns there would squeeze the card to under 200 px); from 1,024 px two
-   equal columns of one height, tops aligned. The deck sits at the top of its
-   column, centred across it; the slab fills its column. */
-.deck__bench {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--lab-space-inner) var(--lab-space-section);
-}
-
-@media (min-width: 1024px) {
-  .deck__bench {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-  }
-}
-
-/* --- The table: Skip, the stack, Pick ---------------------------------- */
+/* --- The reel --------------------------------------------------------- */
 
 .deck__table {
   display: grid;
-  grid-template-columns: auto minmax(0, 21rem) auto;
-  align-items: center;
-  align-content: start;
-  justify-content: center;
-  gap: 1rem;
-  width: 100%;
-}
-
-.deck__button {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 5.5rem;
-  /* Capped so the longer Replace B wraps onto two lines instead of squeezing the card. */
-  max-width: 6.75rem;
-  min-height: 5.5rem;
-  padding: 0.75rem 0.5rem;
-  border-radius: 50%;
-  text-align: center;
-  border: 2px solid currentColor;
-  background: radial-gradient(circle at 35% 30%, var(--lab-panel-raised), var(--lab-panel-deep));
-  color: var(--lab-text);
-  font: 400 0.75rem / 1.3 var(--lab-font-arcade);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: var(--lab-shadow);
-  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
-}
-
-.deck__button:hover {
-  transform: translateY(-2px);
-}
-
-.deck__button:active {
-  transform: translateY(1px) scale(0.97);
-}
-
-.deck__button--pick {
-  color: var(--lab-alive);
-}
-
-.deck__button--pick:hover {
-  box-shadow: var(--lab-shadow), 0 0 1.2rem rgb(125 255 106 / 0.35);
-}
-
-.deck__button--skip {
-  color: var(--lab-muted);
-}
-
-.deck__button-icon {
-  display: block;
-  width: 1.5rem;
-  height: 1.5rem;
-  background: currentColor;
-}
-
-/* Skip: an X of two stitches. Pick: a lightning bolt. */
-.deck__button--skip .deck__button-icon {
-  clip-path: polygon(20% 8%, 50% 38%, 80% 8%, 92% 20%, 62% 50%, 92% 80%, 80% 92%, 50% 62%, 20% 92%, 8% 80%, 38% 50%, 8% 20%);
-}
-
-.deck__button--pick .deck__button-icon {
-  clip-path: polygon(58% 0, 10% 58%, 44% 58%, 32% 100%, 90% 38%, 55% 38%);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "reel reel"
+    "skip pick";
+  gap: 12px;
+  min-height: 0;
+  padding: 12px;
+  border: var(--arc-border) solid #000;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 24px),
+    #0b0f17;
+  box-shadow: var(--arc-hardware);
 }
 
 .deck__stack {
+  grid-area: reel;
   position: relative;
   display: grid;
-  /* Room for the fanned backs. */
-  padding: 0 0.6rem 0.9rem 0;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
 }
 
+/* Decorative card backs, cropped at the reel's edges. */
 .deck__back {
-  grid-area: 1 / 1;
-  border-radius: var(--lab-radius);
-  background: var(--lab-panel-deep);
-  border: 1px solid var(--lab-line);
-  transform: translate(0.45rem, 0.45rem) rotate(2deg);
+  position: absolute;
+  top: 50%;
+  width: min(300px, 70%);
+  height: min(280px, 90%);
+  border: var(--arc-border) solid #000;
+  background:
+    repeating-linear-gradient(45deg, rgb(201 168 255 / 0.12) 0 6px, transparent 6px 14px),
+    var(--arc-steel);
+  box-shadow: var(--arc-bevel-in);
+  opacity: 0.7;
 }
 
-.deck__back--far {
-  transform: translate(0.9rem, 0.9rem) rotate(4deg);
-  opacity: 0.6;
+.deck__back--left {
+  left: 0;
+  transform: translate(-72%, -50%);
 }
 
-/* --- A card ------------------------------------------------------------ */
+.deck__back--right {
+  right: 0;
+  transform: translate(72%, -50%);
+}
+
+.deck__button {
+  min-height: 48px;
+}
+
+.deck__button--skip {
+  grid-area: skip;
+}
+
+.deck__button--pick {
+  grid-area: pick;
+}
+
+/* The arrows on the buttons are drawn, not written, and named nothing for assistive tech. */
+.deck__button--skip::before,
+.deck__button--pick::after {
+  font: 700 1.5rem / 1 var(--lab-font-body);
+}
+
+.deck__button--skip::before {
+  content: "←" / "";
+}
+
+.deck__button--pick::after {
+  content: "→" / "";
+}
+
+/* --- A card ------------------------------------------------------------- */
 
 .deck-card {
-  grid-area: 1 / 1;
   position: relative;
+  z-index: 1;
   display: grid;
   align-content: start;
-  gap: 0.65rem;
-  min-height: 17.5rem;
-  padding: 1.2rem 1.25rem 1.35rem;
-  border-radius: var(--lab-radius);
-  border: 1px solid var(--lab-line-bright);
-  /* A stitched seam just inside the edge. */
-  outline: 2px dashed rgb(231 215 181 / 0.35);
-  outline-offset: -0.55rem;
+  gap: 8px;
+  width: min(344px, 100%);
+  max-height: 100%;
+  min-height: min(300px, 100%);
+  padding: 14px 16px;
+  overflow: hidden;
+  border: var(--arc-border) solid var(--arc-bevel);
   background:
-    linear-gradient(160deg, rgb(255 255 255 / 0.05), transparent 40%),
-    radial-gradient(circle at 100% 0, rgb(125 255 106 / 0.12), transparent 45%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 40%),
     var(--lab-panel);
-  box-shadow: var(--lab-shadow);
+  box-shadow: var(--arc-hardware);
+  cursor: grab;
   touch-action: pan-y;
   user-select: none;
-  cursor: grab;
-  overflow: hidden;
-  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
 .deck-card:focus-visible {
-  outline: 3px solid var(--lab-bolt);
+  outline: 3px solid var(--arc-amber);
   outline-offset: 3px;
 }
 
 .deck-card[data-dragging] {
   cursor: grabbing;
-  transition: none;
-  transform: translateX(var(--deck-drag-x, 0)) rotate(calc(var(--deck-drag-turn, 0) * 12deg));
+  transform: translateX(var(--deck-drag-x, 0)) rotate(calc(var(--deck-drag-turn, 0) * 10deg));
 }
 
-/* No fill mode: once dealt, the animation lets go of transform, so a drag can move the card. */
+/* The reel steps the next card in: four frames, 160 ms. No fill mode, so a drag can move the card afterwards. */
 .deck-card[data-deal="even"] {
-  animation: deck-deal-even 0.26s ease-out;
+  animation: deck-reel-even 160ms steps(4, end);
 }
 
 .deck-card[data-deal="odd"] {
-  animation: deck-deal-odd 0.26s ease-out;
+  animation: deck-reel-odd 160ms steps(4, end);
 }
 
-/* Two identical keyframes, so the animation restarts on the same element. */
-@keyframes deck-deal-even {
+@keyframes deck-reel-even {
   from {
-    transform: translate(0.45rem, 0.45rem) rotate(2deg) scale(0.97);
-  }
-  to {
-    transform: none;
+    transform: translateX(48px);
+    opacity: 0.4;
   }
 }
 
-@keyframes deck-deal-odd {
+@keyframes deck-reel-odd {
   from {
-    transform: translate(0.45rem, 0.45rem) rotate(2deg) scale(0.97);
-  }
-  to {
-    transform: none;
+    transform: translateX(48px);
+    opacity: 0.4;
   }
 }
 
+.deck-card[data-picked] {
+  border-color: var(--arc-green);
+}
+
+/* CURSED: violet diagonal bands. */
 .deck-card[data-dead="true"] {
-  border-style: dashed;
-  border-color: var(--lab-dead);
-  outline-color: rgb(195 179 223 / 0.3);
+  border-color: var(--arc-violet);
   background:
-    repeating-linear-gradient(135deg, rgb(195 179 223 / 0.04) 0 0.6rem, transparent 0.6rem 1.2rem),
+    repeating-linear-gradient(135deg, rgb(201 168 255 / 0.16) 0 10px, transparent 10px 22px),
     var(--lab-panel-dead);
-  filter: saturate(0.6);
-}
-
-/* A dead card: cracked across, drained of colour. Decoration only. */
-.deck-card[data-dead="true"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(118deg, transparent 49.4%, rgb(195 179 223 / 0.35) 49.6% 50.2%, transparent 50.4%),
-    linear-gradient(62deg, transparent 69.4%, rgb(195 179 223 / 0.25) 69.6% 70%, transparent 70.2%);
-  mix-blend-mode: screen;
-}
-
-/* A card already on the slab sits lifted, glowing in its slot's colour. */
-.deck-card[data-picked]:not([data-dragging]) {
-  border-color: var(--lab-alive);
-  box-shadow: 0 0 1.4rem rgb(125 255 106 / 0.35), var(--lab-shadow);
-  transform: translateY(-0.4rem) scale(1.02);
-}
-
-/* Game-card tilt on hover, only where a pointer hovers and motion is welcome. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .deck-card:hover:not([data-dragging]) {
-    transform: perspective(60rem) rotateX(5deg) rotateY(-7deg) translateY(-0.35rem);
-    box-shadow: 0.6rem 1rem 2rem rgb(0 0 0 / 0.6), 0 0 1.2rem rgb(125 255 106 / 0.2);
-  }
-
-  .deck-card[data-dead="true"]:hover:not([data-dragging]) {
-    transform: perspective(60rem) rotateX(3deg) rotateY(5deg) rotate(-1deg);
-    box-shadow: 0.6rem 1rem 2rem rgb(0 0 0 / 0.6), 0 0 1.2rem rgb(195 179 223 / 0.25);
-  }
-
-  .deck-card[data-picked]:hover:not([data-dragging]) {
-    transform: perspective(60rem) rotateX(5deg) rotateY(-7deg) translateY(-0.6rem) scale(1.02);
-  }
 }
 
 .deck-card__top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.25rem 0.5rem;
-  min-height: 2rem;
+  gap: 8px;
 }
 
-/* "SPECIMEN 13 / 15" never breaks inside the fraction; the row wraps instead. */
-.deck-card__count {
+.deck-card__count,
+.deck-card__live {
   margin: 0;
-  white-space: nowrap;
-}
-
-.deck-card__pulse {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--lab-alive);
-}
-
-.deck-card__pulse::before {
-  content: "";
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: var(--lab-alive);
-  box-shadow: 0 0 0.6rem var(--lab-alive);
-  animation: deck-heartbeat 1.6s ease-in-out infinite;
-}
-
-@keyframes deck-heartbeat {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  15% {
-    transform: scale(1.35);
-  }
-  30% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.2);
-    opacity: 0.85;
-  }
-}
-
-/* DEAD, in one form on the card face, in its slot and in the pair's title:
-   a solid violet tag in the pixel font, so a Dead_Card never reads as live. */
-.dead-tag {
-  display: inline-block;
-  padding: 0.25rem 0.5rem;
-  background: var(--lab-dead);
-  color: var(--lab-ink);
-  font: 400 0.75rem / 1.2 var(--lab-font-arcade);
-  letter-spacing: 0.08em;
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  white-space: nowrap;
-  box-shadow: 2px 2px 0 var(--lab-ink);
 }
 
-/* On the card face, larger and tilted like a toe tag. */
-.deck-card__dead {
-  margin: 0;
-  padding: 0.35rem 0.7rem;
-  font-size: 0.9rem;
-  transform: rotate(7deg);
+.deck-card__count {
+  color: var(--arc-caption);
+}
+
+.deck-card__live {
+  color: var(--arc-green);
+}
+
+.deck-card__live::before {
+  content: "●" / "";
+  margin-right: 0.4em;
 }
 
 .deck-card__name {
-  margin: 0.25rem 0 0;
-  font: 400 clamp(1.7rem, 5vw, 2.1rem) / 1.05 var(--lab-font-display);
+  margin: 0;
+  color: var(--arc-text);
+  font: 400 2.5rem / 1 var(--lab-font-display);
   letter-spacing: 0.03em;
-  color: var(--lab-text);
+  overflow-wrap: anywhere;
 }
 
 .deck-card[data-dead="true"] .deck-card__name {
-  color: var(--lab-dead);
-}
-
-.deck-card__description,
-.deck-card__epitaph,
-.deck-card__picked {
-  margin: 0;
+  color: var(--arc-violet);
 }
 
 .deck-card__description {
-  color: var(--lab-text);
-}
-
-.deck-card__types {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
   margin: 0;
-}
-
-.deck-card__type {
-  padding: 0.05rem 0.45rem;
-  border-radius: 0.25rem;
-  background: rgb(231 215 181 / 0.1);
-  color: var(--lab-stitch);
-  font: 400 0.7rem / 1.5 var(--lab-font-arcade);
-  letter-spacing: 0.02em;
-}
-
-.deck-card__epitaph {
-  color: var(--lab-dead);
-  font-style: italic;
-}
-
-.deck-card__picked {
-  justify-self: start;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: var(--lab-alive);
-  color: var(--lab-ink);
-  font-weight: 700;
+  color: var(--arc-caption);
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
 .deck-card__moods {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .deck-card__mood {
-  padding: 0.1rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  font-size: 0.85rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--arc-bevel);
+  color: var(--arc-caption);
+  font-size: 0.8125rem;
 }
 
-.deck-card__mood[data-mood="cute"] {
-  color: var(--lab-cute);
+.deck-card__epitaph {
+  margin: 0;
+  color: var(--arc-violet);
+  font-weight: 700;
 }
 
-.deck-card__mood[data-mood="ominous"] {
-  color: var(--lab-ominous);
+.deck-card__picked {
+  margin: 0;
+  color: var(--arc-green);
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  text-transform: uppercase;
 }
 
-.deck-card__mood[data-mood="absurd"] {
-  color: var(--lab-absurd);
-}
-
-/* PICK / SKIP stamps that fade in with the drag. */
+/* PICK / SKIP stamps that show with the drag. */
 .deck-card__stamp {
   position: absolute;
-  top: 46%;
-  z-index: 1;
-  padding: 0.15rem 0.7rem;
-  border: 4px solid currentColor;
-  border-radius: 0.4rem;
-  background: rgb(10 17 13 / 0.88);
-  font: 400 1.9rem / 1 var(--lab-font-display);
-  letter-spacing: 0.08em;
+  top: 14px;
+  z-index: 2;
+  padding: 0.2rem 0.5rem;
+  border: 3px solid currentColor;
+  font: 400 0.875rem / 1.2 var(--lab-font-arcade);
   text-transform: uppercase;
-  opacity: 0;
   pointer-events: none;
 }
 
 .deck-card__stamp--pick {
-  left: 1rem;
-  color: var(--lab-alive);
-  transform: rotate(-14deg);
+  right: 14px;
+  color: var(--arc-green);
   opacity: clamp(0, calc(var(--deck-drag-turn, 0) * 4), 1);
 }
 
 .deck-card__stamp--skip {
-  right: 1rem;
-  color: var(--lab-danger);
-  transform: rotate(14deg);
+  left: 14px;
+  color: var(--arc-red);
   opacity: clamp(0, calc(var(--deck-drag-turn, 0) * -4), 1);
 }
 
-/* --- The flying copy --------------------------------------------------- */
-
-.deck-flying {
-  grid-area: 1 / 1;
-  position: relative;
-  z-index: 2;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 0.5rem;
-  padding: 1.25rem;
-  border-radius: var(--lab-radius);
-  border: 2px solid var(--lab-line-bright);
-  background: var(--lab-panel-raised);
-  box-shadow: var(--lab-shadow);
-  text-align: center;
-  pointer-events: none;
-}
-
-.deck-flying[data-direction="pick"] {
-  border-color: var(--lab-alive);
-  animation: deck-fly-pick 0.38s cubic-bezier(0.5, 0, 0.9, 0.5) both;
-}
-
-.deck-flying[data-direction="skip"] {
-  animation: deck-fly-skip 0.38s cubic-bezier(0.5, 0, 0.9, 0.5) both;
-}
-
-.deck-flying__stamp {
-  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
-  letter-spacing: 0.06em;
+/* The CURSED tag: a skull and the word, on the face, in a socket and in the pair's title. */
+.dead-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0;
+  padding: 0.15rem 0.4rem;
+  background: var(--arc-violet);
+  color: #000;
+  font: 400 0.75rem / 1.3 var(--lab-font-arcade);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--lab-muted);
 }
 
-.deck-flying[data-direction="pick"] .deck-flying__stamp {
-  color: var(--lab-alive);
+.dead-tag::before {
+  content: "☠" / "";
 }
 
-.deck-flying__name {
-  font: 400 1.9rem / 1.05 var(--lab-font-display);
-}
+/* --- The slab ----------------------------------------------------------- */
 
-.deck-flying__description {
-  color: var(--lab-muted);
-  font-size: 0.9rem;
-}
-
-/* A picked card lifts off the stack first, then flies to the slab. */
-@keyframes deck-fly-pick {
-  from {
-    transform: translateX(var(--deck-fly-from, 0)) rotate(4deg);
-    opacity: 1;
-  }
-  30% {
-    transform: translateX(var(--deck-fly-from, 0)) translateY(-1.5rem) scale(1.06) rotate(-3deg);
-    opacity: 1;
-  }
-  to {
-    transform: translate(140%, -1.5rem) rotate(22deg);
-    opacity: 0;
-  }
-}
-
-@keyframes deck-fly-skip {
-  from {
-    transform: translateX(var(--deck-fly-from, 0)) rotate(-4deg);
-    opacity: 1;
-  }
-  to {
-    transform: translate(-140%, 1rem) rotate(-22deg);
-    opacity: 0;
-  }
-}
-
-/* --- The slab: picks, notice, pair ------------------------------------- */
-
-/* The picks, the notice, then the slab panel, which takes the rest of the
-   column's height. */
 .deck__slab {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.deck__slab > :last-child {
-  flex: 1 1 auto;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 0;
 }
 
 .deck__picks {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: stretch;
-  gap: 0.5rem;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* The stitch between the two slots. */
-.deck__picks::after {
-  content: "";
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  background: var(--lab-stitch);
-  clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
-  opacity: 0.7;
-}
-
-/* A specimen slot: a box with its letter tag and the picked card's name,
-   filled in phosphor green once a card is in it. */
+/* A socket: 72 px, a contact plate with its letter. */
 .deck__slot {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  min-width: 0;
-  min-height: 4rem;
-  padding: 0.6rem 0.8rem;
-  border-radius: 0.6rem;
-  border: 2px dashed var(--lab-line-bright);
-  background: rgb(0 0 0 / 0.3);
-  color: var(--lab-muted);
-  font: 600 1rem / 1.25 var(--lab-font-body);
+  gap: 12px;
+  min-height: 72px;
+  padding: 8px 12px;
+  border: var(--arc-border) dashed var(--arc-bevel);
+  background: rgb(0 0 0 / 0.35);
+}
+
+.deck__slot[data-filled="true"] {
+  border-style: solid;
+  border-color: var(--arc-green);
+  background: rgb(168 255 105 / 0.06);
+  box-shadow: var(--arc-bevel-in);
+}
+
+.deck__slot[data-dead="true"] {
+  border-color: var(--arc-violet);
+  background: rgb(201 168 255 / 0.08);
+}
+
+.deck__slot[data-settled="false"] {
+  animation: deck-socket-snap 100ms steps(2, end);
+}
+
+@keyframes deck-socket-snap {
+  from {
+    transform: scale(1.06);
+  }
 }
 
 .deck__slot-tag {
-  flex: none;
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  background: var(--lab-line);
-  color: var(--lab-text);
-  font: 400 0.8rem / 1 var(--lab-font-arcade);
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #000;
+  background: var(--arc-steel);
+  color: var(--arc-amber);
+  font: 400 1.25rem / 1 var(--lab-font-arcade);
+}
+
+.deck__slot-tag::after {
+  content: "";
 }
 
 .deck__slot-name {
   min-width: 0;
+  color: var(--arc-text);
+  font-size: 1.125rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.deck__slot[data-slot="A"] {
-  grid-column: 1;
-}
-
-.deck__slot[data-slot="B"] {
-  grid-column: 3;
-}
-
-.deck__slot:not([data-entry-id=""]) {
-  border-style: solid;
-  border-color: var(--lab-alive);
-  background: rgb(125 255 106 / 0.18);
-  color: var(--lab-text);
-  box-shadow: inset 0 0 1rem rgb(125 255 106 / 0.15);
-}
-
-.deck__slot:not([data-entry-id=""]) .deck__slot-tag {
-  background: var(--lab-alive);
-  color: var(--lab-ink);
-}
-
-/* A Dead_Card on the slab: violet, dashed, with its DEAD tag. */
-.deck__slot[data-dead="true"] {
-  border-style: dashed;
-  border-color: var(--lab-dead);
-  background: rgb(195 164 255 / 0.12);
-  box-shadow: none;
-}
-
-.deck__slot[data-dead="true"] .deck__slot-tag {
-  background: var(--lab-dead);
+.deck__slot[data-filled="false"] .deck__slot-name {
+  color: var(--arc-caption);
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  text-transform: uppercase;
 }
 
 .deck__slot-dead {
-  flex: none;
   margin-left: auto;
-  padding: 0.2rem 0.4rem;
-  font-size: 0.7rem;
-}
-
-/* Only right after the pick (data-settled, ../play-once.ts), never again
-   when the Morgue is shown again. SLOT_LANDING_MS in deck.tsx. */
-.deck__slot[data-settled="false"]:not([data-entry-id=""]) {
-  animation: deck-slot-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
-}
-
-/* A card lands in its slot face up: a quick flip onto the slab. */
-@keyframes deck-slot-in {
-  from {
-    transform: perspective(30rem) rotateX(80deg) scale(0.9);
-    opacity: 0.3;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
 }
 
 .deck__notice {
-  min-height: 1.4em;
+  min-height: 0;
   margin: 0;
-  color: var(--lab-bolt);
-  text-align: center;
+  color: var(--arc-amber);
+  font-size: 0.875rem;
+}
+
+.deck__notice:empty {
+  display: none;
+}
+
+.deck__notice-tag {
+  margin-right: 0.4rem;
+  padding: 0.1rem 0.35rem;
+  background: var(--arc-amber);
+  color: #000;
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  text-transform: uppercase;
 }
 
 .slab-waiting {
+  align-self: start;
   display: grid;
-  align-content: center;
-  gap: 0.25rem;
-  padding: 1.25rem;
-  border-radius: var(--lab-radius);
-  border: 1px dashed var(--lab-line);
-  text-align: center;
+  gap: 6px;
+  color: var(--arc-caption);
 }
 
 .slab-waiting__line {
   margin: 0;
-  font: 400 1.4rem / 1.2 var(--lab-font-display);
-  letter-spacing: 0.04em;
-  color: var(--lab-stitch);
+  color: var(--arc-text);
+  font: 400 0.75rem / 1.6 var(--lab-font-arcade);
+  text-transform: uppercase;
 }
 
 .slab-waiting__sub {
   margin: 0;
-  color: var(--lab-muted);
+  font-size: 0.9375rem;
 }
 
+/* MATCH [B] · [55]/100 and its gauge. */
 .pair {
   display: grid;
-  align-content: start;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 1.1rem 1.25rem 1.25rem;
-  border-radius: var(--lab-radius);
-  border: 1px solid var(--lab-line-bright);
-  background:
-    linear-gradient(180deg, rgb(255 216 74 / 0.06), transparent 50%),
-    var(--lab-panel);
-  box-shadow: var(--lab-shadow);
-}
-
-.pair__title,
-.pair__score,
-.pair__reason,
-.pair__no-example {
-  margin: 0;
-}
-
-.pair__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.4rem;
-  font: 400 clamp(1.4rem, 3.4vw, 1.8rem) / 1.1 var(--lab-font-display);
-  letter-spacing: 0.03em;
-}
-
-.pair__plus {
-  color: var(--lab-stitch);
-}
-
-.pair__part[data-dead="true"] {
-  color: var(--lab-dead);
-}
-
-.pair__dead {
-  margin-left: 0.45rem;
-  padding: 0.2rem 0.4rem;
-  font-size: 0.7rem;
-  vertical-align: 0.3em;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
 }
 
 .pair__meter {
   display: grid;
-  gap: 0.4rem;
+  gap: 6px;
 }
 
-.pair__score-value {
-  font-size: 2rem;
-  font-weight: 800;
-  color: var(--lab-bolt);
-  font-variant-numeric: tabular-nums;
+.pair__match {
+  margin: 0;
+  color: var(--arc-amber);
+  font: 400 1.25rem / 1.2 var(--lab-font-arcade);
+  text-transform: uppercase;
+  text-shadow: var(--arc-phosphor);
 }
 
-.pair__score-scale,
-.pair__score-label {
-  color: var(--lab-muted);
+.pair__match-label {
+  color: var(--arc-caption);
+  text-shadow: none;
 }
 
-.pair__score-label {
-  font-family: var(--lab-font-arcade);
-  letter-spacing: 0.04em;
+.compat__rank {
+  color: var(--arc-amber);
+}
+
+.compat[data-rank="S"] .compat__rank,
+.compat[data-rank="A"] .compat__rank {
+  color: var(--arc-green);
+}
+
+.pair__score-scale {
+  color: var(--arc-caption);
+  font-size: 0.75rem;
+  text-shadow: none;
 }
 
 .pair__gauge {
-  position: relative;
-  height: 0.7rem;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.4);
-  border: 1px solid var(--lab-line);
-  overflow: hidden;
+  height: 8px;
+  border: 1px solid #000;
+  background: var(--arc-steel);
 }
 
 .pair__gauge-fill {
-  position: absolute;
-  inset: 0;
-  transform-origin: left center;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--arc-amber) 0 10px, transparent 10px 12px);
   transform: scaleX(var(--pair-score, 0));
-  background: linear-gradient(90deg, var(--lab-dead), var(--lab-bolt) 55%, var(--lab-alive));
-  transition: transform 0.6s ease-out;
+  transform-origin: left;
 }
 
+/* PAIR NOTES: the scorer's reason and the worked example, scrolling inside themselves. */
+.pair__notes {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 2px solid var(--arc-steel);
+  background: rgb(0 0 0 / 0.3);
+  font-size: 0.9375rem;
+}
+
+.pair__notes-title {
+  margin: 0;
+  color: var(--arc-violet);
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  text-transform: uppercase;
+}
+
+.pair__reason,
+.pair__example,
 .pair__no-example {
-  color: var(--lab-dead);
+  margin: 0;
+  color: var(--arc-caption);
 }
 
 .pair__example {
-  margin: 0;
-  padding: 0.75rem 0.9rem;
-  border-left: 3px solid var(--lab-alive);
-  border-radius: 0 0.5rem 0.5rem 0;
-  background: var(--lab-panel-deep);
+  color: var(--arc-text);
 }
 
-.pair__example figcaption {
-  margin-bottom: 0.25rem;
+.pair__no-example {
+  color: var(--arc-violet);
 }
 
-.pair__example p {
-  margin: 0;
-}
-
-/* Start experiment and Put both back, straight under the two slots. */
-.pair__actions {
+.deck__actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.pair__start,
-.pair__put-back {
-  min-height: 3rem;
-  padding: 0.5rem 1.3rem;
-  border-radius: 0.6rem;
-  cursor: pointer;
+  gap: 12px;
 }
 
 .pair__start {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  border: 2px solid var(--lab-alive);
-  background: linear-gradient(180deg, #a6ff97, var(--lab-alive) 45%, #4fd843);
-  color: var(--lab-ink);
-  font: 400 1.35rem / 1 var(--lab-font-display);
-  letter-spacing: 0.08em;
-  box-shadow: 0 0.35rem 0 var(--lab-alive-deep), var(--lab-glow);
-  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+  flex: 1 1 auto;
+  min-height: 52px;
 }
 
-.pair__start:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 0.45rem 0 var(--lab-alive-deep), 0 0 1.8rem rgb(125 255 106 / 0.5);
-}
+/* --- Portrait ----------------------------------------------------------- */
 
-.pair__start:active:not(:disabled) {
-  transform: translateY(0.3rem);
-  box-shadow: 0 0.05rem 0 var(--lab-alive-deep), var(--lab-glow);
-}
-
-.pair__start:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-.pair__start-bolt {
-  width: 1rem;
-  height: 1.4rem;
-  background: var(--lab-ink);
-  clip-path: polygon(58% 0, 10% 58%, 44% 58%, 32% 100%, 90% 38%, 55% 38%);
-}
-
-.pair__put-back {
-  border: 1px solid var(--lab-line-bright);
-  background: transparent;
-  color: var(--lab-text);
-}
-
-.pair__put-back:hover {
-  border-color: var(--lab-stitch);
-}
-
-/* --- Small screens ----------------------------------------------------- */
-
-@media (max-width: 30rem) {
-  .deck__table {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .deck__stack {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .deck__button {
-    flex-direction: row;
-    justify-self: stretch;
-    min-height: 3.25rem;
-    border-radius: 999px;
-  }
-
-  .deck__button-icon {
-    width: 1.1rem;
-    height: 1.1rem;
-  }
-
-  .deck__picks {
+@media (max-width: 699px), (max-height: 539px) {
+  .deck {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .deck__picks::after {
-    display: none;
+  /* The sockets A and B side by side above the reel. */
+  .deck__slab {
+    order: -1;
+    grid-template-rows: none;
   }
 
-  .deck__slot[data-slot="A"],
-  .deck__slot[data-slot="B"] {
-    grid-column: 1;
+  .deck__picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .deck__slot {
+    min-height: 64px;
+    padding: 6px 8px;
+    gap: 8px;
+  }
+
+  .deck__slot-name {
+    font-size: 1rem;
+  }
+
+  .deck__table {
+    grid-template-rows: auto auto;
+  }
+
+  .deck__stack {
+    min-height: 300px;
+  }
+
+  .deck-card__name {
+    font-size: 2rem;
+  }
+
+  .pair__notes {
+    max-height: 12rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .deck-card,
-  .deck-card[data-dragging],
-  .deck-card[data-deal] {
-    transition: none;
+  .deck-card[data-deal],
+  .deck__slot[data-settled="false"] {
+    animation: none !important;
+  }
+
+  /* No swipe-follow: the card stays put while dragged; the swipe still picks or skips. */
+  .deck-card[data-dragging] {
     transform: none;
-    animation: none;
   }
 
-  .deck-flying {
-    display: none;
-  }
-
-  .deck-card__pulse::before,
-  .deck__slot,
-  .pair__gauge-fill,
-  .deck__button,
-  .pair__start {
-    animation: none;
-    transition: none;
+  .deck-card__stamp {
+    opacity: 0;
   }
 }

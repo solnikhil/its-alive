@@ -508,7 +508,16 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   // --- Enter: the scene's default, only from its heading or with nothing focused ---
 
   const defaultAction = useRef<(() => void) | null>(null);
-  const sceneDefault = level === "title" ? pressStart : level === "result" && verdictShown ? playAgain : null;
+  /** What the Deck does on Enter: Pick, or Start experiment once the pair is ready (deck.tsx). */
+  const deckEnter = useRef<(() => void) | null>(null);
+  const deckDefault = useCallback(() => {
+    deckEnter.current?.();
+  }, []);
+  /** LEVEL 2's default: focus the CRT's selected tab. */
+  const tableDefault = useCallback(() => {
+    document.querySelector<HTMLElement>('[data-testid="screen-table"] [role="tab"][aria-selected="true"]')?.focus();
+  }, []);
+  const sceneDefault = level === "title" ? pressStart : level === "morgue" ? deckDefault : level === "table" ? tableDefault : level === "result" && verdictShown ? playAgain : null;
   useEffect(() => {
     defaultAction.current = sceneDefault;
   }, [sceneDefault]);
@@ -576,7 +585,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
               <TitleScreen current={level === "title"} headingRef={headingRef("title")} onStart={pressStart} />
 
               <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state, picks)} promptBlinks={!running} intro={<p>{morgueIntro(state, picks)}</p>}>
-                <Deck onStart={start} onMove={onDeckMove} onPicksChange={setPicks} startDisabled={host === null || running} startLabel={START_LABEL} current={level === "morgue"} />
+                <Deck onStart={start} onMove={onDeckMove} onPicksChange={setPicks} startDisabled={host === null || running} startLabel={START_LABEL} current={level === "morgue"} enterRef={deckEnter} />
               </LevelScreen>
 
               <LevelScreen
