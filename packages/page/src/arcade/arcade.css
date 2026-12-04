@@ -397,6 +397,14 @@
   text-shadow: 3px 3px 0 var(--lab-alive-deep);
 }
 
+/* The verdict is the biggest heading in the arcade: STAGE CLEAR and GAME
+   OVER stand well above a level's own title. */
+.level[data-level="result"] .level__title {
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  line-height: 1.15;
+  text-shadow: 4px 4px 0 var(--lab-alive-deep);
+}
+
 /* A level's heading takes focus by script when its level comes on screen
    (tabIndex -1, never in the tab order), so assistive tech reads it; no
    outline is drawn for that, whatever moved the screen. */

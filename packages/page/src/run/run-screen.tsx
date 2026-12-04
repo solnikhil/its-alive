@@ -105,24 +105,35 @@ export function hudStatus(level: LevelId, state: ControllerState, verdictShown: 
   if (level === "morgue" && state.status !== "active") return describeStatus(INITIAL_STATE);
   // The verdict is the result screen's to announce: until it appears, the HP bar is still filling or flatlining.
   if ((state.status === "alive" || state.status === "buried") && !verdictShown) return VERDICT_COMING;
+  // The result screen's heading and certificate or Tombstone say the verdict; the HUD says what to do next.
+  if (level === "result" && state.status === "alive") return PLAY_AGAIN_PROMPT;
+  if (level === "result" && state.status === "buried") return `${describeBurial(state)} ${PLAY_AGAIN_AFTER_BURIAL}`;
   return describeStatus(state);
 }
 
-/** The publish outcome, in words; null while there is nothing to say. */
+/** The HUD's line on the result screen of a creature that lives. */
+export const PLAY_AGAIN_PROMPT = "Press PLAY AGAIN to stitch another pair.";
+/** After a burial's epitaph on the result screen. */
+export const PLAY_AGAIN_AFTER_BURIAL = "Press PLAY AGAIN to try another pair.";
+
+/**
+ * The publish outcome, in words; null while there is nothing to say. The
+ * Page has no Gallery or Graveyard page yet, so it promises none: a published
+ * Run is filed in the lab's records.
+ */
 export function describePublish(state: ControllerState, publishText: string | null): string | null {
   if (state.status !== "alive" && state.status !== "buried") return null;
-  const place = state.status === "alive" ? "the Gallery" : "the Graveyard";
   switch (state.publish) {
     case "none":
       return null;
     case "sending":
-      return `Publishing to ${place}…`;
+      return "Filing it in the lab's records…";
     case "published":
-      return `Published to ${place}.`;
+      return "Filed in the lab's records.";
     case "refused":
-      return `The Server did not publish it: ${publishText ?? "refused"}`;
+      return `The lab did not file it: ${publishText ?? "refused"}`;
     case "failed":
-      return `Publishing failed: ${publishText ?? "no answer"}`;
+      return `Filing failed: ${publishText ?? "no answer"}`;
   }
 }
 
@@ -403,7 +414,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         <LevelScreen id="result" current={level === "result"} headingRef={headingRef("result")} title={resultTitle(state)} prompt={levelPrompt("result", state)} tone={verdict}>
           <div className="result">
             {/* The verdict, then straight away what to do next; the Tombstone's long text comes after the actions. */}
-            {state.status === "alive" ? <AliveBadge attempt={state.attempt} current={level === "result"} /> : null}
+            {state.status === "alive" ? <AliveBadge attempt={state.attempt} pair={state.pair} current={level === "result"} /> : null}
             {state.status === "alive" ? <p className="result__play">Your creature lives in the specimen tank. Press its buttons to play with it.</p> : null}
             {/* The actions and the publish badge share one compact row; from 1,024 px a burial's row sits beside the GAME OVER heading (arcade.css). */}
             <div className="result__bar">

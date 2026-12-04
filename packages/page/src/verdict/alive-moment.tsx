@@ -9,8 +9,10 @@
 // - Under reduced motion it draws the same words with a static glow and no
 //   animation at all (R34.2): data-motion="reduced", and verdict.css turns
 //   every celebration animation off under the media query as well.
-// - The badge, a compact certificate, lists the six ALIVE checks, each
-//   marked passed (R34.3), and carries a small 6/6 seal. The result
+// - The badge, a compact certificate, says what came alive and how (the
+//   pair by the Deck's card names, all six checks, first try or after how
+//   many repairs), lists the six ALIVE checks, each marked passed (R34.3),
+//   and carries a small 6/6 seal. The result
 //   screen's heading says STAGE CLEAR; the seal does not repeat it. The
 //   seal is slammed down once, the first time the badge is on screen
 //   (current), and stands still on every later showing (../play-once.ts).
@@ -20,7 +22,9 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 import { ALIVE_CHECK_NAMES, ALIVE_CHECK_NUMBERS } from "@its-alive/shared";
+import type { RunPair } from "../run/controller.ts";
 import type { SessionClock } from "../run/session.ts";
+import { pairName } from "./epitaph.ts";
 import { usePlayOnce } from "../play-once.ts";
 import { useReducedMotion } from "../reduced-motion.ts";
 import "./verdict.css";
@@ -66,13 +70,20 @@ export function Celebration({ clock }: CelebrationProps): ReactElement | null {
 export interface AliveBadgeProps {
   /** The Attempt that lived: 0, 1 or 2. */
   readonly attempt: number;
+  /** The two cards that came alive together; null names no pair. */
+  readonly pair?: RunPair | null;
   /** Whether the badge's level is on screen; the seal slams only on its first showing. Default true. */
   readonly current?: boolean;
 }
 
-export function AliveBadge({ attempt, current = true }: AliveBadgeProps): ReactElement {
-  const settled = usePlayOnce({ key: "alive", active: current, durationMs: SEAL_SLAM_MS, playOnMount: true });
+/** What came alive and how: "Sunrise-Sunset + Cleveland Museum of Art: all six checks, after one repair." */
+export function aliveSummary(attempt: number, pair: RunPair | null): string {
   const repairs = attempt === 0 ? "first try" : attempt === 1 ? "after one repair" : `after ${String(attempt)} repairs`;
+  return pair === null ? `All six checks, ${repairs}.` : `${pairName(pair)}: all six checks, ${repairs}.`;
+}
+
+export function AliveBadge({ attempt, pair = null, current = true }: AliveBadgeProps): ReactElement {
+  const settled = usePlayOnce({ key: "alive", active: current, durationMs: SEAL_SLAM_MS, playOnMount: true });
   return (
     <section className="alive-badge" data-testid="alive" data-attempt={String(attempt)} data-settled={settled ? "true" : "false"} aria-label="ALIVE">
       <div className="alive-badge__head">
@@ -84,7 +95,9 @@ export function AliveBadge({ attempt, current = true }: AliveBadgeProps): ReactE
           {ALIVE_SEAL}
         </p>
       </div>
-      <p className="alive-badge__summary">{`It passed all six checks, ${repairs}.`}</p>
+      <p className="alive-badge__summary" data-testid="alive-summary">
+        {aliveSummary(attempt, pair)}
+      </p>
       <ol className="alive-badge__checks" aria-label="The six checks it passed">
         {ALIVE_CHECK_NUMBERS.map((check) => (
           <li key={check} className="alive-badge__check" data-testid="alive-check" data-check={String(check)}>

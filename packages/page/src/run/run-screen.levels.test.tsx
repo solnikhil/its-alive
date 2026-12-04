@@ -26,7 +26,7 @@ import { LabServer, type GenerateScript } from "../testing/lab-server.ts";
 import { SAMPLE_A, SAMPLE_B, SECOND_A, SECOND_B, fixture } from "../testing/run-facts.ts";
 import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { RunScreen, VERDICT_COMING } from "./run-screen.tsx";
+import { PLAY_AGAIN_PROMPT, RunScreen, VERDICT_COMING } from "./run-screen.tsx";
 
 const RUN_SCREEN_CSS = readFileSync(join(import.meta.dirname, "run-screen.css"), "utf8");
 const ARCADE_CSS = readFileSync(join(import.meta.dirname, "../arcade/arcade.css"), "utf8");
@@ -185,7 +185,8 @@ describe("a Run through the levels", () => {
       expect(levels.at(-1)).toBe("result");
     });
     expect(screen.getByTestId("celebration")).toBeTruthy();
-    expect(screen.getByTestId("run-status").textContent).toBe("IT'S ALIVE! It passed all six checks on attempt 1.");
+    expect(screen.getByTestId("run-status").textContent).toBe(PLAY_AGAIN_PROMPT);
+    expect(within(screenOf("result")).getByTestId("alive-summary").textContent).toBe("USGS Earthquakes + PoetryDB: all six checks, first try.");
     // In process the whole generation can land in one React commit, so LEVEL 2
     // may never be drawn here; the Run still showed it (its tab is open).
     expect(levels.filter((level) => level !== "table")).toEqual(["title", "morgue", "jolt", "result"]);
@@ -239,6 +240,8 @@ describe("a Run through the levels", () => {
     expect(screenOf("result").getAttribute("data-tone")).toBe("buried");
     expect(screen.getByTestId("tombstone").getAttribute("data-error-type")).toBe("fetch-failed");
     expect(screen.getByTestId("tombstone-error").textContent).toBe("B (poetrydb): certificate has expired");
+    expect(screen.getByTestId("tombstone-why").textContent).toBe("Card B, PoetryDB, did not answer, so there was nothing to stitch.");
+    expect(screen.getByTestId("run-status").textContent).toBe("Died exhuming the data. Press PLAY AGAIN to try another pair.");
     expect(tab("jolt").disabled).toBe(true);
     expect(document.querySelector(".chamber")?.getAttribute("data-shown")).toBe("false");
     expect(screen.getByTestId("scoreboard-buried").textContent).toBe("01");

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ALIVE_CHECK_NAMES, ALIVE_CHECK_NUMBERS } from "@its-alive/shared";
 import type { BuriedState } from "../run/controller.ts";
 import { emulateReducedMotion } from "../testing/emulation.ts";
-import { AliveBadge, CELEBRATION_MS, CELEBRATION_WORDS, Celebration } from "./alive-moment.tsx";
+import { AliveBadge, CELEBRATION_MS, CELEBRATION_WORDS, Celebration, aliveSummary } from "./alive-moment.tsx";
 import { BurialScene } from "./burial-scene.tsx";
 
 const VERDICT_CSS = readFileSync(join(import.meta.dirname, "verdict.css"), "utf8");
@@ -163,7 +163,17 @@ describe("the ALIVE badge (R34.3)", () => {
     const checks = within(badge).getAllByTestId("alive-check");
     expect(checks.map((check) => check.getAttribute("data-check"))).toEqual(ALIVE_CHECK_NUMBERS.map(String));
     expect(checks.map((check) => check.textContent)).toEqual(ALIVE_CHECK_NUMBERS.map((n) => `✓ ${String(n)}. ${ALIVE_CHECK_NAMES[n]}: passed`));
-    expect(within(badge).getByText("It passed all six checks, after one repair.")).toBeTruthy();
+    expect(within(badge).getByTestId("alive-summary").textContent).toBe("All six checks, after one repair.");
+  });
+
+  it("says what came alive: the pair by the Deck's card names and the outcome", () => {
+    render(<AliveBadge attempt={1} pair={{ a: "sunrise-sunset", b: "cleveland-art" }} />);
+    expect(screen.getByTestId("alive-summary").textContent).toBe("Sunrise-Sunset + Cleveland Museum of Art: all six checks, after one repair.");
+  });
+
+  it("says first try, or how many repairs it took", () => {
+    expect(aliveSummary(0, { a: "usgs-earthquakes", b: "poetrydb" })).toBe("USGS Earthquakes + PoetryDB: all six checks, first try.");
+    expect(aliveSummary(2, null)).toBe("All six checks, after 2 repairs.");
   });
 });
 

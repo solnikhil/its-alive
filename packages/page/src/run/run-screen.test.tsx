@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { RepairList, RunScreen, describePublish, describeStatus } from "./run-screen.tsx";
+import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -90,10 +90,24 @@ describe("describeStatus and describePublish", () => {
     expect(describeStatus(state)).toBe(text);
   });
 
-  it("names the Gallery or the Graveyard and the Server's refusal", () => {
+  it("files the Run in the lab's records, promises no page the Page does not have, and gives the Server's refusal", () => {
     const alive: ControllerState = { status: "alive", runId: "r", attempt: 0, endedAt: 9, expectedResult: [], publish: "published", ...clock };
-    expect(describePublish(alive, null)).toBe("Published to the Gallery.");
-    expect(describePublish({ ...alive, publish: "refused" }, "409 claim-mismatch")).toBe("The Server did not publish it: 409 claim-mismatch");
+    expect(describePublish(alive, null)).toBe("Filed in the lab's records.");
+    expect(describePublish({ ...alive, publish: "sending" }, null)).toBe("Filing it in the lab's records…");
+    expect(describePublish({ ...alive, publish: "refused" }, "409 claim-mismatch")).toBe("The lab did not file it: 409 claim-mismatch");
     expect(describePublish({ status: "idle" }, null)).toBeNull();
+    for (const publish of ["sending", "published", "refused", "failed"] as const) expect(describePublish({ ...alive, publish }, "x")).not.toMatch(/Gallery|Graveyard/);
+  });
+});
+
+describe("hudStatus", () => {
+  const alive: ControllerState = { status: "alive", runId: "r", attempt: 1, endedAt: 9, expectedResult: [], publish: "published", ...clock };
+  const buried: ControllerState = { status: "buried", runId: "r", attempt: 0, endedAt: 9, stage: "fetch", check: null, errorType: "fetch-failed", errorText: "B (quotable): HTTP 530", publish: "published", ...clock };
+
+  it("waits for the result screen, then prompts PLAY AGAIN there instead of repeating the verdict", () => {
+    expect(hudStatus("jolt", alive, false)).toBe(VERDICT_COMING);
+    expect(hudStatus("result", alive, true)).toBe(PLAY_AGAIN_PROMPT);
+    expect(hudStatus("table", alive, true)).toBe("IT'S ALIVE! It passed all six checks on attempt 2.");
+    expect(hudStatus("result", buried, true)).toBe(`Died exhuming the data. ${PLAY_AGAIN_AFTER_BURIAL}`);
   });
 });

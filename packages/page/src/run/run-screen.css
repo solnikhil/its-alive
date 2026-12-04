@@ -38,9 +38,28 @@
     grid-column: 1;
   }
 
+  /* The tank is as tall as the left column (at least 22rem), so the
+     creature never sits in a much taller empty tank: the chamber stretches
+     to the row and the frame fills the tank. */
   .run-screen[data-level="result"][data-run-status="alive"] > .chamber {
     grid-column: 2;
-    align-self: start;
+    align-self: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .run-screen[data-level="result"][data-run-status="alive"] .run-screen__creature {
+    grid-template-rows: auto minmax(22rem, 1fr);
+  }
+
+  .run-screen[data-level="result"][data-run-status="alive"] .run-screen__tank {
+    min-height: 22rem;
+  }
+
+  .run-screen[data-level="result"][data-run-status="alive"] .run-screen__creature iframe {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
   }
 }
 
@@ -55,10 +74,49 @@
   box-shadow: var(--lab-shadow);
 }
 
+/* The publish outcome: a small arcade status badge beside the actions. A
+   refusal or failure carries the Server's words, so it is set in the body
+   face, which stays readable at length. */
 .run-screen__publish {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
+  padding: 0.35rem 0.6rem;
+  border: 2px solid var(--lab-line-bright);
+  background: var(--lab-ink);
   color: var(--lab-muted);
-  font-size: 0.9rem;
+  font: 400 0.7rem / 1.5 var(--lab-font-arcade);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.run-screen__publish::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
+}
+
+.run-screen__publish[data-publish="published"] {
+  border-color: var(--lab-alive);
+  color: var(--lab-alive);
+}
+
+.run-screen__publish[data-publish="sending"] {
+  border-color: var(--lab-bolt);
+  color: var(--lab-bolt);
+}
+
+.run-screen__publish[data-publish="refused"],
+.run-screen__publish[data-publish="failed"] {
+  border-color: var(--lab-danger);
+  color: var(--lab-danger);
+  font: 400 0.85rem / 1.4 var(--lab-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
 }
 
 .run-screen__repairs {
