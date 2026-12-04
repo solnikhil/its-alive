@@ -4,26 +4,38 @@
 // text, written as text. Under reduced motion the stone stands still
 // (verdict.css).
 //
+// The result screen's heading says GAME OVER; the stamp above the stone says
+// BURIED, in the flow, so it never covers the Tombstone's text. The stone's
+// rise, the ghost and the stamp play once, the first time the scene is on
+// screen (current), and stand still on every later showing (../play-once.ts).
+//
 // Test hooks, read by tools/lib/gate-driver.ts and the e2e spec: tombstone
 // (data-error-type, data-check), tombstone-stage, tombstone-check,
-// tombstone-error.
+// tombstone-error; verdict-stamp.
 
 import type { ReactElement } from "react";
 import type { BuriedState } from "../run/controller.ts";
+import { usePlayOnce } from "../play-once.ts";
 import { useReducedMotion } from "../reduced-motion.ts";
 import "./verdict.css";
 
-/** The arcade stamp slammed across the burial scene. */
-export const GAME_OVER = "Game over";
+/** The stamp above the Tombstone. */
+export const BURIED_STAMP = "Buried";
+
+/** How long the burial's entrance takes: the ghost's 3 s rise is the longest (verdict.css). */
+export const BURIAL_ENTRANCE_MS = 3_000;
 
 export interface BurialSceneProps {
   readonly state: BuriedState;
+  /** Whether the scene's level is on screen; it plays its entrance only on its first showing. Default true. */
+  readonly current?: boolean;
 }
 
-export function BurialScene({ state }: BurialSceneProps): ReactElement {
+export function BurialScene({ state, current = true }: BurialSceneProps): ReactElement {
   const reduced = useReducedMotion();
+  const settled = usePlayOnce({ key: "buried", active: current, durationMs: BURIAL_ENTRANCE_MS, playOnMount: true });
   return (
-    <section className="burial" data-motion={reduced ? "reduced" : "full"} aria-label="Burial">
+    <section className="burial" data-motion={reduced ? "reduced" : "full"} data-settled={settled ? "true" : "false"} aria-label="Burial">
       <span className="burial__moon" aria-hidden="true" />
       <span className="burial__hills" aria-hidden="true" />
       <span className="burial__fence" aria-hidden="true" />
@@ -32,7 +44,7 @@ export function BurialScene({ state }: BurialSceneProps): ReactElement {
       </span>
       <p className="burial__kicker lab-tag">The Graveyard</p>
       <p className="burial__stamp verdict-stamp verdict-stamp--buried" data-testid="verdict-stamp" aria-hidden="true">
-        {GAME_OVER}
+        {BURIED_STAMP}
       </p>
       <div className="burial__stone tombstone" data-testid="tombstone" data-error-type={state.errorType} data-check={state.check === null ? "" : String(state.check.number)} aria-label="Tombstone">
         <p className="tombstone__rip" aria-hidden="true">

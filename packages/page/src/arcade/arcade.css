@@ -676,12 +676,8 @@
   height: 2.4rem;
 }
 
-/* GAME OVER is the one place blood red appears. */
-.arcade .verdict-stamp--buried {
-  color: var(--lab-blood);
-  text-shadow: 0 0 0.5rem rgb(255 59 70 / 0.6);
-}
-
+/* GAME OVER (the result heading, .level[data-tone="buried"]) is the one
+   place blood red appears; the BURIED stamp stays amber. */
 .arcade .verdict-stamp--alive {
   color: var(--lab-bolt);
 }

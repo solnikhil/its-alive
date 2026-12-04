@@ -16,6 +16,34 @@
   padding: 1rem var(--lab-page-pad) var(--lab-space-section);
 }
 
+/* --- The living result: the verdict beside the creature ------------------
+
+   From 1,024 px a living creature's result screen is two columns on one
+   row: the level (heading, compact certificate, actions) on the left and
+   the chamber with the creature's tank on the right. Below 1,024 px they
+   stack, the tank straight after the verdict. Placement only: the chamber
+   is the same element in the same place in the DOM; only the run screen's
+   grid places it, so the one iframe is never re-created or moved. */
+
+@media (min-width: 1024px) {
+  .run-screen[data-level="result"][data-run-status="alive"] {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .run-screen[data-level="result"][data-run-status="alive"] > * {
+    grid-column: 1 / -1;
+  }
+
+  .run-screen[data-level="result"][data-run-status="alive"] > .screens {
+    grid-column: 1;
+  }
+
+  .run-screen[data-level="result"][data-run-status="alive"] > .chamber {
+    grid-column: 2;
+    align-self: start;
+  }
+}
+
 /* --- Alerts, publish, repairs ------------------------------------------ */
 
 .run-screen__alert {

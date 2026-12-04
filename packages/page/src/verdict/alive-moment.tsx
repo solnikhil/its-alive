@@ -9,13 +9,19 @@
 // - Under reduced motion it draws the same words with a static glow and no
 //   animation at all (R34.2): data-motion="reduced", and verdict.css turns
 //   every celebration animation off under the media query as well.
-// - The badge lists the six ALIVE checks, each marked passed (R34.3).
+// - The badge, a compact certificate, lists the six ALIVE checks, each
+//   marked passed (R34.3), and carries a small 6/6 seal. The result
+//   screen's heading says STAGE CLEAR; the seal does not repeat it. The
+//   seal is slammed down once, the first time the badge is on screen
+//   (current), and stands still on every later showing (../play-once.ts).
 //
-// Test hooks: celebration (data-motion), alive (data-attempt), alive-check.
+// Test hooks: celebration (data-motion), alive (data-attempt), alive-check,
+// verdict-stamp.
 
 import { useEffect, useState, type ReactElement } from "react";
 import { ALIVE_CHECK_NAMES, ALIVE_CHECK_NUMBERS } from "@its-alive/shared";
 import type { SessionClock } from "../run/session.ts";
+import { usePlayOnce } from "../play-once.ts";
 import { useReducedMotion } from "../reduced-motion.ts";
 import "./verdict.css";
 
@@ -24,8 +30,11 @@ export const CELEBRATION_MS = 2_400;
 
 export const CELEBRATION_WORDS = "IT'S ALIVE!";
 
-/** The arcade stamp on the celebration and the ALIVE badge. */
-export const STAGE_CLEAR = "Stage clear";
+/** The seal on the certificate: all six checks passed. */
+export const ALIVE_SEAL = "6/6";
+
+/** How long the seal's slam takes (verdict.css `verdict-stamp`). */
+export const SEAL_SLAM_MS = 500;
 
 export interface CelebrationProps {
   readonly clock: Pick<SessionClock, "setTimer" | "clearTimer">;
@@ -49,9 +58,6 @@ export function Celebration({ clock }: CelebrationProps): ReactElement | null {
       <span className="celebration__ring celebration__ring--late" aria-hidden="true" />
       <span className="celebration__bolt celebration__bolt--left" aria-hidden="true" />
       <p className="celebration__words">{CELEBRATION_WORDS}</p>
-      <p className="celebration__stamp verdict-stamp verdict-stamp--alive" aria-hidden="true">
-        {STAGE_CLEAR}
-      </p>
       <span className="celebration__bolt celebration__bolt--right" aria-hidden="true" />
     </div>
   );
@@ -60,18 +66,24 @@ export function Celebration({ clock }: CelebrationProps): ReactElement | null {
 export interface AliveBadgeProps {
   /** The Attempt that lived: 0, 1 or 2. */
   readonly attempt: number;
+  /** Whether the badge's level is on screen; the seal slams only on its first showing. Default true. */
+  readonly current?: boolean;
 }
 
-export function AliveBadge({ attempt }: AliveBadgeProps): ReactElement {
+export function AliveBadge({ attempt, current = true }: AliveBadgeProps): ReactElement {
+  const settled = usePlayOnce({ key: "alive", active: current, durationMs: SEAL_SLAM_MS, playOnMount: true });
   const repairs = attempt === 0 ? "first try" : attempt === 1 ? "after one repair" : `after ${String(attempt)} repairs`;
   return (
-    <section className="alive-badge" data-testid="alive" data-attempt={String(attempt)} aria-label="ALIVE">
-      <span className="alive-badge__seal" aria-hidden="true" />
-      <p className="alive-badge__stamp verdict-stamp verdict-stamp--alive" data-testid="verdict-stamp" aria-hidden="true">
-        {STAGE_CLEAR}
-      </p>
-      <p className="alive-badge__kicker lab-tag">Certificate of life</p>
-      <h2 className="alive-badge__title">ALIVE</h2>
+    <section className="alive-badge" data-testid="alive" data-attempt={String(attempt)} data-settled={settled ? "true" : "false"} aria-label="ALIVE">
+      <div className="alive-badge__head">
+        <div className="alive-badge__heading">
+          <p className="alive-badge__kicker lab-tag">Certificate of life</p>
+          <h2 className="alive-badge__title">ALIVE</h2>
+        </div>
+        <p className="alive-badge__stamp verdict-stamp verdict-stamp--alive" data-testid="verdict-stamp" aria-hidden="true">
+          {ALIVE_SEAL}
+        </p>
+      </div>
       <p className="alive-badge__summary">{`It passed all six checks, ${repairs}.`}</p>
       <ol className="alive-badge__checks" aria-label="The six checks it passed">
         {ALIVE_CHECK_NUMBERS.map((check) => (
@@ -79,7 +91,8 @@ export function AliveBadge({ attempt }: AliveBadgeProps): ReactElement {
             <span className="alive-badge__mark" aria-hidden="true">
               ✓
             </span>
-            {` ${String(check)}. ${ALIVE_CHECK_NAMES[check]}: passed`}
+            {` ${String(check)}. ${ALIVE_CHECK_NAMES[check]}`}
+            <span className="alive-badge__passed">: passed</span>
           </li>
         ))}
       </ol>

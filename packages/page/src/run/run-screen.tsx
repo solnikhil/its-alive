@@ -121,7 +121,8 @@ export function levelPrompt(level: LevelId, state: ControllerState): string | nu
     case "jolt":
       return state.status === "active" ? "Jolt!" : state.status === "alive" ? "Full health" : state.status === "buried" ? "Flatline" : null;
     case "result":
-      return state.status === "alive" ? "IT'S ALIVE!" : state.status === "buried" ? "Insert coin to try again" : null;
+      // The heading alone says STAGE CLEAR or GAME OVER.
+      return null;
   }
 }
 
@@ -349,15 +350,9 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
 
         <LevelScreen id="result" current={level === "result"} headingRef={headingRef("result")} title={resultTitle(state)} prompt={levelPrompt("result", state)} tone={verdict}>
           <div className="result">
-            {state.status === "alive" ? <AliveBadge attempt={state.attempt} /> : null}
-            {state.status === "buried" ? <BurialScene state={state} /> : null}
-            {publish === null ? null : (
-              <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
-                {publish}
-              </p>
-            )}
-            {snapshot.player?.status === "failed" ? <p className="run-screen__alert" role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
-            {state.status === "alive" ? <p className="result__play">Your creature lives in the tank below. Press its buttons to play with it.</p> : null}
+            {/* The verdict, then straight away what to do next; the Tombstone's long text comes after the actions. */}
+            {state.status === "alive" ? <AliveBadge attempt={state.attempt} current={level === "result"} /> : null}
+            {state.status === "alive" ? <p className="result__play">Your creature lives in the specimen tank. Press its buttons to play with it.</p> : null}
             <div className="result__actions">
               <button
                 type="button"
@@ -381,6 +376,13 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
                 Read the lab notes
               </button>
             </div>
+            {snapshot.player?.status === "failed" ? <p className="run-screen__alert" role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
+            {state.status === "buried" ? <BurialScene state={state} current={level === "result"} /> : null}
+            {publish === null ? null : (
+              <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
+                {publish}
+              </p>
+            )}
           </div>
         </LevelScreen>
       </div>
