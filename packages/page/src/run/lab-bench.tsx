@@ -3,7 +3,7 @@
 // The two picked cards lie on the table joined by a seam that is stitched
 // while the Run is under way, glows when the creature lives and tears when
 // it is buried. Under it, the five steps of a Run light up in turn
-// (benchSteps); the Attempt reads "LEVEL n OF 3". The six-segment health
+// (benchSteps); the Attempt reads "ATTEMPT n OF 3". The six-segment health
 // bar (../game/health-bar.tsx) is LEVEL 3's, and the run-status line the
 // gate driver reads sits in the HUD.
 //
@@ -12,7 +12,7 @@
 
 import type { ReactElement, ReactNode } from "react";
 import { getCatalogEntry, type CatalogEntryId, type Stage } from "@its-alive/shared";
-import { levelLabel } from "../game/game.ts";
+import { attemptLabel } from "../game/game.ts";
 import type { ControllerState } from "./controller.ts";
 import "./lab-bench.css";
 
@@ -91,9 +91,8 @@ export function LabBench({ state, children }: LabBenchProps): ReactElement {
     <section className="bench" data-seam={seam} aria-label="The operating table">
       {attempt === null ? null : (
         <div className="bench__header">
-          <p className="bench__attempt-name lab-tag">Attempt</p>
           <p className="bench__attempt game-level" data-testid="level" data-attempt={String(attempt)}>
-            {levelLabel(attempt)}
+            {attemptLabel(attempt)}
           </p>
         </div>
       )}

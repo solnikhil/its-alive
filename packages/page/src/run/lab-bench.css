@@ -14,8 +14,8 @@
   box-shadow: var(--lab-shadow);
 }
 
-/* The Attempt: its name, then LEVEL n OF 3. The level's heading is the
-   arcade's (run-screen.tsx). */
+/* The Attempt: ATTEMPT n OF 3. The level's heading is the arcade's
+   (run-screen.tsx). */
 .bench__header {
   display: flex;
   flex-wrap: wrap;
@@ -23,7 +23,6 @@
   gap: 0.5rem;
 }
 
-.bench__attempt-name,
 .bench__attempt {
   margin: 0;
 }

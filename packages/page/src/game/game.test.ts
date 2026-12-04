@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { ALIVE_CHECK_NAMES, CATALOG, scorePair } from "@its-alive/shared";
 import type { ControllerState } from "../run/controller.ts";
-import { describeHealth, failedName, healthBar, levelLabel, rankOf, reviveLabel } from "./game.ts";
+import { attemptLabel, describeHealth, failedName, healthBar, rankOf, reviveLabel } from "./game.ts";
 
 const clock = { pair: { a: "usgs-earthquakes", b: "poetrydb" }, startedAt: 0, deadlineAt: 300_000 } as const;
 const segments = (state: ControllerState): string[] => healthBar(state).segments.map((segment) => segment.status);
@@ -47,7 +47,7 @@ describe("healthBar", () => {
 
 describe("levels and revives", () => {
   it("numbers the three Attempts as levels", () => {
-    expect([0, 1, 2].map(levelLabel)).toEqual(["LEVEL 1 OF 3", "LEVEL 2 OF 3", "LEVEL 3 OF 3"]);
+    expect([0, 1, 2].map(attemptLabel)).toEqual(["ATTEMPT 1 OF 3", "ATTEMPT 2 OF 3", "ATTEMPT 3 OF 3"]);
   });
 
   it("labels a repair as a REVIVE and keeps the failed check's name", () => {

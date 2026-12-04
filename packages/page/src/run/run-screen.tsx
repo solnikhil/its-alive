@@ -42,7 +42,7 @@ import { DECK_HINT, DECK_TITLE, Deck } from "../deck/deck.tsx";
 import { InputSources, Panels } from "../panels/panels.tsx";
 import { AliveBadge, Celebration } from "../verdict/alive-moment.tsx";
 import { BurialScene } from "../verdict/burial-scene.tsx";
-import { failedName, levelLabel, readScoreboard, recordVerdict, reviveLabel, type ScoreStorage, type Scoreboard as ScoreboardCounts } from "../game/game.ts";
+import { attemptLabel, failedName, readScoreboard, recordVerdict, reviveLabel, type ScoreStorage, type Scoreboard as ScoreboardCounts } from "../game/game.ts";
 import { HealthBar } from "../game/health-bar.tsx";
 import { Scoreboard } from "../game/scoreboard.tsx";
 import { LevelIndicator } from "../arcade/level-indicator.tsx";
@@ -428,7 +428,7 @@ export function RepairList({ repairs }: { readonly repairs: readonly RepairView[
         <li key={repair.attempt} className="game-revive" data-testid="repair" data-attempt={String(repair.attempt)} data-kind={repair.kind} data-check={repair.check === null ? "" : String(repair.check)}>
           <span className="game-revive__tag">{reviveLabel(repair)}</span>
           <span className="game-revive__failed">{`failed: ${failedName(repair)}`}</span>
-          <span className="game-revive__level">{`→ ${levelLabel(repair.attempt)}`}</span>
+          <span className="game-revive__level">{`→ ${attemptLabel(repair.attempt)}`}</span>
         </li>
       ))}
     </ol>

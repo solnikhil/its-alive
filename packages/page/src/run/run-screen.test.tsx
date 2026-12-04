@@ -67,9 +67,9 @@ describe("RepairList", () => {
     expect(html).toBe(
       '<ol class="run-screen__repairs" data-testid="repairs" aria-label="Repairs">' +
         '<li class="game-revive" data-testid="repair" data-attempt="1" data-kind="format" data-check="">' +
-        '<span class="game-revive__tag">REVIVE 1</span><span class="game-revive__failed">failed: format</span><span class="game-revive__level">→ LEVEL 2 OF 3</span></li>' +
+        '<span class="game-revive__tag">REVIVE 1</span><span class="game-revive__failed">failed: format</span><span class="game-revive__level">→ ATTEMPT 2 OF 3</span></li>' +
         '<li class="game-revive" data-testid="repair" data-attempt="2" data-kind="check" data-check="4">' +
-        '<span class="game-revive__tag">REVIVE 2</span><span class="game-revive__failed">failed: button does something</span><span class="game-revive__level">→ LEVEL 3 OF 3</span></li></ol>',
+        '<span class="game-revive__tag">REVIVE 2</span><span class="game-revive__failed">failed: button does something</span><span class="game-revive__level">→ ATTEMPT 3 OF 3</span></li></ol>',
     );
   });
 });

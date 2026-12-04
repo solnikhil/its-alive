@@ -5,7 +5,9 @@
 // Pair_Scorer's.
 //
 // - healthBar: the six ALIVE checks as six health segments.
-// - levelLabel / reviveLabel: Attempts as "LEVEL n OF 3", a repair as a REVIVE.
+// - attemptLabel / reviveLabel: Attempts as "ATTEMPT n OF 3", a repair as a
+//   REVIVE. (The arcade's levels are its screens; an Attempt is never
+//   called a level.)
 // - rankOf: the Pair_Score as a rank letter for the COMPATIBILITY meter.
 // - the scoreboard: ALIVE and BURIED counts for this browser, in
 //   localStorage only (no Server call).
@@ -92,11 +94,11 @@ export function describeHealth(bar: HealthBar): string {
 // Levels and revives
 
 /** The three Attempts a Run may make. */
-export const LEVELS = 3;
+export const ATTEMPTS = 3;
 
-/** Attempt 0, 1 or 2 as "LEVEL 1 OF 3" to "LEVEL 3 OF 3". */
-export function levelLabel(attempt: number): string {
-  return `LEVEL ${String(attempt + 1)} OF ${String(LEVELS)}`;
+/** Attempt 0, 1 or 2 as "ATTEMPT 1 OF 3" to "ATTEMPT 3 OF 3". */
+export function attemptLabel(attempt: number): string {
+  return `ATTEMPT ${String(attempt + 1)} OF ${String(ATTEMPTS)}`;
 }
 
 /** What the previous Attempt failed, in the session's words. */
