@@ -1,6 +1,7 @@
-// The title screen: the wordmark, the one-line pitch, the three-step
-// how-to and PRESS START, which opens LEVEL 1. The session scoreboard sits
-// in the HUD above it.
+// The title screen: the wordmark, the one-line pitch, PRESS START (which
+// opens LEVEL 1) straight after it, then the three-step how-to. The session
+// scoreboard sits in the HUD above it; the HUD hides its own wordmark and
+// run-status line here (arcade.css), so the screen says IT'S ALIVE! once.
 //
 // Test hooks: screen-title, press-start.
 
@@ -30,6 +31,9 @@ export function TitleScreen({ current, headingRef, onStart }: TitleScreenProps):
         {LEVEL_INFO.title.title}
       </h2>
       <p className="title-screen__pitch">{PITCH}</p>
+      <button type="button" className="arcade-button arcade-button--go title-screen__start" data-testid="press-start" onClick={onStart}>
+        Press start
+      </button>
       <ol className="title-screen__how" aria-label="How it works">
         {HOW_TO.map((step, index) => (
           <li key={step} className="title-screen__step">
@@ -40,10 +44,6 @@ export function TitleScreen({ current, headingRef, onStart }: TitleScreenProps):
           </li>
         ))}
       </ol>
-      <p className="title-screen__checks">A creature that passes all six checks is declared ALIVE; one that fails is buried with its cause of death.</p>
-      <button type="button" className="arcade-button arcade-button--go title-screen__start" data-testid="press-start" onClick={onStart}>
-        <span className="arcade-blink">Press start</span>
-      </button>
     </section>
   );
 }

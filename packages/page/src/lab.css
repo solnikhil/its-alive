@@ -88,8 +88,8 @@
      sections, the inner gap inside them. */
   --lab-page-max: 72rem;
   --lab-page-pad: 1rem;
-  --lab-space-section: 2rem;
-  --lab-space-inner: 1rem;
+  --lab-space-section: 1.25rem;
+  --lab-space-inner: 0.875rem;
 
   /* Hard corners and chunky pixel frames. */
   --lab-radius: 0;
@@ -101,7 +101,8 @@
 @media (min-width: 640px) {
   :root {
     --lab-page-pad: 1.5rem;
-    --lab-space-section: 2.5rem;
+    --lab-space-section: 1.5rem;
+    --lab-space-inner: 1rem;
   }
 }
 

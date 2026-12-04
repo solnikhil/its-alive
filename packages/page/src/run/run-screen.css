@@ -13,7 +13,7 @@
   width: 100%;
   max-width: calc(var(--lab-page-max) + 2 * var(--lab-page-pad));
   margin: 0 auto;
-  padding: 1rem var(--lab-page-pad) var(--lab-space-section);
+  padding: 0.75rem var(--lab-page-pad) var(--lab-space-section);
 }
 
 /* --- The living result: the verdict beside the creature ------------------

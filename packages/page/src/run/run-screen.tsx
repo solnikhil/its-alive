@@ -91,6 +91,16 @@ export function describeStatus(state: ControllerState): string {
   }
 }
 
+/**
+ * The HUD's run-status line. On the Morgue, between Runs, it says what to do
+ * rather than repeating the last Run's verdict. (The data attributes on the
+ * line always carry the controller's own status, Stage and Attempt.)
+ */
+export function hudStatus(level: LevelId, state: ControllerState): string {
+  if (level === "morgue" && state.status !== "active") return describeStatus(INITIAL_STATE);
+  return describeStatus(state);
+}
+
 /** The publish outcome, in words; null while there is nothing to say. */
 export function describePublish(state: ControllerState, publishText: string | null): string | null {
   if (state.status !== "alive" && state.status !== "buried") return null;
@@ -301,7 +311,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         </div>
         <LevelIndicator level={level} visited={visited} onGo={go} />
         <p className="hud__status run-screen__status" data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
-          {describeStatus(state)}
+          {hudStatus(level, state)}
         </p>
       </header>
 
