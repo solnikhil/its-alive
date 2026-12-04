@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus, levelPrompt, morgueStatus, playCheckBlips, playVerdictCue, reviveOf } from "./run-screen.tsx";
+import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, PREPARING_SPECIMEN, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus, levelPrompt, morgueStatus, playCheckBlips, playVerdictCue, reviveOf, tankMessage } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -51,6 +51,31 @@ describe("the first render", () => {
     expect(html).toContain('data-testid="scoreboard-alive">00<');
     expect(html).toContain('data-testid="scoreboard-buried">00<');
     expect(html).toContain('data-testid="health-bar" data-health="idle"');
+  });
+});
+
+describe("tankMessage", () => {
+  it("says the creature wakes while the Run is under way", () => {
+    expect(tankMessage("active", false)).toBe("The creature wakes in here.");
+  });
+
+  it("keeps the overlay, preparing the specimen, between ALIVE and the creature being drawn, so the tank is never an empty box", () => {
+    expect(tankMessage("alive", false)).toBe(PREPARING_SPECIMEN);
+    expect(PREPARING_SPECIMEN).toBe("Preparing specimen…");
+  });
+
+  it("removes the overlay once the creature is drawn", () => {
+    expect(tankMessage("alive", true)).toBeNull();
+  });
+
+  it("says the tank is empty before a Run and that nothing woke after a burial", () => {
+    expect(tankMessage("idle", false)).toBe("The tank is empty.");
+    expect(tankMessage("buried", false)).toBe("Nothing woke up in here.");
+  });
+
+  it("draws the overlay in the first render, outside the iframe", () => {
+    const html = renderToStaticMarkup(createElement(RunScreen, { environment: NEVER }));
+    expect(html).toContain('<p class="run-screen__tank-empty" data-testid="tank-message" aria-hidden="true">The tank is empty.</p>');
   });
 });
 

@@ -257,7 +257,8 @@
   pointer-events: none;
 }
 
-.chamber[data-chamber="active"] .run-screen__tank-empty {
+.chamber[data-chamber="active"] .run-screen__tank-empty,
+.chamber[data-chamber="alive"] .run-screen__tank-empty {
   color: var(--lab-bolt);
   animation: run-screen-bubble 2.4s ease-in-out infinite;
 }

@@ -103,6 +103,27 @@ export function describeStatus(state: ControllerState): string {
   }
 }
 
+/** Over the tank between an ALIVE verdict and the creature being drawn (its images load first, session.ts play). */
+export const PREPARING_SPECIMEN = "Preparing specimen…";
+
+/**
+ * The words over the specimen tank, or null once the creature is drawn in
+ * it: `drawn` is whether the session's player exists, which it does only
+ * after the creature's first view has been sent to the frame.
+ */
+export function tankMessage(status: ControllerState["status"], drawn: boolean): string | null {
+  switch (status) {
+    case "idle":
+      return "The tank is empty.";
+    case "active":
+      return "The creature wakes in here.";
+    case "buried":
+      return "Nothing woke up in here.";
+    case "alive":
+      return drawn ? null : PREPARING_SPECIMEN;
+  }
+}
+
 /** The run-status line between a verdict landing and the result screen. */
 export const VERDICT_COMING = "The verdict is coming…";
 
@@ -382,6 +403,8 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
 
   // The creature is on show on LEVEL 3 and, once it lives, on the result screen.
   const tankShown = level === "jolt" || (level === "result" && state.status === "alive");
+  // The overlay stays until the creature is drawn, so the tank is never an empty box while the HP bar fills.
+  const tank = tankMessage(state.status, snapshot.player !== null);
 
   return (
     <main className="run-screen arcade" data-run-status={state.status} data-level={level}>
@@ -493,9 +516,9 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           </p>
           <div className="run-screen__tank">
             <LockedFrame title="The lab's locked frame" frameRef={iframe} />
-            {state.status === "alive" ? null : (
-              <p className="run-screen__tank-empty" aria-hidden="true">
-                {state.status === "buried" ? "Nothing woke up in here." : state.status === "active" ? "The creature wakes in here." : "The tank is empty."}
+            {tank === null ? null : (
+              <p className="run-screen__tank-empty" data-testid="tank-message" aria-hidden="true">
+                {tank}
               </p>
             )}
           </div>

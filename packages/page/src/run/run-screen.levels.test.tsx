@@ -211,6 +211,10 @@ describe("a Run through the levels", () => {
     const chamber = document.querySelector(".chamber");
     expect(chamber?.getAttribute("data-shown")).toBe("true");
     expect(chamber?.hasAttribute("inert")).toBe(false);
+    // The creature is drawn (the session's player exists), so the tank's overlay has gone.
+    await waitFor(() => {
+      expect(screen.queryByTestId("tank-message")).toBeNull();
+    });
     expect(screen.getByTestId("scoreboard-alive").textContent).toBe("01");
     expect(JSON.parse(localStorage.getItem(SCOREBOARD_KEY) ?? "null")).toEqual({ alive: 1, buried: 0 });
 
@@ -267,6 +271,7 @@ describe("a Run through the levels", () => {
     expect(screen.getByTestId("run-status").textContent).toBe("Died exhuming the data. Press PLAY AGAIN to try another pair.");
     expect(tab("jolt").disabled).toBe(true);
     expect(document.querySelector(".chamber")?.getAttribute("data-shown")).toBe("false");
+    expect(screen.getByTestId("tank-message").textContent).toBe("Nothing woke up in here.");
     expect(screen.getByTestId("scoreboard-buried").textContent).toBe("01");
     expect(server.bodies("/api/generate")).toEqual([]);
   });
