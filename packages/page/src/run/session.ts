@@ -20,7 +20,10 @@
 //   execute       the Verdict_Engine's Executions in the Locked_Frame -> executed
 //   check         checks 1-6, the replay included -> checked or checkFailed
 //   halt          stops every request, stream and Execution of the Run (R23.3)
-//   publish       POST /api/publish -> publishSettled
+//   publish       POST /api/publish -> publishSettled; the same request is
+//                 sent again, PUBLISH_RETRY_DELAY_MS apart and at most
+//                 PUBLISH_ATTEMPTS times, while the Server answers 409
+//                 no-generation-text (in-progress), its copy still being stored
 //
 // After ALIVE the creature is drawn in the frame with its images (fetched
 // through the Media_Proxy and scaled, frame-host-media.ts) and its buttons
@@ -56,7 +59,7 @@ import {
   type SplitResult,
 } from "@its-alive/shared";
 import { checkCreature, judgeAttempt, runExecutions, type AttemptRun, type CheckedCreature, type FrameUnavailable, type LiveRunFacts } from "../verdict/engine.ts";
-import { createRun, publishRun, startGeneration, type ServerFetch } from "./api.ts";
+import { createRun, publishRun, startGeneration, type PublishAnswer, type ServerFetch } from "./api.ts";
 import type { ControllerEffect, ControllerEvent, ControllerState, MissingInput, RunPair } from "./controller.ts";
 import { INITIAL_STATE, reduce } from "./controller.ts";
 import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
@@ -118,6 +121,20 @@ export interface SessionSnapshot {
 /** The words the screen shows when this browser cannot run the Locked_Frame (design departure 5). */
 export const CANNOT_WAKE_UP = "This creature can't wake up in this browser.";
 
+/**
+ * POST /api/publish is sent at most this many times while the Server answers
+ * 409 `no-generation-text` (`in-progress`): its copy of the stream is still
+ * being stored. Every other answer settles the publish at once.
+ */
+export const PUBLISH_ATTEMPTS = 8;
+/** The wait between two of those requests, on the session's clock: 7 waits, 4.9 s in all. */
+export const PUBLISH_RETRY_DELAY_MS = 700;
+
+/** The Server refused the publish only because its copy of the stream is not stored yet. */
+function isStillStoring(answer: PublishAnswer): boolean {
+  return answer.kind === "refused" && answer.refusal.code === "no-generation-text" && answer.refusal.reason === "in-progress";
+}
+
 // ---------------------------------------------------------------------------
 // The session
 
@@ -166,6 +183,8 @@ export function createRunSession<I extends DecodedImage>(deps: SessionDependenci
   let publishText: string | null = null;
   let facts: LiveRunFacts | null = null;
   let deadline: unknown;
+  /** Ends the publish retry's wait early (dispose), while one is waiting. */
+  let cancelRetry: (() => void) | null = null;
   let ended = false;
   let snapshot: SessionSnapshot = build();
   /** Read through a call: the signal can abort during any await. */
@@ -419,10 +438,37 @@ export function createRunSession<I extends DecodedImage>(deps: SessionDependenci
   // publish ---------------------------------------------------------------
 
   async function doPublish(request: PublishRequest): Promise<void> {
-    const answer = await publishRun(deps.fetch, request);
+    let answer = await publishRun(deps.fetch, request);
+    // The Server stores its copy of the stream in ctx.waitUntil, after the Page's branch ends: a
+    // quick verdict can publish before that copy is complete. Ask again, the same request, a little later.
+    for (let attempt = 1; attempt < PUBLISH_ATTEMPTS && isStillStoring(answer); attempt++) {
+      await waitForRetry();
+      if (ended) return;
+      answer = await publishRun(deps.fetch, request);
+    }
+    if (ended) return;
     if (answer.kind === "refused") publishText = answer.refusal.text;
     if (answer.kind === "failed") publishText = answer.detail;
     dispatch({ type: "publishSettled", at: at(), outcome: answer.kind });
+  }
+
+  /** Resolves after PUBLISH_RETRY_DELAY_MS on the session's clock, or at once when the session is disposed. */
+  function waitForRetry(): Promise<void> {
+    return new Promise<void>((resolve) => {
+      if (ended) {
+        resolve();
+        return;
+      }
+      const handle = deps.clock.setTimer(() => {
+        cancelRetry = null;
+        resolve();
+      }, PUBLISH_RETRY_DELAY_MS);
+      cancelRetry = () => {
+        deps.clock.clearTimer(handle);
+        cancelRetry = null;
+        resolve();
+      };
+    });
   }
 
   return {
@@ -443,6 +489,7 @@ export function createRunSession<I extends DecodedImage>(deps: SessionDependenci
       ended = true;
       abort.abort();
       deps.clock.clearTimer(deadline);
+      cancelRetry?.();
       player?.stop();
     },
   };

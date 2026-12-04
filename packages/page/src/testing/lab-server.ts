@@ -5,7 +5,8 @@
 // stream in OpenRouter's documented chunk format built by the shared stream
 // fixture (@its-alive/shared/testing/openrouter-stream), an ApiErrorBody
 // refusal with the code's real status, a stream that never ends, or no
-// answer at all; /api/publish answers 200 or a scripted refusal. Every
+// answer at all; /api/publish answers 200 or a scripted refusal, the same
+// for every call or scripted call by call. Every
 // request is recorded with its parsed JSON body, and an aborted request
 // fails as fetch does.
 //
@@ -33,13 +34,17 @@ export interface LabServerOptions {
   readonly run: RunResponse | { readonly refuse: ApiErrorCode };
   /** One script per /api/generate call, in order. */
   readonly generate: readonly GenerateScript[];
-  readonly publish?: { readonly refuse: ApiErrorCode; readonly reason?: string };
+  /** One refusal for every /api/publish call, or one script per call in order (the last repeats); none: 200. */
+  readonly publish?: PublishScript | readonly PublishScript[];
 }
+
+export type PublishScript = { readonly refuse: ApiErrorCode; readonly reason?: string } | { readonly accept: true };
 
 export class LabServer {
   readonly requests: RecordedRequest[] = [];
   readonly #options: LabServerOptions;
   #generateCalls = 0;
+  #publishCalls = 0;
 
   constructor(options: LabServerOptions) {
     this.#options = options;
@@ -58,8 +63,10 @@ export class LabServer {
       case "/api/generate":
         return this.#generate(signal);
       case "/api/publish": {
-        const publish = this.#options.publish;
-        if (publish !== undefined) return refusal(publish.refuse, publish.reason);
+        const scripts = this.#options.publish;
+        const call = this.#publishCalls++;
+        const publish = scripts === undefined || "refuse" in scripts || "accept" in scripts ? scripts : scripts[Math.min(call, scripts.length - 1)];
+        if (publish !== undefined && "refuse" in publish) return refusal(publish.refuse, publish.reason);
         const request = body as { runId: string; state: string };
         return json(200, { runId: request.runId, state: request.state });
       }

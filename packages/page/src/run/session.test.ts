@@ -16,7 +16,7 @@ import { LabServer } from "../testing/lab-server.ts";
 import { SAMPLE_A, SAMPLE_B, SECOND_A, SECOND_B, fixture } from "../testing/run-facts.ts";
 import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
 import type { CreatureSurface } from "./player.ts";
-import { CANNOT_WAKE_UP, createRunSession, type RunSession } from "./session.ts";
+import { CANNOT_WAKE_UP, PUBLISH_ATTEMPTS, PUBLISH_RETRY_DELAY_MS, createRunSession, type RunSession } from "./session.ts";
 
 const REQUIREMENTS = "WHEN the creature wakes THE SYSTEM SHALL show the latest earthquake beside a poem.";
 const DESIGN = "The state holds the magnitude, the place, the poem and the verse.";
@@ -137,6 +137,90 @@ describe("an ALIVE Run (R21.2, R26.1, R31.7, R32.3)", () => {
     expect(session.snapshot().publishText).toBe(
       "The lab's Server answered 409 claim-mismatch (attempt-not-made): The claimed final state contradicts the Server's own records for that Run.",
     );
+  });
+});
+
+describe("a publish that reaches the Server before its copy of the stream is stored", () => {
+  const STORING = { refuse: "no-generation-text", reason: "in-progress" } as const;
+
+  /** Lets the Run go on until the Server has had `count` publishes, then lets that answer be read. */
+  async function publishes(created: Lab, count: number): Promise<void> {
+    // The Executions take real time in the in-process frame; poll for up to 10 s.
+    for (let i = 0; i < 2_000 && created.server.bodies("/api/publish").length < count; i++) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 5);
+      });
+    }
+    await settle();
+    expect(created.server.bodies("/api/publish")).toHaveLength(count);
+  }
+
+  it("sends the same request again after the delay and files it, showing no failure while it waits", async () => {
+    const created = await lab({ generate: [stream(fixture("good"))], publish: [STORING, STORING, { accept: true }] });
+    created.session.start({ a: "usgs-earthquakes", b: "poetrydb" });
+    await publishes(created, 1);
+    expect(created.session.snapshot().controller).toMatchObject({ status: "alive", publish: "sending" });
+    expect(created.session.snapshot().publishText).toBeNull();
+    // Nothing is sent before the delay has passed.
+    created.frame.clock.advance(PUBLISH_RETRY_DELAY_MS - 1);
+    await settle();
+    expect(created.server.bodies("/api/publish")).toHaveLength(1);
+    created.frame.clock.advance(1);
+    await publishes(created, 2);
+    expect(created.session.snapshot()).toMatchObject({ controller: { publish: "sending" }, publishText: null });
+    created.frame.clock.advance(PUBLISH_RETRY_DELAY_MS);
+    await publishes(created, 3);
+    await created.session.settled();
+    expect(created.session.snapshot()).toMatchObject({ controller: { status: "alive", publish: "published" }, publishText: null });
+    const [first, ...again] = created.server.bodies("/api/publish");
+    expect(first).toMatchObject({ runId: "run_session_1", attempt: 0, state: "alive" });
+    expect(again).toEqual([first, first]);
+  });
+
+  it("reports the refusal after the last of 8 requests when the copy is never stored", async () => {
+    expect(PUBLISH_ATTEMPTS).toBe(8);
+    const created = await lab({ generate: [stream(fixture("good"))], publish: STORING });
+    created.session.start({ a: "usgs-earthquakes", b: "poetrydb" });
+    for (let count = 1; count < PUBLISH_ATTEMPTS; count++) {
+      await publishes(created, count);
+      expect(created.session.snapshot()).toMatchObject({ controller: { publish: "sending" }, publishText: null });
+      created.frame.clock.advance(PUBLISH_RETRY_DELAY_MS);
+    }
+    await publishes(created, PUBLISH_ATTEMPTS);
+    await created.session.settled();
+    expect(created.session.snapshot().controller).toMatchObject({ status: "alive", publish: "refused" });
+    expect(created.session.snapshot().publishText).toBe("The lab's Server answered 409 no-generation-text (in-progress): The Server holds no complete Generation_Text for that Run and Attempt.");
+    created.frame.clock.advance(60_000);
+    await settle();
+    expect(created.server.bodies("/api/publish")).toHaveLength(8);
+  });
+
+  it("does not ask again for no-generation-text with another reason", async () => {
+    const { session, server } = await runToEnd({ generate: [stream(fixture("good"))], publish: { refuse: "no-generation-text", reason: "failed" } });
+    expect(server.bodies("/api/publish")).toHaveLength(1);
+    expect(session.snapshot().controller).toMatchObject({ status: "alive", publish: "refused" });
+    expect(session.snapshot().publishText).toMatch(/^The lab's Server answered 409 no-generation-text \(failed\): /);
+  });
+
+  it("does not ask again for already-published", async () => {
+    const { session, server } = await runToEnd({ generate: [stream(fixture("good"))], publish: { refuse: "already-published" } });
+    expect(server.bodies("/api/publish")).toHaveLength(1);
+    expect(session.snapshot().controller).toMatchObject({ status: "alive", publish: "refused" });
+    expect(session.snapshot().publishText).toBe("The lab's Server answered 409 already-published: That Run was already published.");
+  });
+
+  it("sends nothing more once the session is disposed during the wait", async () => {
+    const created = await lab({ generate: [stream(fixture("good"))], publish: [STORING, { accept: true }] });
+    created.session.start({ a: "usgs-earthquakes", b: "poetrydb" });
+    await publishes(created, 1);
+    created.session.dispose();
+    const before = created.session.snapshot();
+    expect(before).toMatchObject({ controller: { status: "alive", publish: "sending" }, publishText: null });
+    created.frame.clock.advance(60_000);
+    await created.session.settled();
+    await settle();
+    expect(created.server.bodies("/api/publish")).toHaveLength(1);
+    expect(created.session.snapshot()).toBe(before);
   });
 });
 

@@ -185,6 +185,9 @@ export function describePublish(state: ControllerState, publishText: string | nu
   }
 }
 
+/** The result screen's line for a publish that was refused or failed; describePublish's sentence sits behind it. */
+export const PUBLISH_FAILED_LINE = "The lab could not file this one.";
+
 /** The arcade prompt under a level's heading, from where the Run is and, on the Morgue, how many cards are on the slab. */
 export function levelPrompt(level: LevelId, state: ControllerState, picks = 0): string | null {
   switch (level) {
@@ -513,7 +516,15 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
                   Read the lab notes
                 </button>
               </div>
-              {publish === null ? null : (
+              {publish === null ? null : "publish" in state && (state.publish === "refused" || state.publish === "failed") ? (
+                // A short line in the lab's voice; the Server's own sentence stays one press away.
+                <div className="run-screen__publish" data-testid="publish-status" data-publish={state.publish}>
+                  <details className="run-screen__publish-details">
+                    <summary>{PUBLISH_FAILED_LINE}</summary>
+                    <span>{publish}</span>
+                  </details>
+                </div>
+              ) : (
                 <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
                   {publish}
                 </p>

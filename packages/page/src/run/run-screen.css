@@ -115,6 +115,16 @@
   overflow-wrap: anywhere;
 }
 
+/* A refused or failed publish shows one short line; the Server's sentence opens under it. */
+.run-screen__publish-details > summary {
+  cursor: pointer;
+}
+
+.run-screen__publish-details > span {
+  display: block;
+  margin-top: 0.25rem;
+}
+
 .run-screen__repairs {
   display: flex;
   flex-wrap: wrap;
