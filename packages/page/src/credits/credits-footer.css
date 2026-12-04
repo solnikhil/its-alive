@@ -1,17 +1,34 @@
-/* The credits footer (credits-footer.tsx): one list of every API's credit
-   line, two columns from 640 px, three from 1,024 px. */
+/* The credits footer (credits-footer.tsx): one small, quiet CREDITS button
+   at the foot of every screen, and the full credit lines and lettering
+   paragraph in a panel that opens on demand. Nothing is always on screen. */
 
 .credits {
   display: grid;
   gap: 0.75rem;
-  /* The run screen's section gap sits above the rule; the inner gap below it. */
-  padding: var(--lab-space-inner) 0 0;
-  border-top: 2px dashed rgb(231 215 181 / 0.25);
 }
 
-.credits__title {
-  margin: 0;
-  color: var(--lab-stitch);
+/* One line, low-contrast, in the arcade pixel face, at the right-hand edge.
+   The page-wide focus ring (lab.css) still applies. */
+.credits__toggle {
+  justify-self: end;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--lab-muted);
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.credits__toggle:hover {
+  color: var(--lab-text);
+}
+
+.credits__panel {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .credits__list {

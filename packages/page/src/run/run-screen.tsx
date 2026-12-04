@@ -555,7 +555,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
       {/* Plays once, when the result screen first shows a living creature, and then leaves the page (it stays mounted, empty, so a revisit does not replay it). */}
       {state.status === "alive" && verdictShown ? <Celebration key={state.runId} clock={environment.clock} /> : null}
 
-      <CreditsFooter />
+      <CreditsFooter level={level} />
     </main>
   );
 }
