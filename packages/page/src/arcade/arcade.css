@@ -151,7 +151,7 @@
 }
 
 .hud .scoreboard__name {
-  font: 400 0.5rem / 1.6 var(--lab-font-arcade);
+  font: 400 0.65rem / 1.5 var(--lab-font-arcade);
   letter-spacing: 0.08em;
 }
 
@@ -199,8 +199,8 @@
   border-radius: 0;
   background: var(--lab-panel);
   color: var(--lab-muted);
-  font: 400 0.55rem / 1.4 var(--lab-font-arcade);
-  letter-spacing: 0.06em;
+  font: 400 0.65rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   box-shadow: 3px 3px 0 #000;
   cursor: pointer;
@@ -271,14 +271,29 @@
   border-radius: 0;
   background: var(--lab-panel);
   color: var(--lab-muted);
-  font: 400 0.5rem / 1.3 var(--lab-font-arcade);
-  letter-spacing: 0.04em;
+  font: 400 0.7rem / 1.3 var(--lab-font-arcade);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   cursor: pointer;
 }
 
 .levels__mark {
-  font-size: 0.75rem;
+  font-size: 0.9rem;
+}
+
+/* Below 640 px five tab names at the 0.7rem floor do not fit across the
+   screen: the tabs show their marks (▶ 1 2 3 ★) and keep their names for
+   assistive tech; from 640 px the names show under the marks. */
+.levels__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .levels__tab:hover:not(:disabled) {
@@ -301,8 +316,18 @@
 }
 
 @media (min-width: 640px) {
-  .levels__tab {
-    font-size: 0.6rem;
+  .levels__mark {
+    font-size: 0.75rem;
+  }
+
+  .levels__name {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: nowrap;
   }
 }
 
@@ -336,7 +361,7 @@
   padding: 0.25rem 0.5rem;
   background: var(--lab-violet);
   color: var(--lab-ink);
-  font: 400 0.6rem / 1.4 var(--lab-font-arcade);
+  font: 400 0.65rem / 1.4 var(--lab-font-arcade);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -630,14 +655,14 @@
 
 .arcade .pair__put-back {
   border: var(--lab-frame) solid var(--lab-stitch);
-  font: 400 0.6rem / 1.4 var(--lab-font-arcade);
+  font: 400 0.65rem / 1.4 var(--lab-font-arcade);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   box-shadow: 4px 4px 0 var(--lab-ink);
 }
 
 .arcade .pair__score-label {
-  font: 400 0.6rem / 1.4 var(--lab-font-arcade);
+  font: 400 0.65rem / 1.4 var(--lab-font-arcade);
 }
 
 .arcade .pair__score-value {
@@ -659,20 +684,25 @@
   font-weight: 400;
 }
 
+/* Pixel-font labels never go below 0.65rem (the level tabs 0.7rem);
+   sentences stay in the body face. */
 .arcade .compat__title,
 .arcade .game-level,
 .arcade .health__text,
 .arcade .panel__title {
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   line-height: 1.5;
 }
 
 .arcade .game-revive__tag,
 .arcade .game-revive__level,
 .arcade .panel__receiving,
-.arcade .health__number,
 .arcade .bench__step-number {
-  font-size: 0.55rem;
+  font-size: 0.65rem;
+}
+
+.arcade .health__number {
+  font-size: 0.8rem;
 }
 
 .arcade .health__label {

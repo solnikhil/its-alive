@@ -72,7 +72,7 @@
 .health__number {
   position: relative;
   z-index: 1;
-  font-family: var(--lab-font-type);
+  font-family: var(--lab-font-arcade);
   font-size: 0.8rem;
 }
 

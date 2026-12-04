@@ -159,7 +159,7 @@ a {
 /* A small arcade label, like a HUD readout. */
 .lab-tag {
   font-family: var(--lab-font-arcade);
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   line-height: 1.6;
   letter-spacing: 0.08em;
   text-transform: uppercase;
