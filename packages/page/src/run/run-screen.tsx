@@ -71,7 +71,7 @@ import "./run-screen.css";
 export function describeStatus(state: ControllerState): string {
   switch (state.status) {
     case "idle":
-      return "Pick two cards and press Start.";
+      return "Pick two cards and press Start experiment.";
     case "active": {
       const attempt = state.attempt === 0 ? "" : ` (repair ${String(state.attempt)})`;
       const stage: Record<typeof state.stage, string> = {
@@ -322,7 +322,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         />
 
         <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state)} intro={<p>{DECK_HINT}</p>}>
-          <Deck onStart={start} onMove={onDeckMove} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start" : "Start another"} />
+          <Deck onStart={start} onMove={onDeckMove} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start experiment" : "Start another experiment"} current={level === "morgue"} />
         </LevelScreen>
 
         <LevelScreen

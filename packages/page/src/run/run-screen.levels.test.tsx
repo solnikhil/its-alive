@@ -129,7 +129,7 @@ async function playPair(user: ReturnType<typeof userEvent.setup>): Promise<void>
   await user.click(screen.getByTestId("press-start"));
   await pick(user, "usgs-earthquakes");
   await pick(user, "poetrydb");
-  await user.click(screen.getByRole("button", { name: "Start" }));
+  await user.click(screen.getByRole("button", { name: "Start experiment" }));
 }
 
 describe("the title screen", () => {
@@ -205,7 +205,7 @@ describe("a Run through the levels", () => {
     await user.click(screen.getByTestId("play-again"));
     expect(shownLevel()).toBe("morgue");
     expect(document.activeElement).toBe(headingOf("morgue"));
-    expect(screen.getByRole("button", { name: "Start another" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start another experiment" })).toBeTruthy();
     // One embed for the whole session: the same element, still in the document.
     expect(document.querySelectorAll("iframe")).toHaveLength(1);
     expect(document.querySelector("iframe")).toBe(iframe);

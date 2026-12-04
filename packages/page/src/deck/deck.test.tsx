@@ -186,7 +186,7 @@ describe("the pair (R31.5)", () => {
       const expected = scorePair(a.card, b.card);
       const score = screen.getByTestId("pair-score");
       expect(score.getAttribute("data-score")).toBe(String(expected.score));
-      expect(score.textContent).toBe(`Pair_Score ${String(expected.score)} / 100`);
+      expect(score.textContent).toBe(`Pair score ${String(expected.score)} / 100`);
       expect(screen.getByTestId("pair-reason").textContent).toBe(expected.reason);
       expect(screen.getByTestId("worked-example").textContent).toBe(getWorkedExample(a.card.id, b.card.id));
       expect(screen.getByRole("heading", { name: `${a.card.name} + ${b.card.name}` })).toBeTruthy();
@@ -210,7 +210,7 @@ describe("the pair (R31.5)", () => {
     expect(screen.getByTestId("pair-score").getAttribute("data-score")).toBe(String(expected.score));
     expect(screen.getByTestId("pair-reason").textContent).toBe(expected.reason);
     expect(screen.queryByTestId("worked-example")).toBeNull();
-    expect(screen.getByTestId("no-worked-example").textContent).toContain("Dead_Card");
+    expect(screen.getByTestId("no-worked-example").textContent).toContain("a dead card is on the slab");
     await user.click(screen.getByRole("button", { name: "Start" }));
     expect(started).toEqual([{ a: dead.card.id, b: live.card.id }]);
   });

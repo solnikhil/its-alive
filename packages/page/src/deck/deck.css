@@ -484,10 +484,14 @@
 /* The picks, the notice, then the slab panel, which takes the rest of the
    column's height. */
 .deck__slab {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
   min-width: 0;
+}
+
+.deck__slab > :last-child {
+  flex: 1 1 auto;
 }
 
 .deck__picks {
@@ -513,17 +517,36 @@
   opacity: 0.7;
 }
 
+/* A specimen slot: a box with its letter tag and the picked card's name,
+   filled in phosphor green once a card is in it. */
 .deck__slot {
   display: flex;
   align-items: center;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.85rem;
+  gap: 0.7rem;
+  min-width: 0;
+  min-height: 4rem;
+  padding: 0.6rem 0.8rem;
   border-radius: 0.6rem;
   border: 2px dashed var(--lab-line-bright);
-  background: rgb(0 0 0 / 0.25);
+  background: rgb(0 0 0 / 0.3);
   color: var(--lab-muted);
-  font-family: var(--lab-font-type);
-  font-size: 0.9rem;
+  font: 400 1rem / 1.25 var(--lab-font-type);
+}
+
+.deck__slot-tag {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  background: var(--lab-line);
+  color: var(--lab-text);
+  font: 400 0.8rem / 1 var(--lab-font-arcade);
+}
+
+.deck__slot-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .deck__slot[data-slot="A"] {
@@ -537,9 +560,19 @@
 .deck__slot:not([data-entry-id=""]) {
   border-style: solid;
   border-color: var(--lab-alive);
-  background: rgb(125 255 106 / 0.08);
+  background: rgb(125 255 106 / 0.18);
   color: var(--lab-text);
-  box-shadow: inset 0 0 1rem rgb(125 255 106 / 0.12);
+  box-shadow: inset 0 0 1rem rgb(125 255 106 / 0.15);
+}
+
+.deck__slot:not([data-entry-id=""]) .deck__slot-tag {
+  background: var(--lab-alive);
+  color: var(--lab-ink);
+}
+
+/* Only right after the pick (data-settled, ../play-once.ts), never again
+   when the Morgue is shown again. SLOT_LANDING_MS in deck.tsx. */
+.deck__slot[data-settled="false"]:not([data-entry-id=""]) {
   animation: deck-slot-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
 
@@ -678,6 +711,7 @@
   margin: 0;
 }
 
+/* Start experiment and Put both back, straight under the two slots. */
 .pair__actions {
   display: flex;
   flex-wrap: wrap;

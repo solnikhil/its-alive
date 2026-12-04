@@ -76,7 +76,7 @@ describe("RepairList", () => {
 
 describe("describeStatus and describePublish", () => {
   const cases: [ControllerState, string][] = [
-    [{ status: "idle" }, "Pick two cards and press Start."],
+    [{ status: "idle" }, "Pick two cards and press Start experiment."],
     [{ status: "active", stage: "generate", attempt: 0, runId: "r", ...clock }, "The model is writing the creature…"],
     [{ status: "active", stage: "check", attempt: 2, runId: "r", ...clock }, "Checking whether it lives (repair 2)…"],
     [{ status: "alive", runId: "r", attempt: 1, endedAt: 9, expectedResult: [], publish: "published", ...clock }, "IT'S ALIVE! It passed all six checks on attempt 2."],

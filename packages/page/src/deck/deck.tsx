@@ -33,6 +33,7 @@ import { useReducedMotion } from "../reduced-motion.ts";
 import { DECK_CARDS, INITIAL_DECK, pairSummary, reduceDeck, topCard, type DeckState, type PairSummary } from "./deck-state.ts";
 import { classifySwipe } from "./swipe.ts";
 import { rankOf } from "../game/game.ts";
+import { usePlayOnce } from "../play-once.ts";
 import "./deck.css";
 import "../game/game.css";
 
@@ -59,7 +60,12 @@ export interface DeckProps {
   readonly initial?: DeckState;
   /** Told of every pick, skip and put-back the visitor makes (the arcade's sound effects). */
   readonly onMove?: (move: Move | "put-back") => void;
+  /** Whether the Deck's level is on screen: a slot's landing animation plays right after a pick, never again on a later showing. Default true. */
+  readonly current?: boolean;
 }
+
+/** How long a card takes to land in its slot (deck.css `deck-slot-in`). */
+export const SLOT_LANDING_MS = 300;
 
 /** The Deck's heading and hint: the run screen draws them as LEVEL 1's header (../arcade/level-screen.tsx). */
 export const DECK_TITLE = "The Morgue";
@@ -84,7 +90,22 @@ function specimenNumber(position: number): string {
 
 export type Move = "pick" | "skip";
 
-export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DECK, onMove }: DeckProps): ReactElement {
+/** One specimen slot: its letter and the picked card's name, filled once a card is in it. It lands with a flip only right after the pick. */
+function DeckSlot({ slot, id, current }: { slot: "A" | "B"; id: CatalogEntryId | undefined; current: boolean }): ReactElement {
+  const settled = usePlayOnce({ key: id ?? "", active: current && id !== undefined, durationMs: SLOT_LANDING_MS, playOnMount: false });
+  return (
+    <li className="deck__slot" data-slot={slot} data-entry-id={id ?? ""} data-settled={settled ? "true" : "false"}>
+      <span className="deck__slot-tag">
+        <span className="lab-sr-only">Card </span>
+        {slot}
+        <span className="lab-sr-only">: </span>
+      </span>
+      <span className="deck__slot-name">{id === undefined ? "pick a card" : nameOf(id)}</span>
+    </li>
+  );
+}
+
+export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DECK, onMove, current = true }: DeckProps): ReactElement {
   const [state, dispatch] = useReducer(reduceDeck, initial);
   const reduced = useReducedMotion();
   const [leaving, setLeaving] = useState<Leaving | null>(null);
@@ -148,34 +169,42 @@ export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DEC
         <div className="deck__slab">
           <ol className="deck__picks" data-testid="deck-picks" aria-label="Your picks">
             {SLOT_NAMES.map((slot, index) => {
-              const id = state.picks[index];
-              return (
-                <li key={slot} className="deck__slot" data-slot={slot} data-entry-id={id ?? ""}>
-                  {id === undefined ? `Card ${slot}: pick a card` : `Card ${slot}: ${nameOf(id)}`}
-                </li>
-              );
+              return <DeckSlot key={slot} slot={slot} id={state.picks[index]} current={current} />;
             })}
           </ol>
+          {/* The actions sit straight under the two slots, above the pair's score and worked example. */}
+          {summary === null ? null : (
+            <div className="pair__actions deck__actions">
+              <button
+                type="button"
+                className="pair__start"
+                data-testid="start"
+                disabled={startDisabled}
+                onClick={() => {
+                  onStart({ a: summary.a.id, b: summary.b.id });
+                }}
+              >
+                <span className="pair__start-bolt" aria-hidden="true" />
+                {startLabel}
+              </button>
+              <button
+                type="button"
+                className="pair__put-back"
+                data-testid="deck-put-back"
+                onClick={() => {
+                  dispatch({ type: "put-back" });
+                  onMove?.("put-back");
+                }}
+              >
+                Put both back
+              </button>
+            </div>
+          )}
           <p className="deck__notice" role="status" data-testid="deck-notice">
             {notice ?? ""}
           </p>
 
-          {summary === null ? (
-            <SlabWaiting picks={state.picks.length} />
-          ) : (
-            <PairPanel
-              summary={summary}
-              startDisabled={startDisabled}
-              startLabel={startLabel}
-              onStart={() => {
-                onStart({ a: summary.a.id, b: summary.b.id });
-              }}
-              onPutBack={() => {
-                dispatch({ type: "put-back" });
-                onMove?.("put-back");
-              }}
-            />
-          )}
+          {summary === null ? <SlabWaiting picks={state.picks.length} /> : <PairPanel summary={summary} />}
         </div>
       </div>
     </section>
@@ -332,8 +361,8 @@ function FlyingCard({ leaving, onDone }: { leaving: Leaving; onDone: () => void 
   );
 }
 
-function PairPanel(props: { summary: PairSummary; startDisabled: boolean; startLabel: string; onStart: () => void; onPutBack: () => void }): ReactElement {
-  const { summary } = props;
+/** The two cards, their Pair score and rank, the reason, and the Worked_Example (the actions sit above it, under the slots). */
+function PairPanel({ summary }: { summary: PairSummary }): ReactElement {
   const gauge = useRef<HTMLDivElement | null>(null);
   const rank = rankOf(summary.score.score);
   useLayoutEffect(() => {
@@ -355,7 +384,7 @@ function PairPanel(props: { summary: PairSummary; startDisabled: boolean; startL
             COMPATIBILITY
           </p>
           <p className="pair__score" data-testid="pair-score" data-score={String(summary.score.score)}>
-            <span className="pair__score-label">Pair_Score </span>
+            <span className="pair__score-label">Pair score </span>
             <span className="pair__score-value">{String(summary.score.score)}</span>
             <span className="pair__score-scale"> / 100</span>
           </p>
@@ -369,7 +398,7 @@ function PairPanel(props: { summary: PairSummary; startDisabled: boolean; startL
       </p>
       {summary.workedExample === null ? (
         <p className="pair__no-example" data-testid="no-worked-example">
-          No worked example: a Dead_Card is on the slab. Start the Run and the lab will bury it at fetch with the real error.
+          No worked example: a dead card is on the slab. Start the experiment and the lab will bury it at fetch with the real error.
         </p>
       ) : (
         <figure className="pair__example">
@@ -377,15 +406,6 @@ function PairPanel(props: { summary: PairSummary; startDisabled: boolean; startL
           <p data-testid="worked-example">{summary.workedExample}</p>
         </figure>
       )}
-      <div className="pair__actions">
-        <button type="button" className="pair__start" data-testid="start" disabled={props.startDisabled} onClick={props.onStart}>
-          <span className="pair__start-bolt" aria-hidden="true" />
-          {props.startLabel}
-        </button>
-        <button type="button" className="pair__put-back" data-testid="deck-put-back" onClick={props.onPutBack}>
-          Put both back
-        </button>
-      </div>
     </section>
   );
 }
