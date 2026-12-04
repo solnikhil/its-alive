@@ -2,9 +2,13 @@
 
 A Kiroween 2026 entry in the Frankenstein category.
 
-A visitor picks two cards from a deck of free public APIs. A language model writes a tiny program, a "creature", that combines live data from both. Its REQUIREMENTS, DESIGN and CODE stream onto the screen as they are written. The creature then runs inside a locked, sandboxed frame, and the app checks it: a creature that passes is declared ALIVE, and one that fails is buried in the graveyard.
+A visitor picks two cards from a deck of free public APIs. A language model writes a tiny program, a "creature", that combines live data from both. Its REQUIREMENTS, DESIGN and CODE stream onto the screen as they are written. The creature then runs inside a locked, sandboxed frame, and the app checks it: a creature that passes is declared ALIVE, and one that fails is buried with a tombstone that shows its cause of death.
 
-**Live site:** `TODO: <live URL>` (placeholder until the first deploy).
+**Try it:** [https://its-alive.nikhilsolanki1403.workers.dev](https://its-alive.nikhilsolanki1403.workers.dev)
+
+### Not built yet
+
+The shared Gallery and Graveyard were cut for the deadline and are future work. Every finished Run is still saved by the Server (ALIVE creatures as replayable Bundles, buried ones as Tombstones), but there is no page to browse them yet: `/api/gallery` and `/api/graveyard` answer `501 not-implemented`. The "Published to the Gallery" and "Published to the Graveyard" messages after a Run mean it was saved, not that it can be viewed. Reporting a creature (`/api/report`) is not built either.
 
 ## How this was built
 
