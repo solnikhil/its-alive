@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ControllerState } from "../run/controller.ts";
 import { emulateReducedMotion } from "../testing/emulation.ts";
 import { EMPTY_SCOREBOARD, SCOREBOARD_KEY, readScoreboard, recordVerdict } from "./game.ts";
-import { HealthBar } from "./health-bar.tsx";
+import { RESULT_DELAY_MS } from "../arcade/levels.ts";
+import { HEALTH_FILL_MS, HealthBar } from "./health-bar.tsx";
 import { Scoreboard } from "./scoreboard.tsx";
 
 const GAME_CSS = readFileSync(join(import.meta.dirname, "game.css"), "utf8");
@@ -43,6 +44,11 @@ describe("HealthBar", () => {
     expect(bar.getAttribute("data-passed")).toBe("3");
     expect(screen.getAllByTestId("health-segment").map((segment) => segment.getAttribute("data-segment"))).toEqual(["full", "full", "full", "flatline", "dead", "dead"]);
     expect(screen.getByTestId("health-text").textContent).toBe("Flatlined at check 4: button does something");
+  });
+
+  it("fills in 1.4 s and then holds full health on LEVEL 3 for at least a second before the result screen", () => {
+    expect(HEALTH_FILL_MS).toBe(1_400);
+    expect(RESULT_DELAY_MS - HEALTH_FILL_MS).toBeGreaterThanOrEqual(1_000);
   });
 
   it("fills its segments with an animation, and stands still under reduced motion", () => {

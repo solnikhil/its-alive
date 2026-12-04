@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ControllerState } from "../run/controller.ts";
-import { FIRST_VISITS, LEVEL_INFO, LEVEL_ORDER, canVisit, resultTitle, runLevel } from "./levels.ts";
+import { FIRST_VISITS, LEVEL_INFO, LEVEL_ORDER, RESULT_DELAY_MS, RESULT_DELAY_SHORT_MS, canVisit, resultDelayMs, resultTitle, runLevel } from "./levels.ts";
 
 const run = { pair: { a: "usgs-earthquakes", b: "poetrydb" }, startedAt: 0, deadlineAt: 300_000 } as const;
 const active = (stage: "fetch" | "generate" | "parse" | "run" | "check" | "repair"): ControllerState => ({ status: "active", stage, attempt: stage === "repair" ? 1 : 0, runId: "r", ...run });
@@ -23,6 +23,18 @@ describe("runLevel", () => {
   it("is the result once the Run lives or is buried", () => {
     expect(runLevel(alive)).toBe("result");
     expect(runLevel(buried)).toBe("result");
+  });
+});
+
+describe("resultDelayMs", () => {
+  it("holds the filled HP bar on LEVEL 3 for at least a second after its fill, and keeps the wait short under reduced motion or off LEVEL 3", () => {
+    expect(resultDelayMs(true, false)).toBe(RESULT_DELAY_MS);
+    // The fill takes 1.4 s (health-bar.tsx HEALTH_FILL_MS; game-ui.test.tsx ties the two).
+    expect(RESULT_DELAY_MS - 1_400).toBeGreaterThanOrEqual(1_000);
+    expect(resultDelayMs(true, true)).toBe(RESULT_DELAY_SHORT_MS);
+    expect(resultDelayMs(false, false)).toBe(RESULT_DELAY_SHORT_MS);
+    expect(RESULT_DELAY_SHORT_MS).toBeGreaterThanOrEqual(1_000);
+    expect(RESULT_DELAY_SHORT_MS).toBeLessThan(RESULT_DELAY_MS);
   });
 });
 

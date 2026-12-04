@@ -337,6 +337,18 @@
   cursor: not-allowed;
 }
 
+/* From 1,024 px each tab is one line, its mark before its name, so the HUD
+   stays short and each level's content starts higher. */
+@media (min-width: 1024px) {
+  .levels__tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 2.5rem;
+  }
+}
+
 @media (min-width: 640px) {
   .levels__mark {
     font-size: 0.75rem;
@@ -372,10 +384,26 @@
 
 .level__header {
   display: grid;
-  gap: 0.45rem;
+  gap: 0.4rem;
   justify-items: start;
-  padding-bottom: var(--lab-space-inner);
+  padding-bottom: 0.7rem;
   border-bottom: 3px solid var(--lab-line);
+}
+
+/* The kicker beside the heading, and the prompt beside the intro; each pair
+   wraps onto two lines where the screen is too narrow. */
+.level__headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+}
+
+.level__subline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
 }
 
 .level__kicker {
@@ -437,6 +465,17 @@
 
 .level[data-tone="buried"] .level__kicker {
   background: var(--lab-blood);
+}
+
+/* Back to the result, on a level revisited after the verdict: at the right
+   of the heading's row, or under the heading where the row is too narrow. */
+.level__action {
+  margin-left: auto;
+}
+
+.level__action .arcade-button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
 }
 
 /* --- The title screen --------------------------------------------------- */

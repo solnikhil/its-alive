@@ -571,6 +571,26 @@
   font-size: clamp(1.6rem, 6vw, 2.4rem);
 }
 
+/* From 1,024 px the stone is narrower than the scene: the stamp moves into
+   the empty sky on its left, clear of the stone, and the ghost below it, so
+   the whole graveyard fits an 800 px tall screen. */
+@media (min-width: 1024px) {
+  .burial {
+    min-height: 0;
+  }
+
+  .burial__stamp {
+    position: absolute;
+    top: 1.5rem;
+    left: 6%;
+  }
+
+  .burial__ghost {
+    top: 6.5rem;
+    left: 9%;
+  }
+}
+
 /* After the tombstone has begun to rise (0.7 s delay). */
 .burial[data-motion="full"][data-settled="false"] .burial__stamp {
   animation: verdict-stamp 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 0.7s both;

@@ -26,25 +26,35 @@ export interface LevelScreenProps {
   readonly intro?: ReactNode;
   /** A tone for the heading: data-tone on the section (alive, buried); null for none. */
   readonly tone?: string | null;
+  /** A button at the right of the heading's row (Back to result on a revisited level); null for none. */
+  readonly action?: ReactNode;
   readonly children: ReactNode;
 }
 
-export function LevelScreen({ id, current, headingRef, title, prompt = null, promptBlinks = false, intro, tone = null, children }: LevelScreenProps): ReactElement {
+export function LevelScreen({ id, current, headingRef, title, prompt = null, promptBlinks = false, intro, tone = null, action, children }: LevelScreenProps): ReactElement {
   const info = LEVEL_INFO[id];
   const headingId = `level-${id}-heading`;
   return (
     <section className="level" data-testid={`screen-${id}`} data-level={id} data-tone={tone ?? undefined} hidden={!current} aria-labelledby={headingId}>
+      {/* Two compact rows, so the level's content starts high: the kicker beside the heading, then the prompt beside the intro. */}
       <header className="level__header">
-        <p className="level__kicker">{info.kicker}</p>
-        <h2 className="level__title" id={headingId} ref={headingRef} tabIndex={-1} data-testid="level-heading">
-          {title ?? info.title}
-        </h2>
-        {prompt === null ? null : (
-          <p className={promptBlinks ? "level__prompt arcade-blink" : "level__prompt"} aria-hidden="true">
-            {prompt}
-          </p>
+        <div className="level__headline">
+          <p className="level__kicker">{info.kicker}</p>
+          <h2 className="level__title" id={headingId} ref={headingRef} tabIndex={-1} data-testid="level-heading">
+            {title ?? info.title}
+          </h2>
+          {action === undefined || action === null ? null : <div className="level__action">{action}</div>}
+        </div>
+        {prompt === null && intro === undefined ? null : (
+          <div className="level__subline">
+            {prompt === null ? null : (
+              <p className={promptBlinks ? "level__prompt arcade-blink" : "level__prompt"} aria-hidden="true">
+                {prompt}
+              </p>
+            )}
+            {intro === undefined ? null : <div className="level__intro">{intro}</div>}
+          </div>
         )}
-        {intro === undefined ? null : <div className="level__intro">{intro}</div>}
       </header>
       {children}
     </section>

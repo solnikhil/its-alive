@@ -174,12 +174,19 @@ describe("a Run through the levels", () => {
     // The verdict lands on LEVEL 3, where the HP bar fills, and the result follows.
     expect(shownLevel()).toBe("jolt");
     expect(screen.getByTestId("health-bar").getAttribute("data-health")).toBe("full");
+    // No way out to a result the screen has not shown yet.
+    expect(screen.queryByTestId("see-result")).toBeNull();
+    // The filled bar holds: still LEVEL 3 a moment before RESULT_DELAY_MS.
+    act(() => {
+      frame.clock.advance(RESULT_DELAY_MS - 100);
+    });
+    expect(shownLevel()).toBe("jolt");
     // The verdict is the result screen's to announce: not yet in the HUD, the scoreboard or a celebration.
     expect(screen.getByTestId("run-status").textContent).toBe(VERDICT_COMING);
     expect(screen.getByTestId("scoreboard-alive").textContent).toBe("00");
     expect(screen.queryByTestId("celebration")).toBeNull();
     act(() => {
-      frame.clock.advance(RESULT_DELAY_MS);
+      frame.clock.advance(100);
     });
     await waitFor(() => {
       expect(levels.at(-1)).toBe("result");
@@ -208,6 +215,13 @@ describe("a Run through the levels", () => {
     expect(document.querySelector(".chamber")?.getAttribute("data-shown")).toBe("false");
     await user.click(tab("result"));
     expect(screen.getByTestId("run-status").getAttribute("data-status")).toBe("alive");
+    // LEVEL 3 revisited after the verdict: the settled bar and one press back to the result.
+    await user.click(tab("jolt"));
+    expect(shownLevel()).toBe("jolt");
+    expect(screen.getByTestId("health-text").textContent).toBe("6 / 6 checks: full health");
+    await user.click(within(screenOf("jolt")).getByRole("button", { name: "See result" }));
+    expect(shownLevel()).toBe("result");
+    expect(document.activeElement).toBe(headingOf("result"));
 
     await user.click(screen.getByTestId("play-again"));
     expect(shownLevel()).toBe("morgue");

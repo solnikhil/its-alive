@@ -224,10 +224,17 @@
   border: 0;
 }
 
-/* LEVEL 3 shows the creature large. */
+/* LEVEL 3 shows the creature large, and the whole tank fits an 800 px tall
+   screen under the HUD, the level header and the HP bar. */
 [data-level="jolt"] .run-screen__creature iframe,
 [data-level="result"] .run-screen__creature iframe {
-  min-height: clamp(26rem, 62vh, 40rem);
+  min-height: clamp(22rem, 52vh, 36rem);
+}
+
+@media (min-width: 1024px) {
+  [data-level="jolt"] .run-screen__creature iframe {
+    min-height: clamp(22rem, 48vh, 36rem);
+  }
 }
 
 /* Over the tank while nothing lives in it. Pointer events pass through. */

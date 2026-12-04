@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus } from "./run-screen.tsx";
+import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus, playCheckBlips, playVerdictCue } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -97,6 +97,27 @@ describe("describeStatus and describePublish", () => {
     expect(describePublish({ ...alive, publish: "refused" }, "409 claim-mismatch")).toBe("The lab did not file it: 409 claim-mismatch");
     expect(describePublish({ status: "idle" }, null)).toBeNull();
     for (const publish of ["sending", "published", "refused", "failed"] as const) expect(describePublish({ ...alive, publish }, "x")).not.toMatch(/Gallery|Graveyard/);
+  });
+});
+
+describe("the verdict's sound", () => {
+  const alive: ControllerState = { status: "alive", runId: "r", attempt: 0, endedAt: 9, expectedResult: [], publish: "published", ...clock };
+  const buriedAt4: ControllerState = { status: "buried", runId: "r", attempt: 2, endedAt: 9, stage: "check", check: { number: 4, name: "button does something" }, errorType: "check-failed", errorText: "x", publish: "sending", ...clock };
+
+  it("plays the check blips with the HP bar and keeps the fanfare or GAME OVER for the result screen", () => {
+    const calls: string[] = [];
+    const sound = {
+      playChecks: (count: number, finale: string | null) => calls.push(`checks ${String(count)} ${String(finale)}`),
+      play: (effect: string) => calls.push(`play ${effect}`),
+    };
+    playCheckBlips(sound, alive);
+    playCheckBlips(sound, buriedAt4);
+    expect(calls).toEqual(["checks 6 null", "checks 3 null"]);
+    calls.length = 0;
+    playVerdictCue(sound, alive);
+    playVerdictCue(sound, buriedAt4);
+    playVerdictCue(sound, { status: "idle" });
+    expect(calls).toEqual(["play alive", "play gameover"]);
   });
 });
 

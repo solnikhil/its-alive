@@ -38,8 +38,24 @@ export const LEVEL_INFO: Readonly<Record<LevelId, LevelInfo>> = {
   result: { tab: "Result", kicker: "Result", title: "Result" },
 };
 
-/** How long a verdict stays on LEVEL 3 before the result screen: the HP bar's fill takes 1.4 s (game.css). */
-export const RESULT_DELAY_MS = 1_600;
+/**
+ * How long a verdict stays on LEVEL 3 before the result screen: the HP
+ * bar's fill takes 1.4 s (game.css HEALTH_FILL_MS), then the filled or
+ * flatlined bar holds for 1.4 s more, so FULL HEALTH can be read.
+ */
+export const RESULT_DELAY_MS = 2_800;
+
+/**
+ * The shorter wait: under reduced motion the bar is drawn settled at once,
+ * and a burial before LEVEL 3 (fetch, generate, parse) has no bar to fill.
+ * Still a full second and more, so the last screen can be read.
+ */
+export const RESULT_DELAY_SHORT_MS = 1_200;
+
+/** The wait before the result screen, from where the verdict landed and the visitor's motion preference. */
+export function resultDelayMs(landedOnJolt: boolean, reducedMotion: boolean): number {
+  return landedOnJolt && !reducedMotion ? RESULT_DELAY_MS : RESULT_DELAY_SHORT_MS;
+}
 
 /** The level the Run is on, or null before a Run. */
 export function runLevel(state: ControllerState): LevelId | null {

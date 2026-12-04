@@ -48,7 +48,8 @@ import { HealthBar } from "../game/health-bar.tsx";
 import { Scoreboard } from "../game/scoreboard.tsx";
 import { LevelIndicator } from "../arcade/level-indicator.tsx";
 import { LevelScreen } from "../arcade/level-screen.tsx";
-import { FIRST_VISITS, RESULT_DELAY_MS, resultTitle, runLevel, type LevelId } from "../arcade/levels.ts";
+import { FIRST_VISITS, resultDelayMs, resultTitle, runLevel, type LevelId } from "../arcade/levels.ts";
+import { useReducedMotion } from "../reduced-motion.ts";
 import { SoundControls } from "../arcade/sound-controls.tsx";
 import type { AudioHost, SoundEngine, SoundStorage } from "../arcade/sound.ts";
 import { TitleScreen } from "../arcade/title-screen.tsx";
@@ -155,10 +156,16 @@ export function levelPrompt(level: LevelId, state: ControllerState): string | nu
   }
 }
 
-/** Plays the verdict: one blip per passed check, then the ALIVE fanfare or GAME OVER. */
-export function playVerdict(sound: Pick<SoundEngine, "playChecks">, state: ControllerState): void {
-  if (state.status === "alive") sound.playChecks(6, "alive");
-  else if (state.status === "buried") sound.playChecks(state.check === null ? 0 : state.check.number - 1, "gameover");
+/** Plays one blip per passed check as the verdict lands, with the HP bar's fill on LEVEL 3. */
+export function playCheckBlips(sound: Pick<SoundEngine, "playChecks">, state: ControllerState): void {
+  if (state.status === "alive") sound.playChecks(6, null);
+  else if (state.status === "buried") sound.playChecks(state.check === null ? 0 : state.check.number - 1, null);
+}
+
+/** Plays the ALIVE fanfare or GAME OVER, when the result screen first shows the verdict. */
+export function playVerdictCue(sound: Pick<SoundEngine, "play">, state: ControllerState): void {
+  if (state.status === "alive") sound.play("alive");
+  else if (state.status === "buried") sound.play("gameover");
 }
 
 // ---------------------------------------------------------------------------
@@ -207,6 +214,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   const snapshot = useSnapshot(session);
   const sound = useSound(environment.sound?.host ?? null, environment.sound?.storage ?? null);
   const { engine } = sound;
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     // The host listens before the frame can announce itself (frame-host.ts).
@@ -255,20 +263,27 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
     [scores],
   );
 
+  /** The session whose verdict cue has played: once, on the result screen's first showing. */
+  const cued = useRef<RunSession | null>(null);
+
   const go = useCallback(
     (next: LevelId) => {
       setLevel(next);
       setVisited((before) => (before.has(next) ? before : new Set([...before, next])));
       const which = current.current;
       if (next === "result" && which !== null) {
-        const status = which.snapshot().controller.status;
-        if (status === "alive" || status === "buried") {
+        const now = which.snapshot().controller;
+        if (now.status === "alive" || now.status === "buried") {
           setAnnounced(which);
           count(which);
+          if (cued.current !== which) {
+            cued.current = which;
+            playVerdictCue(engine, now);
+          }
         }
       }
     },
-    [count],
+    [count, engine],
   );
 
   const clearResultTimer = useCallback(() => {
@@ -315,14 +330,16 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           }
           const level = runLevel(now.controller);
           if (level === at) return;
+          const landedOnJolt = at === "jolt";
           at = level;
           if (level === "result") {
-            playVerdict(engine, now.controller);
+            // The blips go with the HP bar's fill; the verdict's cue waits for the result screen (go).
+            if (landedOnJolt) playCheckBlips(engine, now.controller);
             clearResultTimer();
             resultTimer.current = environment.clock.setTimer(() => {
               resultTimer.current = null;
               go("result");
-            }, RESULT_DELAY_MS);
+            }, resultDelayMs(landedOnJolt, reduced));
           } else if (level !== null) {
             go(level);
           }
@@ -334,7 +351,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         next.start(pair);
       });
     },
-    [environment, host, running, engine, clearResultTimer, go, count],
+    [environment, host, running, engine, clearResultTimer, go, count, reduced],
   );
 
   const state = snapshot.controller;
@@ -406,7 +423,8 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           current={level === "jolt"}
           headingRef={headingRef("jolt")}
           prompt={levelPrompt("jolt", state)}
-          intro={<p>The creature wakes in the locked frame below, with no network. Six checks decide whether it lives, and each one it passes fills a bar of HP. When the checks are done, the verdict lands.</p>}
+          intro={<p>It wakes below, with no network. Each of the six checks it passes fills a bar of HP.</p>}
+          action={verdictShown ? <BackToResult testId="see-result" label="See result" onGo={go} /> : null}
         >
           <HealthBar state={state} current={level === "jolt"} />
         </LevelScreen>
@@ -474,6 +492,23 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
 
       <CreditsFooter />
     </main>
+  );
+}
+
+/** On a level revisited after the verdict: one press back to the result screen. */
+function BackToResult({ testId, label, onGo }: { readonly testId: string; readonly label: string; readonly onGo: (level: LevelId) => void }): ReactElement {
+  return (
+    <button
+      type="button"
+      className="arcade-button arcade-button--go"
+      data-testid={testId}
+      onClick={() => {
+        onGo("result");
+      }}
+    >
+      <span aria-hidden="true">★ </span>
+      {label}
+    </button>
   );
 }
 
