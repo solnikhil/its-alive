@@ -41,7 +41,7 @@
 // Attempt, kind and failed check; the Tombstone carries its error type. The
 // main element carries the level on screen as data-level.
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { getCatalogEntry } from "@its-alive/shared";
 import { ArcadeDialog } from "../arcade/dialog.tsx";
 import { CreditsButton } from "../credits/credits-footer.tsx";
@@ -298,8 +298,12 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   const { engine } = sound;
   const reduced = useReducedMotion();
 
-  useEffect(() => {
-    // The host listens before the frame can announce itself (frame-host.ts).
+  // A layout effect, so the host listens before the frame can announce itself
+  // (frame-host.ts): it runs in the same task as the commit that puts the
+  // iframe in the document, and the frame's "ready" is a later task. A
+  // passive effect can run after that "ready", which the host then never
+  // sees (kiro-log, 5 Dec 2026).
+  useLayoutEffect(() => {
     const created = environment.createHost(() => iframe.current);
     setHost(created);
     return () => {
@@ -455,12 +459,36 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   const running = snapshot.controller.status === "active";
   /** Latched from the Start press until the session exists, so a double press spends one Run. */
   const starting = useRef(false);
+  /** The CABINET FAULT for a frame host that never connected; a session's own frame fault comes from its snapshot. */
+  const [connectFault, setConnectFault] = useState<string | null>(null);
+  const connectTimer = useRef<unknown>(null);
+  useEffect(
+    () => () => {
+      if (connectTimer.current !== null) clock.clearTimer(connectTimer.current);
+    },
+    [clock],
+  );
   const start = useCallback(
     (pair: RunPair) => {
       if (host === null || running || starting.current || pair.a === pair.b) return;
       starting.current = true;
       engine.play("start");
+      // A frame that never answers ends the press with the cabinet fault and releases Start; a late answer does not start this press's Run.
+      let waiting = true;
+      const timer = environment.clock.setTimer(() => {
+        if (!waiting) return;
+        waiting = false;
+        connectTimer.current = null;
+        starting.current = false;
+        setConnectFault(FRAME_NEVER_ANSWERED);
+      }, FRAME_CONNECT_WAIT_MS);
+      connectTimer.current = timer;
       void host.connected.then(() => {
+        if (!waiting) return;
+        waiting = false;
+        environment.clock.clearTimer(timer);
+        connectTimer.current = null;
+        setConnectFault(null);
         const next = createRunSession({ fetch: environment.fetch, frame: host, media: environment.media, clock: environment.clock });
         clearResultTimer();
         setVisited(FIRST_VISITS);
@@ -595,7 +623,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   const playable = tankShown && state.status === "alive";
   // The overlay stays until the creature is drawn, so the tank is never an empty box while the tiles light.
   const tank = tankMessage(state.status, snapshot.player !== null, snapshot.player?.status === "failed");
-  const fault = snapshot.frame.status === "unavailable" ? snapshot.frame.message : null;
+  const fault = snapshot.frame.status === "unavailable" ? snapshot.frame.message : connectFault;
   const attempt = state.status === "idle" ? null : state.attempt;
 
   return (
@@ -856,6 +884,12 @@ function RunCredits({ inputs }: { readonly inputs: readonly InputView[] }): Reac
 
 /** How long CONTINUE USED · REVIVE n stays over the stitch meter after a repair is asked for. */
 export const REVIVE_FLASH_MS = 700;
+
+/** How long a Start press waits for the Locked_Frame's handshake before the cabinet fault shows. */
+export const FRAME_CONNECT_WAIT_MS = 4_000;
+
+/** The cabinet fault when the Locked_Frame never answered the Page. */
+export const FRAME_NEVER_ANSWERED = "The lab's locked frame never answered, so the creature has nowhere to wake. Reload the cabinet to try again.";
 
 /** The Attempt whose documents the session's panels hold: 0, or the repair whose label they carry. */
 export function documentAttempt(snapshot: Pick<SessionSnapshot, "panels" | "repairs">): number {

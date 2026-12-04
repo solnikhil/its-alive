@@ -53,6 +53,44 @@ export interface InProcessFrameOptions {
 
 /** A connected frame host over the real frame runtime and Harness. */
 export async function openInProcessFrame(options: InProcessFrameOptions = {}): Promise<InProcessFrame> {
+  const frame = prepareInProcessFrame(options);
+  const host = frame.createHost();
+  frame.load();
+  await host.connected;
+  return {
+    host,
+    clock: frame.clock,
+    root: frame.root,
+    workers: frame.workers,
+    close: () => {
+      frame.close();
+    },
+  };
+}
+
+/**
+ * An in-process frame that has not loaded yet: hosts are created first (as
+ * the run screen does), and the frame runtime starts, posting its one
+ * "ready" at once, only when `load` is called. Used to deliver "ready" as
+ * early as a browser could.
+ */
+export interface UnloadedInProcessFrame {
+  readonly clock: ManualClock;
+  readonly root: MiniElement;
+  readonly workers: readonly VmWorker[];
+  /**
+   * A real frame host over this frame. With `iframe`, the frame's window is
+   * there only while `iframe()` returns an element, as an iframe's
+   * contentWindow is.
+   */
+  createHost(iframe?: () => unknown): FrameHost;
+  /** Starts the frame runtime: it posts "ready" now, to whatever listens now. */
+  load(): void;
+  /** Ends every host and closes every channel. */
+  close(): void;
+}
+
+export function prepareInProcessFrame(options: InProcessFrameOptions = {}): UnloadedInProcessFrame {
   const clock = new ManualClock();
   const pageWindow = { name: "the Page window" };
   const frameWindow = { name: "the frame window" };
@@ -63,12 +101,13 @@ export async function openInProcessFrame(options: InProcessFrameOptions = {}): P
   const root = new MiniElement("main");
   let started = 0;
 
-  const env: FrameHostEnvironment = {
+  const hosts: FrameHost[] = [];
+  const envFor = (iframe?: () => unknown): FrameHostEnvironment => ({
     listenWindow(listener) {
       pageListeners.add(listener);
       return () => pageListeners.delete(listener);
     },
-    frameWindow: () => frameWindow,
+    frameWindow: () => (iframe === undefined || (iframe() ?? null) !== null ? frameWindow : null),
     createChannel() {
       const channel = new MessageChannel();
       channels.push(channel);
@@ -97,50 +136,55 @@ export async function openInProcessFrame(options: InProcessFrameOptions = {}): P
     setTimer: clock.setTimer,
     clearTimer: clock.clearTimer,
     now: () => clock.now,
-  };
-  const host = createFrameHost(env);
+  });
 
-  startFrameRuntime(
-    {
-      postToParent: (message) => {
-        for (const listener of [...pageListeners]) listener({ source: frameWindow, origin: "null", data: message });
+  const load = (): void => {
+    startFrameRuntime(
+      {
+        postToParent: (message) => {
+          for (const listener of [...pageListeners]) listener({ source: frameWindow, origin: "null", data: message });
+        },
+        parentWindow: pageWindow,
+        parentOrigin: PAGE_ORIGIN,
+        listenWindow(listener) {
+          frameListeners.add(listener);
+          return () => frameListeners.delete(listener);
+        },
+        startWorker: (source, events) => {
+          const index = started++;
+          const worker = factory.start(source, events);
+          const rewrite = options.rewriteWorkerMessage;
+          if (rewrite === undefined) return worker;
+          return {
+            postMessage: (message) => {
+              worker.postMessage(rewrite(message, index) as typeof message);
+            },
+            terminate: () => {
+              worker.terminate();
+            },
+          };
+        },
+        listenPolicyViolations: () => undefined,
+        setTimer: clock.setTimer,
+        clearTimer: clock.clearTimer,
+        renderer: createRenderer(new MiniDocument(), root),
       },
-      parentWindow: pageWindow,
-      parentOrigin: PAGE_ORIGIN,
-      listenWindow(listener) {
-        frameListeners.add(listener);
-        return () => frameListeners.delete(listener);
-      },
-      startWorker: (source, events) => {
-        const index = started++;
-        const worker = factory.start(source, events);
-        const rewrite = options.rewriteWorkerMessage;
-        if (rewrite === undefined) return worker;
-        return {
-          postMessage: (message) => {
-            worker.postMessage(rewrite(message, index) as typeof message);
-          },
-          terminate: () => {
-            worker.terminate();
-          },
-        };
-      },
-      listenPolicyViolations: () => undefined,
-      setTimer: clock.setTimer,
-      clearTimer: clock.clearTimer,
-      renderer: createRenderer(new MiniDocument(), root),
-    },
-    HARNESS_SOURCE,
-  );
-  await host.connected;
+      HARNESS_SOURCE,
+    );
+  };
 
   return {
-    host,
     clock,
     root,
     workers: factory.workers,
+    createHost(iframe) {
+      const host = createFrameHost(envFor(iframe));
+      hosts.push(host);
+      return host;
+    },
+    load,
     close() {
-      host.dispose();
+      for (const host of hosts) host.dispose();
       for (const channel of channels) {
         channel.port1.close();
         channel.port2.close();
