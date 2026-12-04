@@ -1,270 +1,290 @@
-/* The arcade layer (game restyle, 4 Dec 2026): the health bar, the
-   scoreboard, the level pill, the REVIVE chips and the COMPATIBILITY meter.
+/* The game layer: LEVEL 3's check gate (health-bar.tsx), the scoreboard
+   (in the credits dialog), the REVIVE chips (in the run log) and the score
+   tally (tally.tsx) on STAGE CLEAR and GAME OVER.
 
-   Motion: the health segments fill once on ALIVE (0.4 s each, staggered, at
-   most 1.5 s in all), the flatlined segment drops once (0.6 s), and the
-   segments pulse while the checks run. Everything here stands still under
-   prefers-reduced-motion. No style attributes: the meter's fill comes from
-   --pair-score, set through the CSSOM in deck.tsx. */
+   Motion: the passed tiles light once on the verdict, 200 ms apart, 0.4 s
+   each in stepped frames (1.4 s in all, HEALTH_FILL_MS); the failed tile
+   drops once; tiles under check blink outlined. Everything stands still
+   under prefers-reduced-motion. */
 
-/* --- Health bar ------------------------------------------------------- */
+/* --- The check gate ---------------------------------------------------- */
 
 .health {
   display: grid;
-  gap: 0.4rem;
-}
-
-.health__head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-}
-
-/* From 640 px the words sit left of the segments, on one row, so LEVEL 3's
-   tank fits under them. */
-@media (min-width: 640px) {
-  .health {
-    /* Wide enough for "6 / 6 checks: full health" on one line. */
-    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
-    align-items: center;
-    gap: 0.4rem 1rem;
-  }
-
-  .health__head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.3rem;
-  }
-
-  /* The full-health line is short and fixed; a flatline names its check and may wrap. */
-  .health[data-health="full"] .health__text {
-    white-space: nowrap;
-  }
-}
-
-.health__label {
-  margin: 0;
-  color: var(--lab-alive);
-  font: 400 1.4rem / 1 var(--lab-font-display);
-  letter-spacing: 0.08em;
-}
-
-.health__text {
-  margin: 0;
-  color: var(--lab-muted);
-  font-family: var(--lab-font-arcade);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.health[data-health="full"] .health__text {
-  color: var(--lab-alive);
-}
-
-.health[data-health="flatline"] .health__label,
-.health[data-health="flatline"] .health__text {
-  color: var(--lab-danger);
+  align-content: start;
+  gap: 12px;
 }
 
 .health__segments {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.3rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
-  padding: 0.3rem;
-  border-radius: 0.5rem;
-  border: 2px solid var(--lab-line-bright);
-  background: var(--lab-ink);
+  padding: 0;
   list-style: none;
 }
 
 .health__segment {
   position: relative;
   display: grid;
-  place-items: center;
-  height: 1.9rem;
-  border-radius: 0.25rem;
-  border: 1px solid var(--lab-line);
-  background: rgb(255 255 255 / 0.03);
-  color: var(--lab-muted);
-  overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px 8px 10px;
+  border: var(--arc-border) solid var(--arc-steel);
+  background: rgb(0 0 0 / 0.35);
+  color: #6f7b91;
 }
 
 .health__number {
-  position: relative;
-  z-index: 1;
-  font-family: var(--lab-font-arcade);
-  font-size: 0.8rem;
+  font: 400 1.25rem / 1 var(--lab-font-arcade);
 }
 
+.health__name {
+  font-size: 0.875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.health__mark {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font: 700 1.25rem / 1 var(--lab-font-body);
+}
+
+/* Under check: outlined in amber, blinking on and off. */
 .health__segment[data-segment="charging"] {
-  border-color: var(--lab-bolt);
-  color: var(--lab-bolt);
-  animation: health-charge 1.2s ease-in-out infinite;
+  border-color: var(--arc-amber);
+  color: var(--arc-amber);
+  animation: health-charge 1s steps(1, end) infinite;
 }
-
-.health__segment[data-segment="charging"]:nth-child(2) { animation-delay: 0.1s; }
-.health__segment[data-segment="charging"]:nth-child(3) { animation-delay: 0.2s; }
-.health__segment[data-segment="charging"]:nth-child(4) { animation-delay: 0.3s; }
-.health__segment[data-segment="charging"]:nth-child(5) { animation-delay: 0.4s; }
-.health__segment[data-segment="charging"]:nth-child(6) { animation-delay: 0.5s; }
 
 .health__segment[data-segment="full"] {
-  border-color: var(--lab-alive);
-  background: linear-gradient(180deg, #b8ffad, var(--lab-alive) 50%, var(--lab-alive-deep));
-  color: var(--lab-ink);
-  box-shadow: 0 0 0.6rem rgb(125 255 106 / 0.45);
+  border-color: var(--arc-green);
+  background: rgb(168 255 105 / 0.14);
+  color: var(--arc-green);
+  box-shadow: var(--arc-bevel-in);
 }
 
-/* The fill and the flatline play once, the first time the verdict is on
-   screen (data-settled, health-bar.tsx HEALTH_FILL_MS); a later showing
-   draws the settled bar. */
-.health[data-health="full"][data-settled="false"] .health__segment {
-  animation: health-fill 0.4s ease-out both;
+.health__segment[data-segment="full"] .health__name {
+  color: var(--arc-text);
 }
-
-.health[data-health="full"][data-settled="false"] .health__segment:nth-child(2) { animation-delay: 0.2s; }
-.health[data-health="full"][data-settled="false"] .health__segment:nth-child(3) { animation-delay: 0.4s; }
-.health[data-health="full"][data-settled="false"] .health__segment:nth-child(4) { animation-delay: 0.6s; }
-.health[data-health="full"][data-settled="false"] .health__segment:nth-child(5) { animation-delay: 0.8s; }
-.health[data-health="full"][data-settled="false"] .health__segment:nth-child(6) { animation-delay: 1s; }
 
 .health__segment[data-segment="flatline"] {
-  border-color: var(--lab-danger);
-  background: rgb(255 154 134 / 0.22);
-  color: var(--lab-danger);
+  border-color: var(--arc-red);
+  background: rgb(255 107 120 / 0.14);
+  color: var(--arc-red);
 }
 
-.health[data-settled="false"] .health__segment[data-segment="flatline"] {
-  animation: health-drop 0.6s ease-out both;
-}
-
-/* The flat line: across the failed segment and every one after it. */
-.health__segment[data-segment="flatline"]::before,
-.health__segment[data-segment="dead"]::before {
-  content: "";
-  position: absolute;
-  inset: 50% 0 auto;
-  height: 2px;
-  margin-top: -1px;
-  background: var(--lab-danger);
-  box-shadow: 0 0 0.4rem rgb(255 154 134 / 0.8);
+.health__segment[data-segment="flatline"] .health__name {
+  color: var(--arc-text);
 }
 
 .health__segment[data-segment="dead"] {
-  border-color: rgb(255 154 134 / 0.3);
-  background: rgb(0 0 0 / 0.35);
-  color: rgb(163 188 173 / 0.6);
+  border-style: dashed;
+  color: #6f7b91;
 }
 
-.health[data-health="flatline"] .health__segments {
-  border-color: var(--lab-danger);
+/* The reveal plays once, the first time the verdict is on screen. */
+.health[data-health="full"][data-settled="false"] .health__segment,
+.health[data-health="flatline"][data-settled="false"] .health__segment[data-segment="full"] {
+  animation: health-fill 0.4s steps(2, end) both;
+}
+
+.health[data-settled="false"] .health__segment[data-check="2"] {
+  animation-delay: 0.2s;
+}
+
+.health[data-settled="false"] .health__segment[data-check="3"] {
+  animation-delay: 0.4s;
+}
+
+.health[data-settled="false"] .health__segment[data-check="4"] {
+  animation-delay: 0.6s;
+}
+
+.health[data-settled="false"] .health__segment[data-check="5"] {
+  animation-delay: 0.8s;
+}
+
+.health[data-settled="false"] .health__segment[data-check="6"] {
+  animation-delay: 1s;
+}
+
+.health[data-health="flatline"][data-settled="false"] .health__segment[data-segment="flatline"] {
+  animation: health-drop 0.4s steps(2, end) both;
 }
 
 @keyframes health-fill {
   from {
-    transform: scaleY(0.2);
-    opacity: 0.2;
+    opacity: 0.25;
+    transform: scale(0.96);
   }
   to {
-    transform: none;
     opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes health-drop {
+  from {
+    opacity: 0.3;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
 @keyframes health-charge {
   0%,
-  100% {
-    background: rgb(255 216 74 / 0.05);
+  55% {
+    border-color: var(--arc-amber);
   }
-  50% {
-    background: rgb(255 216 74 / 0.28);
+  56%,
+  100% {
+    border-color: var(--arc-steel);
   }
 }
 
-@keyframes health-drop {
-  0% {
-    transform: translateY(-0.3rem);
-    background: rgb(255 154 134 / 0.7);
-  }
-  100% {
-    transform: none;
+.health__text {
+  margin: 0;
+  color: var(--arc-amber);
+  font: 400 1.25rem / 1.3 var(--lab-font-arcade);
+  text-transform: uppercase;
+  text-shadow: var(--arc-phosphor);
+  overflow-wrap: anywhere;
+}
+
+.health[data-health="full"] .health__text {
+  color: var(--arc-green);
+}
+
+.health[data-health="flatline"] .health__text {
+  color: var(--arc-red);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/* Portrait: three tiles a row under the tank. */
+@media (max-width: 699px), (max-height: 539px) {
+  .health__name {
+    font-size: 0.8125rem;
   }
 }
 
-/* --- Scoreboard -------------------------------------------------------- */
+/* --- Scoreboard (in the credits dialog) -------------------------------- */
 
 .scoreboard {
   display: flex;
-  gap: 0.5rem;
+  gap: 12px;
   margin: 0;
 }
 
 .scoreboard__cell {
-  display: grid;
-  justify-items: center;
-  min-width: 5.5rem;
-  padding: 0.35rem 0.8rem 0.4rem;
-  border-radius: 0.5rem;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 12px;
   border: 2px solid currentColor;
-  background: var(--lab-ink);
-  box-shadow: inset 0 0 0.8rem rgb(0 0 0 / 0.8);
+  background: #000;
 }
 
 .scoreboard__cell--alive {
-  color: var(--lab-alive);
+  color: var(--arc-green);
 }
 
 .scoreboard__cell--buried {
-  color: var(--lab-dead);
+  color: var(--arc-violet);
 }
 
 .scoreboard__name {
-  font-family: var(--lab-font-arcade);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
+  font: 400 0.75rem / 1.2 var(--lab-font-arcade);
   text-transform: uppercase;
 }
 
 .scoreboard__count {
   margin: 0;
-  font: 700 1.6rem / 1 var(--lab-font-mono);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 0.5rem currentColor;
+  font: 400 1.25rem / 1 var(--lab-font-arcade);
+  text-shadow: var(--arc-phosphor);
 }
 
-/* --- Level pill and REVIVE chips --------------------------------------- */
-
-.game-level {
-  margin: 0;
-  padding: 0.2rem 0.7rem;
-  border-radius: 0.35rem;
-  border: 2px solid var(--lab-bolt);
-  background: var(--lab-ink);
-  color: var(--lab-bolt);
-  font: 700 0.85rem / 1.2 var(--lab-font-mono);
-  letter-spacing: 0.14em;
-}
-
-.game-revive {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.5rem;
-}
+/* --- REVIVE chips ------------------------------------------------------- */
 
 .game-revive__tag {
   padding: 0 0.4rem;
-  border-radius: 0.25rem;
-  background: var(--lab-bolt);
-  color: var(--lab-ink);
-  font: 700 0.8rem / 1.4 var(--lab-font-mono);
-  letter-spacing: 0.12em;
+  background: var(--arc-violet);
+  color: #000;
 }
 
-.game-revive__level {
-  font: 700 0.75rem / 1.4 var(--lab-font-mono);
-  letter-spacing: 0.1em;
+/* --- The score tally ---------------------------------------------------- */
+
+.tally {
+  display: grid;
+  gap: 8px;
 }
 
+.tally__rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.tally__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--arc-steel);
+}
+
+.tally__label {
+  color: var(--arc-caption);
+  font: 400 0.75rem / 1.6 var(--lab-font-arcade);
+  text-transform: uppercase;
+}
+
+.tally__value {
+  margin: 0;
+  color: var(--arc-amber);
+  font: 400 0.875rem / 1.6 var(--lab-font-arcade);
+}
+
+.tally__row[data-zero="true"] .tally__value {
+  color: #6f7b91;
+}
+
+.tally__row--total {
+  border-bottom: 0;
+  padding-top: 4px;
+}
+
+.tally__row--total .tally__label {
+  color: var(--arc-text);
+  font-size: 0.875rem;
+}
+
+.tally__row--total .tally__value {
+  font-size: 1.25rem;
+  text-shadow: var(--arc-phosphor);
+}
+
+.tally__record {
+  justify-self: start;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  background: var(--arc-amber);
+  color: #000;
+  font: 400 0.875rem / 1.3 var(--lab-font-arcade);
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .health__segment,
+  .health[data-settled="false"] .health__segment {
+    animation: none !important;
+  }
+}

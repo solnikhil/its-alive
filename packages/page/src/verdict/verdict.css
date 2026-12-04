@@ -1,176 +1,149 @@
-/* The ALIVE moment and the burial scene (task 26.2), outside the Locked_Frame.
+/* The verdicts, outside the Locked_Frame: STAGE CLEAR's badge (the 6/6
+   seal, the pair's line, the certificate) and the celebration over the
+   pair's line; GAME OVER's moonlit Tombstone and the cause of death.
 
-   Every animation here runs once and lasts at most 3 s. The celebration's
-   lasts 2.4 s (CELEBRATION_MS in alive-moment.tsx, R34.1). Its glow pulses
-   twice in that time, smoothly, and the shock rings grow slowly, so
-   nothing flashes. Under reduced motion every animation here is off and the
-   static styling stays (R34.2). */
+   Motion: the seal lands once in 300 ms, the celebration's words wake and
+   glow for 2.4 s, the stone rises 16 px over 320 ms. Every animation lasts
+   at most 3 s, plays once, and none runs under prefers-reduced-motion. */
 
-/* --- The celebration --------------------------------------------------- */
+/* --- STAGE CLEAR -------------------------------------------------------- */
 
-/* Above the CRT glass (the scanlines and vignette, z-index 30 in
-   ../arcade/arcade.css), so it is the brightest thing on screen. */
+.alive-badge {
+  display: grid;
+  gap: 12px;
+}
+
+.alive-badge__head {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.verdict-stamp {
+  margin: 0;
+}
+
+/* The seal: a 72 px stamped plate. */
+.alive-badge__stamp {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 4px solid var(--arc-green);
+  border-radius: 50%;
+  background: rgb(168 255 105 / 0.12);
+  color: var(--arc-green);
+  font: 400 1.25rem / 1 var(--lab-font-arcade);
+  text-shadow: var(--arc-phosphor);
+  box-shadow: inset 0 0 0 3px #000, 0 0 1rem rgb(168 255 105 / 0.3);
+  transform: rotate(-8deg);
+}
+
+.alive-badge[data-settled="false"] .alive-badge__stamp {
+  animation: verdict-stamp 300ms steps(3, end) both;
+}
+
+@keyframes verdict-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+}
+
+.alive-badge__line {
+  position: relative;
+  min-width: 0;
+}
+
+.alive-badge__summary {
+  margin: 0;
+  color: var(--arc-text);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.alive-badge__open {
+  justify-self: start;
+}
+
+.alive-badge__attempts {
+  margin: 0;
+  color: var(--arc-text);
+}
+
+.alive-badge__checks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alive-badge__check {
+  padding: 6px 10px;
+  border: 2px solid var(--arc-green);
+  color: var(--arc-text);
+}
+
+.alive-badge__mark {
+  color: var(--arc-green);
+  font-weight: 700;
+}
+
+.alive-badge__passed {
+  color: var(--arc-green);
+}
+
+/* The celebration: IT'S ALIVE! over the pair's line, never over the tank. */
 .celebration {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
+  position: absolute;
+  inset: -6px -4px;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.75rem, 3vw, 2rem);
-  padding: 1rem;
-  overflow: hidden;
+  gap: 10px;
+  background: var(--arc-stage);
   pointer-events: none;
-  background:
-    radial-gradient(circle at center, rgb(125 255 106 / 0.28), transparent 55%),
-    rgb(3 8 5 / 0.72);
+  animation: lab-fade 2.4s steps(1, end) both;
 }
 
-/* On a narrow screen the words wrap (IT'S / ALIVE!) between the bolts
-   instead of running off the side. */
 .celebration__words {
-  position: relative;
-  flex: 0 1 auto;
-  min-width: 0;
   margin: 0;
-  text-align: center;
-  font: 400 clamp(3.5rem, 14vw, 10rem) / 1 var(--lab-font-display);
+  color: var(--arc-green);
+  font: 400 2.25rem / 1 var(--lab-font-display);
   letter-spacing: 0.04em;
-  color: var(--lab-alive);
-  text-shadow:
-    0 0 1.2rem rgb(125 255 106 / 0.7),
-    0 0 4rem rgb(125 255 106 / 0.4),
-    0 0.3rem 0 var(--lab-alive-deep);
-}
-
-.celebration__bolt {
-  position: relative;
-  flex: none;
-  width: clamp(2rem, 6vw, 4rem);
-  height: clamp(5rem, 15vw, 10rem);
-  background: linear-gradient(180deg, #fffbe0, var(--lab-bolt));
-  clip-path: polygon(55% 0, 0 55%, 45% 55%, 30% 100%, 100% 40%, 55% 40%);
-  filter: drop-shadow(0 0 1rem rgb(255 216 74 / 0.9));
-}
-
-/* Shock rings behind the words. */
-.celebration__ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 60vmin;
-  height: 60vmin;
-  margin: -30vmin 0 0 -30vmin;
-  border-radius: 50%;
-  border: 3px solid rgb(125 255 106 / 0.5);
-  box-shadow: 0 0 2rem rgb(125 255 106 / 0.35);
-  opacity: 0.5;
+  white-space: nowrap;
+  text-shadow: 0 0 0.3em rgb(168 255 105 / 0.6);
 }
 
 .celebration[data-motion="full"] .celebration__words {
   animation: lab-wake 2.4s ease-out both;
 }
 
-.celebration[data-motion="full"] .celebration__bolt--left {
-  animation: lab-bolt-left 2.4s ease-out both;
+.celebration__bolt {
+  width: 14px;
+  height: 26px;
+  background: var(--arc-amber);
+  clip-path: polygon(58% 0, 10% 58%, 44% 58%, 32% 100%, 90% 38%, 55% 38%);
 }
 
-.celebration[data-motion="full"] .celebration__bolt--right {
-  animation: lab-bolt-right 2.4s ease-out both;
+.celebration__bolt--right {
+  transform: scaleX(-1);
 }
 
-.celebration[data-motion="full"] .celebration__ring {
-  animation: lab-ring 1.6s ease-out both;
-}
-
-.celebration[data-motion="full"] .celebration__ring--late {
-  animation: lab-ring-late 2.2s ease-out both;
-}
-
-.celebration[data-motion="full"] {
-  animation: lab-fade 2.4s ease-in-out both;
-}
-
-@keyframes lab-wake {
-  0% {
-    transform: scale(0.4) rotate(-6deg);
-    opacity: 0;
-    text-shadow: 0 0 0 rgb(125 255 106 / 0);
-  }
-  18% {
-    transform: scale(1.12) rotate(2deg);
-    opacity: 1;
-    text-shadow: 0 0 2.5rem rgb(125 255 106 / 0.95), 0 0 5rem rgb(125 255 106 / 0.5), 0 0.3rem 0 var(--lab-alive-deep);
-  }
-  32% {
-    transform: scale(0.98) rotate(-1deg);
-  }
-  50% {
-    transform: scale(1);
-    text-shadow: 0 0 0.9rem rgb(125 255 106 / 0.55), 0 0 3rem rgb(125 255 106 / 0.3), 0 0.3rem 0 var(--lab-alive-deep);
-  }
-  75% {
-    text-shadow: 0 0 1.8rem rgb(125 255 106 / 0.85), 0 0 4.5rem rgb(125 255 106 / 0.45), 0 0.3rem 0 var(--lab-alive-deep);
-  }
-  100% {
-    transform: scale(1);
-    text-shadow: 0 0 1.2rem rgb(125 255 106 / 0.7), 0 0 4rem rgb(125 255 106 / 0.4), 0 0.3rem 0 var(--lab-alive-deep);
-  }
-}
-
-@keyframes lab-bolt-left {
-  0% {
-    transform: translate(-40vw, -20vh) rotate(-30deg);
-    opacity: 0;
-  }
-  14%,
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-}
-
-@keyframes lab-bolt-right {
-  0% {
-    transform: translate(40vw, -20vh) rotate(30deg) scaleX(-1);
-    opacity: 0;
-  }
-  14%,
-  100% {
-    transform: scaleX(-1);
-    opacity: 1;
-  }
-}
-
-@keyframes lab-ring {
-  0% {
-    transform: scale(0.2);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-
-@keyframes lab-ring-late {
-  0%,
-  25% {
-    transform: scale(0.2);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1.8);
-    opacity: 0;
-  }
+.celebration[data-motion="full"] .celebration__bolt {
+  animation: lab-bolt 0.6s steps(2, end) 4 both;
 }
 
 @keyframes lab-fade {
   0%,
-  80% {
+  92% {
     opacity: 1;
   }
   100% {
@@ -178,447 +151,179 @@
   }
 }
 
-.celebration[data-motion="reduced"] .celebration__bolt--right {
-  transform: scaleX(-1);
-}
-
-.celebration[data-motion="reduced"] .celebration__ring--late {
-  display: none;
-}
-
-/* --- The certificate of life -------------------------------------------
-
-   Compact, so the result screen's actions and the living creature fit
-   beside or under it: the kicker and title on the left of its head row,
-   the 6/6 seal on the right (in the flow, never over the title, never past
-   the badge's edge), then the six checks as small chips, two to a row. */
-
-.alive-badge {
-  position: relative;
-  display: grid;
-  gap: 0.6rem;
-  padding: 1rem 1.15rem 1.15rem;
-  border-radius: var(--lab-radius);
-  border: 2px solid var(--lab-alive);
-  outline: 1px dashed rgb(125 255 106 / 0.45);
-  outline-offset: -0.5rem;
-  background:
-    radial-gradient(circle at 100% 0, rgb(125 255 106 / 0.18), transparent 50%),
-    var(--lab-panel);
-  box-shadow: 0 0 2rem rgb(125 255 106 / 0.2), var(--lab-shadow);
-  overflow: hidden;
-}
-
-.alive-badge__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.alive-badge__heading {
-  display: grid;
-  gap: 0.3rem;
-  min-width: 0;
-}
-
-.alive-badge__kicker {
-  margin: 0;
-  color: var(--lab-alive);
-}
-
-.alive-badge__title {
-  margin: 0;
-  color: var(--lab-alive);
-  font: 400 clamp(2.4rem, 6vw, 3.2rem) / 0.95 var(--lab-font-display);
-  letter-spacing: 0.08em;
-  text-shadow: 0 0 1rem rgb(125 255 106 / 0.55), 0 0.25rem 0 var(--lab-alive-deep);
-}
-
-.alive-badge__summary {
-  margin: 0;
-  font-weight: 700;
-}
-
-/* Six chips, one to a row on a phone, two to a row from 480 px. The words
-   ": passed" stay in the text for assistive tech; the tick says it on
-   screen. */
-.alive-badge__checks {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* One column below 480 px (30rem, as the Deck's small-screen layout);
-   two from there. */
-@media (min-width: 30rem) {
-  .alive-badge__checks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@keyframes lab-wake {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  25%,
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
 
-.alive-badge__check {
-  min-width: 0;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid rgb(125 255 106 / 0.35);
-  background: rgb(125 255 106 / 0.07);
-  font-size: 0.9rem;
-  line-height: 1.3;
+@keyframes lab-bolt {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.6;
+  }
 }
 
-.alive-badge__passed {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-.alive-badge__mark {
-  color: var(--lab-alive);
-  font-weight: 900;
-}
-
-/* --- The graveyard ----------------------------------------------------- */
+/* --- GAME OVER ---------------------------------------------------------- */
 
 .burial {
   position: relative;
   display: grid;
-  justify-items: center;
-  gap: 0.6rem;
-  min-height: 24rem;
-  padding: 1rem 1rem 0;
-  border-radius: var(--lab-radius);
-  border: 1px solid #2a2836;
-  /* Night sky over dark ground. */
-  background:
-    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 28% 8%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 64% 14%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 82% 26%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 46% 30%, #fff 50%, transparent 51%),
-    linear-gradient(to bottom, #151425 0%, #1d1a2e 55%, #12161a 78%, #0c100d 100%);
-  box-shadow: var(--lab-shadow);
+  place-items: center;
+  min-height: 100%;
+  padding: 20px 16px 28px;
   overflow: hidden;
-  isolation: isolate;
-}
-
-.burial__kicker {
-  position: relative;
-  z-index: 2;
-  margin: 0;
-  color: var(--lab-dead);
+  border: var(--arc-border) solid #000;
+  background:
+    radial-gradient(circle at 82% 18%, rgb(240 244 255 / 0.12) 0 9%, transparent 22%),
+    linear-gradient(180deg, #0b1020 0%, #121a2c 70%, #1a2232 100%);
+  box-shadow: var(--arc-hardware);
 }
 
 .burial__moon {
   position: absolute;
-  top: 1.25rem;
-  right: 8%;
-  z-index: 0;
-  width: 4.5rem;
-  height: 4.5rem;
+  top: 10%;
+  right: 12%;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fffbe8, #e6dfc0 60%, #c9c1a0);
-  box-shadow: 0 0 3rem rgb(255 251 232 / 0.35);
-}
-
-/* A bite out of the moon. */
-.burial__moon::after {
-  content: "";
-  position: absolute;
-  top: -0.4rem;
-  left: 1.3rem;
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 50%;
-  background: #161526;
+  background: #e8ecf7;
+  box-shadow: 0 0 24px rgb(232 236 247 / 0.45);
 }
 
 .burial__hills {
   position: absolute;
-  inset: auto -10% 0;
-  z-index: 0;
-  height: 32%;
-  background:
-    radial-gradient(ellipse 45% 70% at 20% 100%, #141c17 98%, transparent 100%),
-    radial-gradient(ellipse 55% 80% at 78% 100%, #111814 98%, transparent 100%);
+  inset: auto 0 0;
+  height: 22%;
+  background: #0a0f19;
+  clip-path: polygon(0 40%, 12% 25%, 25% 45%, 40% 20%, 55% 40%, 70% 15%, 85% 35%, 100% 22%, 100% 100%, 0 100%);
 }
 
-.burial__fence {
-  position: absolute;
-  inset: auto 0 18%;
-  z-index: 0;
-  height: 3.5rem;
-  background:
-    linear-gradient(#0d120f, #0d120f) 0 45% / 100% 0.3rem no-repeat,
-    linear-gradient(#0d120f, #0d120f) 0 80% / 100% 0.3rem no-repeat,
-    repeating-linear-gradient(90deg, #0d120f 0 0.35rem, transparent 0.35rem 2.2rem);
-  clip-path: polygon(0 12%, 100% 12%, 100% 100%, 0 100%);
-  opacity: 0.9;
-}
-
-/* Peeks out from behind the stone's left shoulder. */
-.burial__ghost {
-  position: absolute;
-  top: 4.5rem;
-  left: 4%;
-  z-index: 2;
-  width: 3rem;
-  height: 3.75rem;
-  border-radius: 1.5rem 1.5rem 0.4rem 0.4rem;
-  background: rgb(232 236 255 / 0.85);
-  clip-path: polygon(0 0, 100% 0, 100% 88%, 83% 100%, 66% 88%, 50% 100%, 33% 88%, 16% 100%, 0 88%);
-  opacity: 0.75;
-}
-
-.burial__ghost-eyes {
-  position: absolute;
-  top: 1.1rem;
-  left: 0.75rem;
-  width: 0.45rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: #1a1829;
-  box-shadow: 1rem 0 0 #1a1829;
-}
-
-.burial[data-motion="full"][data-settled="false"] .burial__ghost {
-  animation: lab-ghost 3s ease-out both;
-}
-
-@keyframes lab-ghost {
-  0% {
-    transform: translateY(3rem) scale(0.6);
-    opacity: 0;
-  }
-  40% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateY(-0.5rem) scale(1);
-    opacity: 0.75;
-  }
-}
-
+/* One stone, 400 x 260 at the reference size. */
 .tombstone {
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 0.35rem;
-  width: min(100%, 32rem);
-  margin-top: 0.25rem;
-  padding: 1.6rem 1.5rem 1.5rem;
-  border-radius: 12rem 12rem 0.4rem 0.4rem;
-  border: 3px solid var(--lab-stone-light);
-  border-bottom: 0;
-  /* Weathered granite. */
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  width: min(400px, 100%);
+  min-height: min(260px, 100%);
+  padding: 26px 22px 20px;
+  border: var(--arc-border) solid #000;
+  border-radius: 46% 46% 4px 4px / 30% 30% 4px 4px;
   background:
-    radial-gradient(circle at 20% 15%, rgb(255 255 255 / 0.1), transparent 40%),
-    radial-gradient(circle at 80% 70%, rgb(0 0 0 / 0.18), transparent 45%),
-    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 35%),
     var(--lab-stone);
-  box-shadow:
-    inset 0 -1.5rem 2rem rgb(0 0 0 / 0.3),
-    0 1rem 2rem rgb(0 0 0 / 0.6);
-  color: #f1f5f2;
+  box-shadow: inset 3px 3px 0 rgb(255 255 255 / 0.14), 6px 6px 0 #000;
+  color: var(--arc-text);
   text-align: center;
 }
 
-.burial[data-motion="full"][data-settled="false"] .tombstone {
-  animation: lab-rise 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+.burial[data-settled="false"] .tombstone {
+  animation: lab-rise 320ms steps(4, end) both;
 }
 
 @keyframes lab-rise {
   from {
-    transform: translateY(3rem) rotate(-2deg);
-    opacity: 0;
+    transform: translateY(16px);
   }
   to {
     transform: none;
-    opacity: 1;
   }
 }
 
-/* Engraved lettering: a dark cut with a light lower edge. */
 .tombstone__rip {
   margin: 0;
-  font: 400 clamp(2.2rem, 6vw, 3rem) / 1 var(--lab-font-display);
-  letter-spacing: 0.15em;
-  color: #2c3330;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35), 0 -1px 0 rgb(0 0 0 / 0.4);
+  color: #d6dbe7;
+  font: 400 0.75rem / 1 var(--lab-font-arcade);
+  letter-spacing: 0.2em;
 }
 
-/* Special Elite, the lab's typewriter, is the Tombstone's face and is used
-   nowhere else on the Page. */
 .tombstone__title {
   margin: 0;
-  font: 400 1.3rem / 1.2 var(--lab-font-type);
+  color: #f4f6fb;
+  font: 400 2rem / 1.05 var(--lab-font-display);
   letter-spacing: 0.03em;
   overflow-wrap: anywhere;
+  text-shadow: 2px 2px 0 #000;
 }
 
 .tombstone__epitaph {
   margin: 0;
-  font: 400 1.05rem / 1.3 var(--lab-font-type);
-  font-style: italic;
-  color: #f7faf8;
+  color: #eef1f8;
+  font: 400 1.25rem / 1.3 var(--lab-font-type);
 }
 
-.tombstone__why {
-  margin: 0;
-  font: 400 0.95rem / 1.4 var(--lab-font-type);
-  color: #e8eeea;
-  /* No word or two left alone on the last line: pretty where balance is
-     not supported, balance (lines of even length) where it is. The sentence
-     is at most three lines, so balancing it is cheap. */
-  text-wrap: pretty;
-  text-wrap: balance;
-}
-
-/* The Stage's and the check's system names: quiet in size, still as light
-   as the plain sentence above, so they stay readable on the stone. */
 .tombstone__meta {
   margin: 0;
-  font: 400 0.75rem / 1.4 var(--lab-font-type);
-  letter-spacing: 0.04em;
-  color: #e8eeea;
-}
-
-.tombstone__cause {
-  margin: 0.35rem 0 0;
-  font-family: var(--lab-font-type);
-  font-size: 0.8rem;
-  letter-spacing: 0.18em;
+  color: #f4f6fb;
+  font: 400 0.75rem / 1.5 var(--lab-font-arcade);
   text-transform: uppercase;
-  color: #dde3df;
-}
-
-/* The full error text, carved into the stone's face: centred, no console bar. */
-.tombstone__error {
-  margin: 0;
-  max-height: 9rem;
-  overflow: auto;
-  color: #f1f5f2;
-  text-align: center;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 400 0.85rem / 1.45 var(--lab-font-type);
-}
-
-/* Grass at the foot of the stone. */
-.tombstone__grass {
-  position: absolute;
-  inset: auto -1.5rem -0.5rem;
-  height: 1.5rem;
-  background: repeating-linear-gradient(100deg, #233b26 0 0.3rem, #1a2c1d 0.3rem 0.55rem);
-  clip-path: polygon(0 100%, 0 40%, 4% 0, 8% 45%, 12% 10%, 16% 50%, 20% 5%, 24% 45%, 28% 15%, 32% 50%, 36% 0, 40% 45%, 44% 10%, 48% 50%, 52% 5%, 56% 45%, 60% 15%, 64% 50%, 68% 0, 72% 45%, 76% 10%, 80% 50%, 84% 5%, 88% 45%, 92% 15%, 96% 50%, 100% 30%, 100% 100%);
-}
-
-/* --- Arcade stamps (game restyle; design review, 4 Dec 2026) -------------
-
-   The 6/6 seal on the certificate and BURIED above the Tombstone (the
-   result screen's heading alone says STAGE CLEAR or GAME OVER). A rubber
-   stamp slammed down once, the first time the result screen shows the
-   verdict (data-settled="false", ../play-once.ts), and still on every later
-   showing. Both sit in the flow: the seal in the certificate's head row,
-   beside the title and inside the padding even at the slam's largest, and
-   BURIED between the kicker and the stone, so it never covers the
-   Tombstone's text. Under reduced motion they are simply there, tilted. */
-
-.verdict-stamp {
-  margin: 0;
-  padding: 0.1em 0.45em 0.05em;
-  border: 0.14em solid currentColor;
-  border-radius: 0.18em;
-  outline: 0.05em solid currentColor;
-  outline-offset: 0.12em;
-  font: 400 1rem / 1 var(--lab-font-display);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  pointer-events: none;
-  transform: rotate(-8deg);
-}
-
-.verdict-stamp--alive {
-  color: var(--lab-bolt);
-  background: rgb(5 10 7 / 0.7);
-  text-shadow: 0 0 0.5rem rgb(255 216 74 / 0.6);
 }
 
 .verdict-stamp--buried {
-  color: var(--lab-danger);
-  background: rgb(12 10 20 / 0.78);
-  text-shadow: 0 0 0.5rem rgb(255 154 134 / 0.6);
+  color: var(--arc-red);
+  text-shadow: 1px 1px 0 #000;
 }
 
-.alive-badge__stamp {
-  flex: none;
-  margin: 0.4rem 0.4rem 0 0;
-  font-size: clamp(1.3rem, 3vw, 1.6rem);
+.tombstone__passed {
+  margin: 0;
+  color: var(--arc-amber);
+  font: 400 0.875rem / 1.4 var(--lab-font-arcade);
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 #000;
 }
 
-.alive-badge[data-settled="false"] .alive-badge__stamp {
-  animation: verdict-stamp 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+/* The cause of death, in its dialog. */
+.cause__why {
+  margin: 0;
+  color: var(--arc-text);
+  font-size: 1.125rem;
 }
 
-.burial__stamp {
-  position: relative;
-  z-index: 3;
-  font-size: clamp(1.6rem, 6vw, 2.4rem);
+.cause__meta {
+  margin: 0;
+  color: var(--arc-caption);
+  font: 400 0.75rem / 1.6 var(--lab-font-arcade);
+  text-transform: uppercase;
 }
 
-/* From 1,024 px the stone is narrower than the scene: the stamp moves into
-   the empty sky on its left, clear of the stone, and the ghost below it, so
-   the whole graveyard fits an 800 px tall screen. */
-@media (min-width: 1024px) {
-  .burial {
-    min-height: 0;
-  }
-
-  .burial__stamp {
-    position: absolute;
-    top: 1.5rem;
-    left: 6%;
-  }
-
-  .burial__ghost {
-    top: 6.5rem;
-    left: 9%;
-  }
+.cause__error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--arc-red);
+  background: #0b0f17;
+  color: var(--arc-text);
+  font: 1.0625rem / 1.55 var(--lab-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-/* After the tombstone has begun to rise (0.7 s delay). */
-.burial[data-motion="full"][data-settled="false"] .burial__stamp {
-  animation: verdict-stamp 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 0.7s both;
-}
-
-/* The slam grows the stamp by at most 30%, so it stays inside its scene. */
-@keyframes verdict-stamp {
-  from {
-    transform: rotate(-8deg) scale(1.3);
-    opacity: 0;
-  }
-  to {
-    transform: rotate(-8deg);
-    opacity: 1;
-  }
-}
+/* --- Reduced motion ----------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   .celebration,
   .celebration *,
   .alive-badge__stamp,
-  .burial .tombstone,
-  .burial .burial__ghost,
-  .burial .burial__stamp {
+  .alive-badge[data-settled="false"] .alive-badge__stamp,
+  .tombstone,
+  .burial[data-settled="false"] .tombstone {
     animation: none !important;
   }
 }

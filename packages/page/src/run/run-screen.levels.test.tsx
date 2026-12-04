@@ -262,7 +262,7 @@ describe("a Run through the levels", () => {
     // LEVEL 3 revisited after the verdict: the settled bar and one press back to the result.
     await user.click(tab("jolt"));
     expect(shownLevel()).toBe("jolt");
-    expect(screen.getByTestId("health-text").textContent).toBe("6 / 6 checks: full health");
+    expect(screen.getByTestId("health-text").textContent).toBe("6/6 passed");
     await user.click(within(screenOf("jolt")).getByRole("button", { name: "See result" }));
     expect(shownLevel()).toBe("result");
     expect(document.activeElement).toBe(headingOf("result"));
@@ -301,6 +301,13 @@ describe("a Run through the levels", () => {
     expect(screen.getByTestId("tombstone-error").textContent).toBe("B (poetrydb): certificate has expired");
     expect(screen.getByTestId("tombstone-why").textContent).toBe("Card B, PoetryDB, did not answer, so there was nothing to stitch.");
     expect(screen.getByTestId("run-status").textContent).toBe("Died exhuming the data. Press PLAY AGAIN to try another pair.");
+    // CAUSE OF DEATH opens the full error from the rail; Escape closes it and focus goes back to the button.
+    const cause = screen.getByTestId("open-cause");
+    await user.click(cause);
+    expect(screen.getByTestId("dialog-cause").hasAttribute("open")).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(screen.getByTestId("dialog-cause").hasAttribute("open")).toBe(false);
+    expect(document.activeElement).toBe(cause);
     expect(tab("jolt").disabled).toBe(true);
     expect(document.querySelector(".chamber")?.getAttribute("data-shown")).toBe("false");
     expect(screen.getByTestId("tank-message").textContent).toBe("No signal");

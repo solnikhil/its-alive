@@ -27,21 +27,21 @@ describe("healthBar", () => {
     const bar = healthBar({ status: "alive", runId: "r", attempt: 2, endedAt: 9, expectedResult: [], publish: "published", ...clock });
     expect(bar).toMatchObject({ status: "full", passed: 6, failedCheck: null });
     expect(bar.segments.map((segment) => [segment.check, segment.name, segment.status])).toEqual(([1, 2, 3, 4, 5, 6] as const).map((n) => [n, ALIVE_CHECK_NAMES[n], "full"]));
-    expect(describeHealth(bar)).toBe("6 / 6 checks: full health");
+    expect(describeHealth(bar)).toBe("6/6 passed");
   });
 
   it.each([1, 2, 3, 4, 5, 6] as const)("flatlines at check %i, with the checks before it still full", (failed) => {
     const bar = healthBar({ status: "buried", runId: "r", attempt: 2, endedAt: 9, stage: "check", check: { number: failed, name: ALIVE_CHECK_NAMES[failed] }, errorType: "check-failed", errorText: "x", publish: "sending", ...clock });
     expect(bar).toMatchObject({ status: "flatline", passed: failed - 1, failedCheck: failed });
     expect(bar.segments.map((segment) => segment.status)).toEqual([1, 2, 3, 4, 5, 6].map((n) => (n < failed ? "full" : n === failed ? "flatline" : "dead")));
-    expect(describeHealth(bar)).toBe(`Flatlined at check ${String(failed)}: ${ALIVE_CHECK_NAMES[failed]}`);
+    expect(describeHealth(bar)).toBe(`${String(failed - 1)}/6 passed · failed: ${ALIVE_CHECK_NAMES[failed]}`);
   });
 
   it("flatlines the whole bar for a burial before the checks", () => {
     const bar = healthBar({ status: "buried", runId: null, attempt: 0, endedAt: 9, stage: "fetch", check: null, errorType: "out-of-quota", errorText: "x", publish: "none", ...clock });
     expect(bar).toMatchObject({ status: "flatline", passed: 0, failedCheck: null });
     expect(bar.segments.map((segment) => segment.status)).toEqual(Array(6).fill("dead"));
-    expect(describeHealth(bar)).toBe("Flatlined before the checks");
+    expect(describeHealth(bar)).toBe("0/6 passed · died before the checks");
   });
 });
 

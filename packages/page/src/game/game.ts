@@ -74,19 +74,19 @@ export function healthBar(state: ControllerState): HealthBar {
   }
 }
 
-/** The words beside the bar. */
+/** The words under the check tiles: [n]/6 PASSED, and the failed check's name when there is one. */
 export function describeHealth(bar: HealthBar): string {
   switch (bar.status) {
     case "idle":
-      return "No creature on the table";
+      return "No specimen";
     case "waiting":
-      return "Waiting for the checks";
+      return "Waiting for the jolt";
     case "charging":
       return "Charging…";
     case "full":
-      return "6 / 6 checks: full health";
+      return "6/6 passed";
     case "flatline":
-      return bar.failedCheck === null ? "Flatlined before the checks" : `Flatlined at check ${String(bar.failedCheck)}: ${ALIVE_CHECK_NAMES[bar.failedCheck]}`;
+      return bar.failedCheck === null ? "0/6 passed · died before the checks" : `${String(bar.passed)}/6 passed · failed: ${ALIVE_CHECK_NAMES[bar.failedCheck]}`;
   }
 }
 

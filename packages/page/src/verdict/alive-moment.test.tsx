@@ -5,12 +5,12 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ALIVE_CHECK_NAMES, ALIVE_CHECK_NUMBERS } from "@its-alive/shared";
 import type { BuriedState } from "../run/controller.ts";
 import { emulateReducedMotion } from "../testing/emulation.ts";
-import { AliveBadge, CELEBRATION_MS, CELEBRATION_WORDS, Celebration, aliveSummary } from "./alive-moment.tsx";
+import { AliveBadge, CELEBRATION_MS, CELEBRATION_WORDS, Celebration, aliveSummary, attemptSummary } from "./alive-moment.tsx";
 import { BurialScene } from "./burial-scene.tsx";
 
 const VERDICT_CSS = readFileSync(join(import.meta.dirname, "verdict.css"), "utf8");
@@ -171,6 +171,20 @@ describe("the ALIVE badge (R34.3)", () => {
     expect(screen.getByTestId("alive-summary").textContent).toBe("Sunrise-Sunset + Cleveland Museum of Art: all six checks, after one repair.");
   });
 
+  it("opens the certificate with the six checks and the attempt summary, and closes it with focus back on its button", () => {
+    render(<AliveBadge attempt={1} />);
+    const open = screen.getByTestId("open-certificate");
+    open.focus();
+    fireEvent.click(open);
+    const dialog = screen.getByTestId("dialog-certificate");
+    expect(dialog.hasAttribute("open")).toBe(true);
+    expect(within(dialog).getByText(attemptSummary(1))).toBeTruthy();
+    expect(attemptSummary(1)).toBe("Lived on attempt 2 of 3 (1 revive used).");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(dialog.hasAttribute("open")).toBe(false);
+    expect(document.activeElement).toBe(open);
+  });
+
   it("says first try, or how many repairs it took", () => {
     expect(aliveSummary(0, { a: "usgs-earthquakes", b: "poetrydb" })).toBe("USGS Earthquakes + PoetryDB: all six checks, first try.");
     expect(aliveSummary(2, null)).toBe("All six checks, after 2 repairs.");
@@ -226,6 +240,16 @@ describe("the burial scene (R34.4, R22.9)", () => {
     expect(document.querySelector(".burial__ground")).toBeNull();
     // No page the Page does not have: the Gallery and the Graveyard are not promised.
     expect(document.body.textContent).not.toMatch(/goes to the Graveyard|Published to/);
+  });
+
+  it("puts BURIED · the failed check and [n]/6 passed on the stone, and the full error only in the cause of death", () => {
+    render(<BurialScene state={buried({})} />);
+    const tombstone = screen.getByTestId("tombstone");
+    expect(within(tombstone).getByText("3/6 passed")).toBeTruthy();
+    expect(within(tombstone).getByTestId("verdict-stamp").textContent).toBe("Buried");
+    expect(within(tombstone).queryByTestId("tombstone-error")).toBeNull();
+    expect(screen.getByTestId("dialog-cause").contains(screen.getByTestId("tombstone-error"))).toBe(true);
+    expect(screen.getByTestId("dialog-cause").hasAttribute("open")).toBe(false);
   });
 
   it("names the dead card that did not answer at fetch, by its Deck name", () => {

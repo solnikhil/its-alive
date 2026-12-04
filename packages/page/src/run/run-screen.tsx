@@ -515,6 +515,13 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
     [environment, host, running, engine, clearResultTimer, go, count, reduced, clearFlash, showFlash],
   );
 
+  const [causeOpen, setCauseOpen] = useState(false);
+  const openCause = useCallback(() => {
+    setCauseOpen(true);
+  }, []);
+  const closeCause = useCallback(() => {
+    setCauseOpen(false);
+  }, []);
   const [logOpen, setLogOpen] = useState(false);
   const openLog = useCallback(() => {
     setLogOpen(true);
@@ -673,16 +680,17 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
               <LevelScreen id="result" current={level === "result"} headingRef={headingRef("result")} title={resultTitle(state)} prompt={levelPrompt("result", state)} tone={verdict}>
                 {state.status === "alive" ? (
                   <div className="scene-info">
-                    {/* Plays once, when the result screen first shows a living creature, and then leaves (it stays mounted, empty, so a revisit does not replay it). */}
-                    {verdictShown ? <Celebration key={state.runId} clock={environment.clock} /> : null}
-                    <AliveBadge attempt={state.attempt} pair={state.pair} current={level === "result"} />
+                    <AliveBadge attempt={state.attempt} pair={state.pair} current={level === "result"} fallbackFocus={currentHeading}>
+                      {/* Plays once over the pair's line, when the result screen first shows a living creature, and then leaves (it stays mounted, empty, so a revisit does not replay it). */}
+                      {verdictShown ? <Celebration key={state.runId} clock={environment.clock} /> : null}
+                    </AliveBadge>
                     {score === null ? null : <ScoreTally score={score} record={record === session} runKey={state.runId} current={level === "result"} tone="alive" />}
                   </div>
                 ) : null}
                 {state.status === "buried" ? (
                   <>
                     <div className="scene-stone">
-                      <BurialScene state={state} current={level === "result"} />
+                      <BurialScene state={state} current={level === "result"} causeOpen={causeOpen} onCloseCause={closeCause} fallbackFocus={currentHeading} />
                     </div>
                     <div className="scene-tally">{score === null ? null : <ScoreTally score={score} record={record === session} runKey={state.runId ?? `buried-${String(state.endedAt)}`} current={level === "result"} tone="buried" />}</div>
                   </>
@@ -702,6 +710,11 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
                     >
                       Lab notes
                     </button>
+                    {state.status === "buried" ? (
+                      <button type="button" className="arcade-button" data-testid="open-cause" aria-haspopup="dialog" onClick={openCause}>
+                        Cause of death
+                      </button>
+                    ) : null}
                   </div>
                   <RunLogButton onOpen={openLog} />
                   {filing === null ? null : (

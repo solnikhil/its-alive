@@ -43,7 +43,7 @@ describe("HealthBar", () => {
     expect(bar.getAttribute("data-failed-check")).toBe("4");
     expect(bar.getAttribute("data-passed")).toBe("3");
     expect(screen.getAllByTestId("health-segment").map((segment) => segment.getAttribute("data-segment"))).toEqual(["full", "full", "full", "flatline", "dead", "dead"]);
-    expect(screen.getByTestId("health-text").textContent).toBe("Flatlined at check 4: button does something");
+    expect(screen.getByTestId("health-text").textContent).toBe("3/6 passed · failed: button does something");
   });
 
   it("fills in 1.4 s and then holds full health on LEVEL 3 for at least a second before the result screen", () => {
