@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ControllerState } from "./controller.ts";
-import { BENCH_STEPS, benchSteps, seamOf } from "./lab-bench.tsx";
+import { BENCH_STEPS, benchSteps, focusStep, seamOf } from "./lab-bench.tsx";
 
 const run = { pair: { a: "usgs-earthquakes", b: "poetrydb" }, startedAt: 0, deadlineAt: 300_000 } as const;
 const statuses = (state: ControllerState): string[] => benchSteps(state).map((step) => step.status);
@@ -31,6 +31,19 @@ describe("benchSteps", () => {
     const buried: ControllerState = { status: "buried", runId: "r", attempt: 2, endedAt: 9, stage: "check", check: { number: 4, name: "button does something" }, errorType: "check-failed", errorText: "x", publish: "sending", ...run };
     expect(statuses(buried)).toEqual(["done", "done", "done", "done", "failed"]);
     expect(statuses({ ...buried, stage: "fetch", check: null, errorType: "out-of-quota" })).toEqual(["failed", "waiting", "waiting", "waiting", "waiting"]);
+  });
+});
+
+describe("focusStep (what a phone shows alone)", () => {
+  it("is the current or failed step, the last once all are done, and the first before a Run", () => {
+    expect(focusStep(benchSteps({ status: "active", stage: "parse", attempt: 0, runId: "r", ...run }))).toBe(2);
+    expect(focusStep(benchSteps({ status: "buried", runId: null, attempt: 0, endedAt: 1, stage: "fetch", check: null, errorType: "fetch-failed", errorText: "x", publish: "none", ...run }))).toBe(0);
+    expect(focusStep(benchSteps({ status: "alive", runId: "r", attempt: 0, endedAt: 1, expectedResult: [], publish: "none", ...run }))).toBe(4);
+    expect(focusStep(benchSteps({ status: "idle" }))).toBe(0);
+  });
+
+  it("names every step in a few words, so none wraps", () => {
+    expect(BENCH_STEPS.map((step) => step.label)).toEqual(["Exhume the data", "Write the creature", "Check the stitches", "Jolt it", "Six checks"]);
   });
 });
 

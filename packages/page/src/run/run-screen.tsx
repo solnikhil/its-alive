@@ -43,7 +43,7 @@ import { InputSources, Panels } from "../panels/panels.tsx";
 import { AliveBadge, Celebration } from "../verdict/alive-moment.tsx";
 import { BurialScene } from "../verdict/burial-scene.tsx";
 import { describeBurial } from "../verdict/epitaph.ts";
-import { attemptLabel, failedName, readScoreboard, recordVerdict, reviveLabel, type ScoreStorage, type Scoreboard as ScoreboardCounts } from "../game/game.ts";
+import { attemptLabel, failedName, readScoreboard, recordVerdict, reviveLabel, reviveTitle, type ScoreStorage, type Scoreboard as ScoreboardCounts } from "../game/game.ts";
 import { HealthBar } from "../game/health-bar.tsx";
 import { Scoreboard } from "../game/scoreboard.tsx";
 import { LevelIndicator } from "../arcade/level-indicator.tsx";
@@ -409,11 +409,13 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           current={level === "table"}
           headingRef={headingRef("table")}
           prompt={levelPrompt("table", state)}
-          intro={<p>The model writes the creature in three parts, REQUIREMENTS, DESIGN and CODE, and each panel fills as it streams. A failed attempt earns a REVIVE: up to two repairs.</p>}
+          intro={<p>Watch the model write it. A failed attempt earns a REVIVE.</p>}
+          action={verdictShown ? <BackToResult testId="back-to-result" label="Back to result" onGo={go} /> : null}
         >
-          <LabBench state={state} />
+          {/* The repair Attempt's label sits on the Attempt's row, so the panels start higher. */}
+          <LabBench state={state} revive={snapshot.panels.label === null ? null : reviveOf(snapshot.repairs, snapshot.panels.label)} />
           {/* The streaming text first: it is what this level is about; the inputs' sources and credits follow. */}
-          <Panels panels={snapshot.panels} />
+          <Panels panels={snapshot.panels} showLabel={false} />
           <InputSources pair={state.status === "idle" ? null : state.pair} inputs={snapshot.inputs} />
           {snapshot.repairs.length > 0 ? <RepairList repairs={snapshot.repairs} /> : null}
         </LevelScreen>
@@ -493,6 +495,16 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
       <CreditsFooter />
     </main>
   );
+}
+
+/**
+ * The panels' repair label in the arcade's words, "REVIVE 1 · PARSE CHECK",
+ * from the last repair the session made (whose label the panels carry); the
+ * session's own label when there is no such repair.
+ */
+export function reviveOf(repairs: readonly RepairView[], label: string): string {
+  const last = repairs.at(-1);
+  return last?.label === label ? reviveTitle(last) : label;
 }
 
 /** On a level revisited after the verdict: one press back to the result screen. */

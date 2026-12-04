@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus, playCheckBlips, playVerdictCue } from "./run-screen.tsx";
+import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus, playCheckBlips, playVerdictCue, reviveOf } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -71,6 +71,18 @@ describe("RepairList", () => {
         '<li class="game-revive" data-testid="repair" data-attempt="2" data-kind="check" data-check="4">' +
         '<span class="game-revive__tag">REVIVE 2</span><span class="game-revive__failed">failed: button does something</span><span class="game-revive__level">→ ATTEMPT 3 OF 3</span></li></ol>',
     );
+  });
+});
+
+describe("reviveOf", () => {
+  it("titles the panels' repair label REVIVE n · WHAT FAILED from the repair it belongs to", () => {
+    const repairs = [
+      { attempt: 1, kind: "parse", check: null, label: "Repair 1: parse check" },
+      { attempt: 2, kind: "check", check: 4, label: "Repair 2: button does something" },
+    ] as const;
+    expect(reviveOf(repairs.slice(0, 1), "Repair 1: parse check")).toBe("REVIVE 1 · PARSE CHECK");
+    expect(reviveOf(repairs, "Repair 2: button does something")).toBe("REVIVE 2 · BUTTON DOES SOMETHING");
+    expect(reviveOf([], "Repair 1: format")).toBe("Repair 1: format");
   });
 });
 

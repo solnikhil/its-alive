@@ -213,7 +213,8 @@ describe("a Run through the levels", () => {
     expect(document.activeElement).toBe(headingOf("table"));
     expect(screen.getByTestId("panel-code-text").textContent).toBe(fixture("good"));
     expect(document.querySelector(".chamber")?.getAttribute("data-shown")).toBe("false");
-    await user.click(tab("result"));
+    await user.click(within(screenOf("table")).getByRole("button", { name: "Back to result" }));
+    expect(shownLevel()).toBe("result");
     expect(screen.getByTestId("run-status").getAttribute("data-status")).toBe("alive");
     // LEVEL 3 revisited after the verdict: the settled bar and one press back to the result.
     await user.click(tab("jolt"));

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { ALIVE_CHECK_NAMES, CATALOG, scorePair } from "@its-alive/shared";
 import type { ControllerState } from "../run/controller.ts";
-import { attemptLabel, describeHealth, failedName, healthBar, rankOf, reviveLabel } from "./game.ts";
+import { attemptLabel, describeHealth, failedName, healthBar, rankOf, reviveLabel, reviveTitle } from "./game.ts";
 
 const clock = { pair: { a: "usgs-earthquakes", b: "poetrydb" }, startedAt: 0, deadlineAt: 300_000 } as const;
 const segments = (state: ControllerState): string[] => healthBar(state).segments.map((segment) => segment.status);
@@ -55,6 +55,11 @@ describe("levels and revives", () => {
     expect(failedName({ kind: "check", check: 4 })).toBe(ALIVE_CHECK_NAMES[4]);
     expect(failedName({ kind: "format", check: null })).toBe("format");
     expect(failedName({ kind: "parse", check: null })).toBe("parse check");
+  });
+
+  it("titles a repair Attempt REVIVE n · WHAT FAILED", () => {
+    expect(reviveTitle({ attempt: 1, kind: "parse", check: null })).toBe("REVIVE 1 · PARSE CHECK");
+    expect(reviveTitle({ attempt: 2, kind: "check", check: 4 })).toBe("REVIVE 2 · BUTTON DOES SOMETHING");
   });
 });
 

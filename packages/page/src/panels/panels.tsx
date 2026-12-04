@@ -39,12 +39,14 @@ export function writePanelText(element: { textContent: string | null }, text: st
 
 export interface PanelsProps {
   readonly panels: PanelsView;
+  /** Whether the Panels draw the repair label themselves; the run screen draws it on the operating table's Attempt row instead. Default true. */
+  readonly showLabel?: boolean;
 }
 
-export function Panels({ panels }: PanelsProps): ReactElement {
+export function Panels({ panels, showLabel = true }: PanelsProps): ReactElement {
   return (
     <section className="panels" data-testid="panels" aria-label="Panels">
-      {panels.label === null ? null : (
+      {!showLabel || panels.label === null ? null : (
         <p className="panels__label" data-testid="panels-label">
           {panels.label}
         </p>

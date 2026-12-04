@@ -112,6 +112,11 @@ export function reviveLabel(repair: Pick<RepairView, "attempt">): string {
   return `REVIVE ${String(repair.attempt)}`;
 }
 
+/** The repair Attempt's label on LEVEL 2, in the arcade's words: "REVIVE 1 · PARSE CHECK". */
+export function reviveTitle(repair: Pick<RepairView, "attempt" | "kind" | "check">): string {
+  return `${reviveLabel(repair)} · ${failedName(repair).toUpperCase()}`;
+}
+
 // ---------------------------------------------------------------------------
 // The compatibility rank
 

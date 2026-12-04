@@ -29,7 +29,7 @@ export const BENCH_STEPS: readonly { readonly key: BenchStepKey; readonly label:
   { key: "fetch", label: "Exhume the data" },
   { key: "generate", label: "Write the creature" },
   { key: "parse", label: "Check the stitches" },
-  { key: "run", label: "Jolt it in the locked frame" },
+  { key: "run", label: "Jolt it" },
   { key: "check", label: "Six checks" },
 ];
 
@@ -58,6 +58,13 @@ export function benchSteps(state: ControllerState): readonly BenchStep[] {
   return BENCH_STEPS.map((step, index) => ({ ...step, status: statusAt(index) }));
 }
 
+/** The step a phone shows alone: the current or failed one, the last once all are done, else the first. */
+export function focusStep(steps: readonly BenchStep[]): number {
+  const at = steps.findIndex((step) => step.status === "current" || step.status === "failed");
+  if (at !== -1) return at;
+  return steps.length > 0 && steps.every((step) => step.status === "done") ? steps.length - 1 : 0;
+}
+
 /** The seam between the two parts: being stitched, whole and glowing, or torn. */
 export function seamOf(state: ControllerState): "empty" | "stitching" | "alive" | "torn" {
   switch (state.status) {
@@ -79,14 +86,18 @@ function partName(id: CatalogEntryId | undefined, slot: "A" | "B"): string {
 
 export interface LabBenchProps {
   readonly state: ControllerState;
+  /** The repair Attempt's label ("REVIVE 1 · PARSE CHECK"), on the Attempt's row; null on Attempt 0. */
+  readonly revive?: string | null;
   /** Anything to draw under the steps. */
   readonly children?: ReactNode;
 }
 
-export function LabBench({ state, children }: LabBenchProps): ReactElement {
+export function LabBench({ state, revive = null, children }: LabBenchProps): ReactElement {
   const pair = state.status === "idle" ? null : state.pair;
   const seam = seamOf(state);
   const attempt = state.status === "idle" ? null : state.attempt;
+  const steps = benchSteps(state);
+  const focus = focusStep(steps);
   return (
     <section className="bench" data-seam={seam} aria-label="The operating table">
       {attempt === null ? null : (
@@ -94,6 +105,13 @@ export function LabBench({ state, children }: LabBenchProps): ReactElement {
           <p className="bench__attempt game-level" data-testid="level" data-attempt={String(attempt)}>
             {attemptLabel(attempt)}
           </p>
+          {revive === null ? null : (
+            <p className="bench__revive game-revive__tag" data-testid="panels-label">
+              {revive}
+            </p>
+          )}
+          {/* Phones show only the step in focus, so they say how far through the five it is. */}
+          <p className="bench__progress lab-tag" aria-hidden="true">{`Step ${String(focus + 1)} of ${String(steps.length)}`}</p>
         </div>
       )}
       <div className="bench__table" aria-hidden="true">
@@ -114,8 +132,8 @@ export function LabBench({ state, children }: LabBenchProps): ReactElement {
         </span>
       </div>
       <ol className="bench__steps" aria-label="Steps of the Run">
-        {benchSteps(state).map((step, index) => (
-          <li key={step.key} className="bench__step" data-step={step.key} data-step-status={step.status}>
+        {steps.map((step, index) => (
+          <li key={step.key} className="bench__step" data-step={step.key} data-step-status={step.status} data-focus={index === focus ? "true" : "false"}>
             <span className="bench__step-number" aria-hidden="true">
               {String(index + 1)}
             </span>

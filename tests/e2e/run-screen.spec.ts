@@ -179,10 +179,11 @@ test("a Run that dies: two check repairs, then a Tombstone at check 4 with the f
   // The REVIVEs and the last repair's panels, back on LEVEL 2.
   await showLevel(page, "table");
   await expect(page.getByTestId("panels-label")).toBeVisible();
-  await expect(page.getByTestId("panels-label")).toHaveText("Repair 2: button does something");
+  await expect(page.getByTestId("panels-label")).toHaveText("REVIVE 2 · BUTTON DOES SOMETHING");
   await expect(page.getByTestId("repair")).toHaveCount(2);
-  // PLAY AGAIN goes back to LEVEL 1, with focus on its heading.
-  await showLevel(page, "result");
+  // Back to the result from the lab notes, then PLAY AGAIN goes back to LEVEL 1, with focus on its heading.
+  await page.getByTestId("back-to-result").click();
+  await expect(page.locator("main")).toHaveAttribute("data-level", "result");
   await page.getByTestId("play-again").click();
   await expect(page.locator("main")).toHaveAttribute("data-level", "morgue");
   await expect(page.getByTestId("screen-morgue").getByTestId("level-heading")).toBeFocused();

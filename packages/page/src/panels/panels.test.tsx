@@ -128,6 +128,10 @@ describe("repair relabel (R32.4)", () => {
     rerender(<Panels panels={{ ...EMPTY, label: "Repair 2: format" }} />);
     expect(screen.getByTestId("panels-label").textContent).toBe("Repair 2: format");
     expect(PANEL_SECTIONS.map(text)).toEqual(["", "", ""]);
+
+    // The run screen draws the label on the operating table's Attempt row instead.
+    rerender(<Panels panels={{ ...EMPTY, label: "Repair 2: format" }} showLabel={false} />);
+    expect(screen.queryByTestId("panels-label")).toBeNull();
   });
 });
 
