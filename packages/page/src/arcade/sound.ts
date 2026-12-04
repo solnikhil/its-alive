@@ -1,11 +1,14 @@
 // The arcade's sound (Monster Lab Arcade, 4 Dec 2026): every sound is
-// synthesized with the Web Audio API from oscillators and gain envelopes.
-// No audio files, no network, no dependencies.
+// synthesized with the Web Audio API from oscillators and gain envelopes,
+// through one gentle low-pass filter. No audio files, no network, no
+// dependencies.
 //
 // Rules:
-// - Sound starts OFF. The visitor turns it on with the HUD's speaker
-//   toggle; the choice (and the separate music switch) persists in
-//   localStorage under SOUND_KEY.
+// - Sound starts OFF, and so does the music. The visitor turns sound on
+//   with the HUD's speaker toggle (the effects) and the music with its own
+//   switch; both choices persist in localStorage under SOUND_KEY.
+// - Off is immediate: the master and music levels drop to zero at once, so
+//   notes already scheduled ahead fall silent too.
 // - No AudioContext exists before a user gesture: the engine creates it
 //   only in unlock(), which the Page calls from a click or key handler.
 // - Where AudioContext is missing (Node tests, old browsers) or any audio
@@ -25,6 +28,7 @@ export interface AudioParamLike {
   setValueAtTime(value: number, time: number): unknown;
   linearRampToValueAtTime(value: number, time: number): unknown;
   exponentialRampToValueAtTime(value: number, time: number): unknown;
+  cancelScheduledValues(time: number): unknown;
 }
 
 export interface AudioNodeLike {
@@ -42,12 +46,19 @@ export interface OscillatorNodeLike extends AudioNodeLike {
   stop(when?: number): void;
 }
 
+export interface BiquadFilterNodeLike extends AudioNodeLike {
+  type: BiquadFilterType;
+  readonly frequency: AudioParamLike;
+  readonly Q: AudioParamLike;
+}
+
 export interface AudioContextLike {
   readonly currentTime: number;
   readonly destination: AudioNodeLike;
   readonly state: string;
   createOscillator(): OscillatorNodeLike;
   createGain(): GainNodeLike;
+  createBiquadFilter(): BiquadFilterNodeLike;
   resume(): Promise<void>;
   close(): Promise<void>;
 }
@@ -95,11 +106,12 @@ export interface SoundSettings {
 /** The localStorage key. The value is `{"on":bool,"music":bool}`. */
 export const SOUND_KEY = "its-alive:sound";
 
-export const DEFAULT_SOUND: SoundSettings = Object.freeze({ on: false, music: true });
+/** A new visitor: no sound, and turning sound on gives the effects only; the music loop is its own choice. */
+export const DEFAULT_SOUND: SoundSettings = Object.freeze({ on: false, music: false });
 
 export type SoundStorage = Pick<Storage, "getItem" | "setItem">;
 
-/** Reads the visitor's choice; anything missing or malformed gives the default, sound off. */
+/** Reads the visitor's choice; anything missing or malformed gives the default, sound and music off. A saved choice is kept as it was. */
 export function readSoundSettings(storage: SoundStorage | null): SoundSettings {
   if (storage === null) return DEFAULT_SOUND;
   try {
@@ -109,7 +121,7 @@ export function readSoundSettings(storage: SoundStorage | null): SoundSettings {
     if (typeof parsed !== "object" || parsed === null) return DEFAULT_SOUND;
     const record = parsed as Record<string, unknown>;
     const on = Object.hasOwn(record, "on") && record.on === true;
-    const music = !(Object.hasOwn(record, "music") && record.music === false);
+    const music = Object.hasOwn(record, "music") && record.music === true;
     return { on, music };
   } catch {
     return DEFAULT_SOUND;
@@ -148,9 +160,16 @@ export function midiToHz(note: number): number {
   return 440 * 2 ** ((note - 69) / 12);
 }
 
-const MASTER_GAIN = 0.5;
+export const MASTER_GAIN = 0.5;
 const EFFECTS_GAIN = 0.32;
-const MUSIC_GAIN = 0.09;
+export const MUSIC_GAIN = 0.09;
+
+/**
+ * Everything passes a gentle low-pass filter before the speakers: square
+ * waves are bright, and this keeps their upper harmonics from turning
+ * shrill. The effects' highest notes stay under 1 kHz.
+ */
+export const LOW_PASS_HZ = 2_200;
 
 // ---------------------------------------------------------------------------
 // The engine
@@ -187,17 +206,17 @@ interface Tone {
 function effectTones(effect: SoundEffect, checkIndex = 0): readonly Tone[] {
   switch (effect) {
     case "pick":
-      return [{ type: "square", from: 520, to: 1040, at: 0, length: 0.09, gain: 0.5 }];
+      return [{ type: "square", from: 392, to: 784, at: 0, length: 0.09, gain: 0.5 }];
     case "skip":
       return [{ type: "square", from: 330, to: 165, at: 0, length: 0.1, gain: 0.4 }];
     case "coin":
       return [
-        { type: "square", from: 988, at: 0, length: 0.07, gain: 0.45 },
-        { type: "square", from: 1319, at: 0.07, length: 0.32, gain: 0.45 },
+        { type: "square", from: 659, at: 0, length: 0.07, gain: 0.45 },
+        { type: "square", from: 988, at: 0.07, length: 0.32, gain: 0.45 },
       ];
     case "start":
       return [
-        { type: "square", from: 220, to: 880, at: 0, length: 0.28, gain: 0.4 },
+        { type: "square", from: 220, to: 660, at: 0, length: 0.28, gain: 0.4 },
         { type: "triangle", from: 110, to: 440, at: 0, length: 0.32, gain: 0.6 },
       ];
     case "check":
@@ -205,12 +224,12 @@ function effectTones(effect: SoundEffect, checkIndex = 0): readonly Tone[] {
     case "revive":
       return [
         ...[60, 64, 67, 72].map((note, i): Tone => ({ type: "triangle", from: midiToHz(note), at: i * 0.06, length: 0.07, gain: 0.6 })),
-        { type: "sawtooth", from: 200, to: 1200, at: 0.24, length: 0.3, gain: 0.25 },
+        { type: "sawtooth", from: 200, to: 800, at: 0.24, length: 0.3, gain: 0.25 },
       ];
     case "alive":
       return [
         ...[72, 76, 79].map((note, i): Tone => ({ type: "square", from: midiToHz(note), at: i * 0.12, length: 0.11, gain: 0.45 })),
-        { type: "square", from: midiToHz(84), at: 0.36, length: 0.6, gain: 0.45 },
+        { type: "square", from: midiToHz(79), at: 0.36, length: 0.6, gain: 0.45 },
         { type: "triangle", from: midiToHz(48), at: 0.36, length: 0.7, gain: 0.7 },
       ];
     case "gameover":
@@ -225,6 +244,7 @@ function effectTones(effect: SoundEffect, checkIndex = 0): readonly Tone[] {
 export function createSoundEngine(host: AudioHost | null, initial: SoundSettings = DEFAULT_SOUND): SoundEngine {
   let settings = initial;
   let context: AudioContextLike | null = null;
+  let masterBus: GainNodeLike | null = null;
   let effectsBus: GainNodeLike | null = null;
   let musicBus: GainNodeLike | null = null;
   let musicTimer: unknown = null;
@@ -260,9 +280,27 @@ export function createSoundEngine(host: AudioHost | null, initial: SoundSettings
 
   const audible = (): boolean => settings.on && context !== null && context.state !== "closed";
 
+  /**
+   * The master and music levels for the current settings, from now on. Off
+   * is zero at once: notes already scheduled ahead (the loop runs half a
+   * second ahead, the check blips up to 1.5 s) fall silent with it.
+   */
+  const applyLevels = (): void => {
+    if (context === null) return;
+    const now = context.currentTime;
+    const level = (bus: GainNodeLike | null, value: number): void => {
+      if (bus === null) return;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setValueAtTime(value, now);
+    };
+    level(masterBus, settings.on ? MASTER_GAIN : 0);
+    level(musicBus, settings.on && settings.music ? MUSIC_GAIN : 0);
+  };
+
   const stopMusic = (): void => {
     if (musicTimer !== null) host?.clearTimer(musicTimer);
     musicTimer = null;
+    nextStepAt = 0;
   };
 
   const tick = (): void => {
@@ -295,6 +333,7 @@ export function createSoundEngine(host: AudioHost | null, initial: SoundSettings
   return {
     setSettings(next) {
       settings = next;
+      quietly(applyLevels);
       quietly(syncMusic);
     },
     unlock() {
@@ -303,20 +342,26 @@ export function createSoundEngine(host: AudioHost | null, initial: SoundSettings
         if (context === null) {
           const created = host.createContext();
           if (created === null) return;
+          // effects and music -> master -> low-pass -> speakers.
+          const soften = created.createBiquadFilter();
+          soften.type = "lowpass";
+          soften.frequency.value = LOW_PASS_HZ;
+          soften.Q.value = 0.7;
+          soften.connect(created.destination);
           const master = created.createGain();
-          master.gain.value = MASTER_GAIN;
-          master.connect(created.destination);
+          master.connect(soften);
           const effects = created.createGain();
           effects.gain.value = EFFECTS_GAIN;
           effects.connect(master);
           const music = created.createGain();
-          music.gain.value = MUSIC_GAIN;
           music.connect(master);
           context = created;
+          masterBus = master;
           effectsBus = effects;
           musicBus = music;
         }
         if (context.state === "suspended") context.resume().catch(() => undefined);
+        applyLevels();
         syncMusic();
       });
     },
@@ -345,6 +390,7 @@ export function createSoundEngine(host: AudioHost | null, initial: SoundSettings
       stopMusic();
       const closing = context;
       context = null;
+      masterBus = null;
       effectsBus = null;
       musicBus = null;
       nextStepAt = 0;

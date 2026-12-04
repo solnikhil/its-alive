@@ -274,7 +274,7 @@ describe("the chamber off screen", () => {
 });
 
 describe("the sound switch", () => {
-  it("starts off, turns on with a press and keeps the choice, with no Web Audio at all", async () => {
+  it("starts off, turns on with a press (effects only, the music its own choice) and keeps the choice, with no Web Audio at all", async () => {
     const user = userEvent.setup();
     await mount(null);
     const sound = screen.getByTestId("sound-toggle");
@@ -283,6 +283,9 @@ describe("the sound switch", () => {
     expect((music as HTMLButtonElement).disabled).toBe(true);
     await user.click(sound);
     expect(sound.getAttribute("aria-pressed")).toBe("true");
+    expect(music.getAttribute("aria-pressed")).toBe("false");
+    expect(JSON.parse(localStorage.getItem(SOUND_KEY) ?? "null")).toEqual({ on: true, music: false });
+    await user.click(music);
     expect(music.getAttribute("aria-pressed")).toBe("true");
     expect(JSON.parse(localStorage.getItem(SOUND_KEY) ?? "null")).toEqual({ on: true, music: true });
     await user.click(music);

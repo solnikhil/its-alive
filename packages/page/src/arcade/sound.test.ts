@@ -6,8 +6,8 @@
 // implementation to test against; the browser half is the visitor's ear.
 
 import { describe, expect, it } from "vitest";
-import type { AudioContextLike, AudioHost, AudioNodeLike, AudioParamLike, GainNodeLike, OscillatorNodeLike, SoundStorage } from "./sound.ts";
-import { DEFAULT_SOUND, SOUND_KEY, browserAudioHost, createSoundEngine, midiToHz, readSoundSettings, writeSoundSettings } from "./sound.ts";
+import type { AudioContextLike, AudioHost, AudioNodeLike, AudioParamLike, BiquadFilterNodeLike, GainNodeLike, OscillatorNodeLike, SoundStorage } from "./sound.ts";
+import { DEFAULT_SOUND, LOW_PASS_HZ, MASTER_GAIN, MUSIC_GAIN, SOUND_KEY, browserAudioHost, createSoundEngine, midiToHz, readSoundSettings, writeSoundSettings } from "./sound.ts";
 
 interface Started {
   readonly type: OscillatorType;
@@ -27,6 +27,9 @@ class RecordingParam implements AudioParamLike {
     return this;
   }
   exponentialRampToValueAtTime(): this {
+    return this;
+  }
+  cancelScheduledValues(): this {
     return this;
   }
 }
@@ -51,8 +54,18 @@ class RecordingContext implements AudioContextLike {
     };
     return node;
   }
+  /** Every gain node, in the order made: the engine makes its master, effects and music buses first. */
+  readonly gains: RecordingParam[] = [];
+  readonly filters: { type: BiquadFilterType; frequency: RecordingParam }[] = [];
   createGain(): GainNodeLike {
-    return { gain: new RecordingParam(), connect: () => undefined };
+    const gain = new RecordingParam();
+    this.gains.push(gain);
+    return { gain, connect: () => undefined };
+  }
+  createBiquadFilter(): BiquadFilterNodeLike {
+    const filter = { type: "allpass" as BiquadFilterType, frequency: new RecordingParam(), Q: new RecordingParam(), connect: () => undefined };
+    this.filters.push(filter);
+    return filter;
   }
   resume(): Promise<void> {
     this.state = "running";
@@ -220,10 +233,44 @@ describe("music", () => {
   });
 });
 
+describe("levels", () => {
+  it("drops the master and music levels to zero the moment sound or music is turned off, and restores them", () => {
+    const { host, contexts } = recordingHost();
+    const engine = createSoundEngine(host, { on: true, music: true });
+    engine.unlock();
+    const context = contexts[0];
+    if (context === undefined) throw new Error("no context");
+    const [master, , music] = context.gains;
+    if (master === undefined || music === undefined) throw new Error("no buses");
+    expect([master.value, music.value]).toEqual([MASTER_GAIN, MUSIC_GAIN]);
+    context.currentTime = 3;
+    engine.setSettings({ on: true, music: false });
+    expect([master.value, music.value]).toEqual([MASTER_GAIN, 0]);
+    engine.setSettings({ on: false, music: false });
+    expect([master.value, music.value]).toEqual([0, 0]);
+    engine.setSettings({ on: true, music: true });
+    expect([master.value, music.value]).toEqual([MASTER_GAIN, MUSIC_GAIN]);
+  });
+
+  it("sends everything through one low-pass filter, and keeps every effect's notes under 1 kHz", () => {
+    const { host, contexts } = recordingHost();
+    const engine = createSoundEngine(host, ON);
+    engine.unlock();
+    const context = contexts[0];
+    if (context === undefined) throw new Error("no context");
+    expect(context.filters.map((filter) => [filter.type, filter.frequency.value])).toEqual([["lowpass", LOW_PASS_HZ]]);
+    for (const effect of ["pick", "skip", "coin", "start", "check", "revive", "alive", "gameover"] as const) engine.play(effect);
+    engine.playChecks(6, "alive");
+    expect(Math.max(...context.started.map((tone) => tone.hz))).toBeLessThan(1_000);
+  });
+});
+
 describe("the saved choice", () => {
-  it("defaults to off and keeps what the visitor chose", () => {
+  it("defaults to sound and music off and keeps what the visitor chose", () => {
     const storage = new MemoryStorage();
-    expect(readSoundSettings(storage)).toEqual({ on: false, music: true });
+    expect(readSoundSettings(storage)).toEqual({ on: false, music: false });
+    storage.setItem(SOUND_KEY, '{"on":true,"music":true}');
+    expect(readSoundSettings(storage)).toEqual({ on: true, music: true });
     writeSoundSettings(storage, { on: true, music: false });
     expect(storage.getItem(SOUND_KEY)).toBe('{"on":true,"music":false}');
     expect(readSoundSettings(storage)).toEqual({ on: true, music: false });
