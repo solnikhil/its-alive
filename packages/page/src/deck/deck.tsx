@@ -168,10 +168,18 @@ export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DEC
     };
   }, [leaving]);
 
+  // The arrow shortcuts the buttons advertise (aria-keyshortcuts) work from anywhere on the table: the card, Skip or Pick.
+  const onTableKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    if (event.key === "ArrowRight") move("pick");
+    else if (event.key === "ArrowLeft") move("skip");
+    else return;
+    event.preventDefault();
+  };
+
   return (
     <section className="deck" aria-label="The Deck">
       <div className="deck__bench">
-        <div className="deck__table">
+        <div className="deck__table" onKeyDown={onTableKeyDown}>
           <button type="button" className="deck__button deck__button--skip" data-testid="deck-skip" aria-keyshortcuts="ArrowLeft" onClick={() => { move("skip"); }}>
             <span className="deck__button-icon" aria-hidden="true" />
             Skip
@@ -311,13 +319,6 @@ function DeckCard({ card, position, picked, deal, dealt, move }: DeckCardProps):
     drag.current = null;
     follow(event.currentTarget, null);
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key === "ArrowRight") move("pick");
-    else if (event.key === "ArrowLeft") move("skip");
-    else return;
-    event.preventDefault();
-  };
-
   const dead = !card.alive;
   const pickedAs = picked === 0 ? "A" : picked === 1 ? "B" : null;
   return (
@@ -331,7 +332,6 @@ function DeckCard({ card, position, picked, deal, dealt, move }: DeckCardProps):
       tabIndex={0}
       aria-roledescription="card"
       aria-label={`${card.name}, card ${String(position + 1)} of ${String(DECK_CARDS.length)}${dead ? ", dead" : ""}. Right arrow picks, left arrow skips.`}
-      onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

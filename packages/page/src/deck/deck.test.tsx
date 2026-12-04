@@ -77,6 +77,21 @@ describe("keyboard operation (R31.4)", () => {
     expect(slots.map((slot) => slot.getAttribute("data-entry-id"))).toEqual([cardAt(0).id, cardAt(2).id]);
   });
 
+  it("takes the advertised arrow shortcuts from the Skip and Pick buttons too, keeping focus on the button", async () => {
+    const { user, card } = setup();
+    const skip = screen.getByRole("button", { name: "Skip" });
+    skip.focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(card().getAttribute("data-entry-id")).toBe(cardAt(1).id);
+    expect(document.activeElement).toBe(skip);
+    const pick = screen.getByRole("button", { name: "Pick" });
+    pick.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(card().getAttribute("data-entry-id")).toBe(cardAt(2).id);
+    expect(document.activeElement).toBe(pick);
+    expect(within(screen.getByTestId("deck-picks")).getAllByRole("listitem")[0]?.getAttribute("data-entry-id")).toBe(cardAt(1).id);
+  });
+
   it("operates the Pick and Skip buttons with Enter and Space", async () => {
     const { user, card } = setup();
     screen.getByRole("button", { name: "Skip" }).focus();
