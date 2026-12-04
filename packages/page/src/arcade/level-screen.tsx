@@ -1,5 +1,6 @@
-// One level of the arcade: its kicker ("LEVEL 2"), its heading and a
-// blinking arcade prompt, then the level's content. Every level stays
+// One level of the arcade: its kicker ("LEVEL 2"), its heading and an
+// arcade prompt (blinking only when it asks for an action), then the
+// level's content. Every level stays
 // mounted for the whole page session, so the Deck keeps its picks and the
 // Panels their text; the levels not on screen carry the hidden attribute.
 // (The Locked_Frame is not inside any level: see run-screen.tsx.)
@@ -19,6 +20,8 @@ export interface LevelScreenProps {
   readonly title?: string;
   /** The arcade prompt under the heading: INSERT TWO SPECIMENS and the like. */
   readonly prompt?: string | null;
+  /** Whether the prompt blinks: only a prompt that asks the visitor to act (INSERT TWO SPECIMENS), never a passive status. Default false. */
+  readonly promptBlinks?: boolean;
   /** The sentences a visitor needs to play the level. */
   readonly intro?: ReactNode;
   /** A tone for the heading: data-tone on the section (alive, buried); null for none. */
@@ -26,7 +29,7 @@ export interface LevelScreenProps {
   readonly children: ReactNode;
 }
 
-export function LevelScreen({ id, current, headingRef, title, prompt = null, intro, tone = null, children }: LevelScreenProps): ReactElement {
+export function LevelScreen({ id, current, headingRef, title, prompt = null, promptBlinks = false, intro, tone = null, children }: LevelScreenProps): ReactElement {
   const info = LEVEL_INFO[id];
   const headingId = `level-${id}-heading`;
   return (
@@ -37,7 +40,7 @@ export function LevelScreen({ id, current, headingRef, title, prompt = null, int
           {title ?? info.title}
         </h2>
         {prompt === null ? null : (
-          <p className="level__prompt arcade-blink" aria-hidden="true">
+          <p className={promptBlinks ? "level__prompt arcade-blink" : "level__prompt"} aria-hidden="true">
             {prompt}
           </p>
         )}

@@ -331,7 +331,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           }}
         />
 
-        <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state)} intro={<p>{DECK_HINT}</p>}>
+        <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state)} promptBlinks intro={<p>{DECK_HINT}</p>}>
           <Deck onStart={start} onMove={onDeckMove} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start experiment" : "Start another experiment"} current={level === "morgue"} />
         </LevelScreen>
 

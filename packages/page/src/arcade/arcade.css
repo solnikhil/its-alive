@@ -47,7 +47,12 @@
   }
 }
 
-/* --- Arcade type and blink ---------------------------------------------- */
+/* --- Arcade type and blink ----------------------------------------------
+
+   Only a prompt that asks the visitor to act blinks (INSERT TWO SPECIMENS;
+   LevelScreen's promptBlinks), never a passive subtitle or a button's
+   words, and it never dims below 0.6, so a still frame never reads as
+   disabled. */
 
 .arcade-blink {
   animation: arcade-blink 1.2s steps(1, end) infinite;
@@ -60,7 +65,7 @@
   }
   61%,
   100% {
-    opacity: 0.25;
+    opacity: 0.6;
   }
 }
 
