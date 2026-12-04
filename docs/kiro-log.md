@@ -739,3 +739,29 @@ Entries dated 28 and 29 Nov 2026 without a time were written after the fact on t
 - **What happened:** Against `wrangler dev --local`, every `POST /api/run` answered 500 `internal-error`, so a live pair was buried at fetch with "The Server failed while handling the request". `wrangler d1 migrations apply its-alive --local` then reported `0001_init.sql` as not yet applied to local database 281abecc-…. Commit `8b7e413` pointed the D1 binding at the remote database's id, and Wrangler keys local state by that id, so local dev had a fresh, empty database.
 - **What changed:** `npm run db:migrate:local` applied the migration to the git-ignored `.wrangler/state`, and `/api/run` answered 200 after that. No code changed. Anyone running locally after `8b7e413` needs that command once; `docs/handoff.md` already lists it as a step before the e2e suites.
 - **Links:** commit `8b7e413`; files `wrangler.toml`, `migrations/0001_init.sql`
+
+### 2026-12-04 20:48 IST — Monster Lab Arcade fixes from a four-reviewer design review
+
+- **Trigger:** design review (four independent design reviewers looked at the new arcade Page and all said not to ship it as it was; their merged fix list, in priority order)
+- **Kiro feature:** agent (implementation sub-agent), steering
+- **What happened:** Ten groups of presentation fixes, one commit each, with the Run_Controller, Verdict_Engine, session and publish logic unchanged.
+  - The result screen says STAGE CLEAR or GAME OVER once, in its heading. The certificate carries a small 6/6 seal, the burial a BURIED stamp in amber (blood red stays for GAME OVER), and the result prompt is empty.
+  - Both stamps sit in the flow inside their scene. They slam once, on the first showing only.
+  - The certificate is compact, with the six checks as chips, and the actions come straight after the verdict, before the Tombstone's long text. From 1,024 px a living creature's tank sits beside the certificate on the same row, placed by the run screen's grid alone; the chamber and its one iframe never move.
+  - LEVEL 1 puts Start experiment and Put both back straight under the two slots. Each slot is a box with its letter tag and the card's name.
+  - PRESS START follows the pitch, and tighter spacing puts the primary action of each level inside a 1280x800 screen. The title screen hides the HUD's wordmark and status line.
+  - Only action prompts blink, and they dim to 0.6 at most.
+  - An Attempt reads ATTEMPT n OF 3 (`attemptLabel`). Press Start 2P is never set below 0.65rem (the tabs 0.7rem).
+  - LEVEL 2 shows the Panels before the inputs, with fetch times as 09:30 UTC (a Fossil's with its date) and the full timestamp on a `<time>` element.
+  - The HP bar says full health only after its fill, and the verdict reaches the HUD, the scoreboard and the celebration only when the result screen appears. The celebration now sits above the CRT layers.
+  - Music defaults to off, mute is immediate, and every sound passes a 2.2 kHz low-pass filter with notes under 1 kHz.
+  - The scanlines are softer, the HUD is two rows plus the tabs below 640 px, script-focused headings draw no outline, and the footer is titled APIs in the morgue.
+  - A new `packages/page/src/play-once.ts` (`usePlayOnce`) stops entrance animations from replaying each time a level is shown again, because the levels stay mounted.
+- **What changed:** Only `packages/page` and its tests, plus the README and tech.md. The frame, `_headers`, the Worker, `packages/shared`, `wrangler.toml` and `config/` are untouched, and every test id is kept.
+  - Tests were updated where visible text changed: Pair score, a dead card, Start experiment, ATTEMPT n OF 3, fetch times, and sound defaulting to effects only. No assertion was dropped.
+  - New assertions cover the level flow (the verdict is not announced before the result screen, and the celebration starts with it), the `<time>` attributes, immediate mute and the low-pass filter.
+  - Checks: `npm run typecheck`, `npm run lint`, `npm run build` (`check:csp` ok with the same two hashes, `BP9iK2h3…` and `nH2soTeP…`), and `npx vitest --run packages/page tools/lib` (349 tests).
+  - Walked in Chromium against `wrangler dev --local` at 1500x900, 1280x800, 1024x800 and 390x844, with `/api/generate` answered in the page by the Phase 0 `good` fixture, plus a Quotable burial (no model call). Nothing scrolls sideways at any of those sizes. At 1280x800, PRESS START, Pick, Start experiment, PLAY AGAIN (ALIVE and buried) and the whole creature tank are on screen without scrolling.
+  - With full motion the 6/6 seal animates on the first showing and not on a revisit, and a revisit of LEVEL 3 shows the settled bar. Under `reducedMotion: "reduce"` nothing animates and everything is settled at once.
+  - `npm run test:e2e` could not run here: Playwright's own Chromium build (headless shell 1255) is not installed on this machine.
+- **Links:** commits `e72fbf6`, `38e4cf1`, `611411f`, `bd898d4`, `9c61671`, `fef2c63`, `2b8b0e2`, `f3a7fbd`, `1aaff25`, `238a2ea`; files `packages/page/src/play-once.ts`, `packages/page/src/run/run-screen.tsx`, `packages/page/src/run/run-screen.css`, `packages/page/src/verdict/`, `packages/page/src/deck/`, `packages/page/src/arcade/`, `packages/page/src/game/`, `packages/page/src/panels/panels.tsx`

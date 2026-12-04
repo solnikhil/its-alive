@@ -6,13 +6,13 @@ A visitor picks two cards from a deck of free public APIs. A language model writ
 
 The Page plays like a retro arcade game, the Monster Lab Arcade, one screen at a time:
 
-- **Title screen:** the pitch, the three steps and PRESS START. The HUD across the top holds this browser's ALIVE and BURIED counts, the sound switches and a level indicator.
-- **Level 1, the Morgue:** swipe or press Pick and Skip through the deck. Two picks show the pair's COMPATIBILITY meter and rank, the reason and a worked example, with Start and Put both back.
-- **Level 2, the operating table:** where each input came from (live or fossil) with its credit link, and the REQUIREMENTS, DESIGN and CODE panels filling as the model writes. A failed attempt earns a REVIVE, up to two repairs.
+- **Title screen:** the pitch, PRESS START and the three steps. The HUD across the top holds this browser's ALIVE and BURIED counts, the sound switches and a level indicator.
+- **Level 1, the Morgue:** swipe or press Pick and Skip through the deck. Two picks show the pair's COMPATIBILITY meter and rank, the reason and a worked example; Start experiment and Put both back sit right under the two picked slots.
+- **Level 2, the operating table:** the REQUIREMENTS, DESIGN and CODE panels filling as the model writes, then where each input came from (live or fossil, with its fetch time in UTC) with its credit link. A failed attempt earns a REVIVE, up to two repairs.
 - **Level 3, the jolt:** the creature wakes in the locked frame while a six-segment HP bar fills, one segment per passed check.
-- **Result:** STAGE CLEAR with the ALIVE certificate and the creature still playable, or GAME OVER with the tombstone's stage, failed check and full error. PLAY AGAIN returns to Level 1, and the level indicator takes you back to a finished Run's lab notes.
+- **Result:** STAGE CLEAR with the ALIVE certificate and the creature still playable beside it (below it on narrow screens), or GAME OVER with the tombstone's stage, failed check and full error. PLAY AGAIN returns to Level 1, and the level indicator takes you back to a finished Run's lab notes.
 
-Sound is synthesized in your browser with the Web Audio API (a chiptune loop and effects, no audio files). It starts off; the speaker in the HUD turns it on, and the choice is remembered in this browser. Under `prefers-reduced-motion` nothing blinks or moves.
+Sound is synthesized in your browser with the Web Audio API (a chiptune loop and effects, no audio files). It starts off; the speaker in the HUD turns on the effects, the music loop has its own switch, and both choices are remembered in this browser. Under `prefers-reduced-motion` nothing blinks or moves.
 
 **Try it:** [https://its-alive.nikhilsolanki1403.workers.dev](https://its-alive.nikhilsolanki1403.workers.dev)
 
