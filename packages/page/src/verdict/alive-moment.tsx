@@ -24,6 +24,9 @@ export const CELEBRATION_MS = 2_400;
 
 export const CELEBRATION_WORDS = "IT'S ALIVE!";
 
+/** The arcade stamp on the celebration and the ALIVE badge. */
+export const STAGE_CLEAR = "Stage clear";
+
 export interface CelebrationProps {
   readonly clock: Pick<SessionClock, "setTimer" | "clearTimer">;
 }
@@ -46,6 +49,9 @@ export function Celebration({ clock }: CelebrationProps): ReactElement | null {
       <span className="celebration__ring celebration__ring--late" aria-hidden="true" />
       <span className="celebration__bolt celebration__bolt--left" aria-hidden="true" />
       <p className="celebration__words">{CELEBRATION_WORDS}</p>
+      <p className="celebration__stamp verdict-stamp verdict-stamp--alive" aria-hidden="true">
+        {STAGE_CLEAR}
+      </p>
       <span className="celebration__bolt celebration__bolt--right" aria-hidden="true" />
     </div>
   );
@@ -61,6 +67,9 @@ export function AliveBadge({ attempt }: AliveBadgeProps): ReactElement {
   return (
     <section className="alive-badge" data-testid="alive" data-attempt={String(attempt)} aria-label="ALIVE">
       <span className="alive-badge__seal" aria-hidden="true" />
+      <p className="alive-badge__stamp verdict-stamp verdict-stamp--alive" data-testid="verdict-stamp" aria-hidden="true">
+        {STAGE_CLEAR}
+      </p>
       <p className="alive-badge__kicker lab-tag">Certificate of life</p>
       <h2 className="alive-badge__title">ALIVE</h2>
       <p className="alive-badge__summary">{`It passed all six checks, ${repairs}.`}</p>

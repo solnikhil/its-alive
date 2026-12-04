@@ -484,11 +484,120 @@
   text-align: center;
 }
 
+/* --- Arcade stamps (game restyle) ---------------------------------------
+
+   STAGE CLEAR on the celebration and the ALIVE badge, GAME OVER across the
+   burial scene: a rubber stamp slammed down once. The celebration's stamp
+   lands inside its 2.4 s; the others take 0.5 s and 0.6 s. Under reduced
+   motion they are simply there, tilted. */
+
+.verdict-stamp {
+  margin: 0;
+  padding: 0.1em 0.45em 0.05em;
+  border: 0.14em solid currentColor;
+  border-radius: 0.18em;
+  outline: 0.05em solid currentColor;
+  outline-offset: 0.12em;
+  font: 400 1rem / 1 var(--lab-font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: rotate(-12deg);
+}
+
+.verdict-stamp--alive {
+  color: var(--lab-bolt);
+  background: rgb(5 10 7 / 0.7);
+  text-shadow: 0 0 0.5rem rgb(255 216 74 / 0.6);
+}
+
+.verdict-stamp--buried {
+  color: var(--lab-danger);
+  background: rgb(12 10 20 / 0.78);
+  text-shadow: 0 0 0.5rem rgb(255 154 134 / 0.6);
+}
+
+.celebration__stamp {
+  position: absolute;
+  top: calc(50% + clamp(2.5rem, 9vw, 6rem));
+  font-size: clamp(1.4rem, 5vw, 3rem);
+}
+
+.celebration[data-motion="full"] .celebration__stamp {
+  animation: verdict-stamp-late 2.4s ease-out both;
+}
+
+.alive-badge__seal {
+  display: none;
+}
+
+.alive-badge__stamp {
+  position: absolute;
+  top: 1.4rem;
+  right: 1rem;
+  font-size: clamp(1.2rem, 3.5vw, 1.7rem);
+  animation: verdict-stamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.burial__stamp {
+  position: absolute;
+  top: 10rem;
+  inset-inline: 0;
+  z-index: 3;
+  width: max-content;
+  margin-inline: auto;
+  font-size: clamp(2.2rem, 8vw, 3.6rem);
+}
+
+.burial[data-motion="full"] .burial__stamp {
+  animation: verdict-stamp-drop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.7s both;
+}
+
+@keyframes verdict-stamp {
+  from {
+    transform: rotate(-12deg) scale(2.6);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-12deg);
+    opacity: 1;
+  }
+}
+
+/* The same slam, after the tombstone has risen (0.7 s delay above). */
+@keyframes verdict-stamp-drop {
+  from {
+    transform: rotate(-12deg) scale(2.6);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-12deg);
+    opacity: 0.95;
+  }
+}
+
+/* Lands at 30% of the celebration, after the words have grown in. */
+@keyframes verdict-stamp-late {
+  0%,
+  22% {
+    transform: rotate(-12deg) scale(2.6);
+    opacity: 0;
+  }
+  32%,
+  100% {
+    transform: rotate(-12deg);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .celebration,
   .celebration *,
+  .alive-badge__stamp,
   .burial .tombstone,
-  .burial .burial__ghost {
+  .burial .burial__ghost,
+  .burial .burial__stamp {
     animation: none !important;
   }
 }

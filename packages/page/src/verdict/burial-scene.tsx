@@ -13,6 +13,9 @@ import type { BuriedState } from "../run/controller.ts";
 import { useReducedMotion } from "../reduced-motion.ts";
 import "./verdict.css";
 
+/** The arcade stamp slammed across the burial scene. */
+export const GAME_OVER = "Game over";
+
 export interface BurialSceneProps {
   readonly state: BuriedState;
 }
@@ -28,6 +31,9 @@ export function BurialScene({ state }: BurialSceneProps): ReactElement {
         <span className="burial__ghost-eyes" />
       </span>
       <p className="burial__kicker lab-tag">The Graveyard</p>
+      <p className="burial__stamp verdict-stamp verdict-stamp--buried" data-testid="verdict-stamp" aria-hidden="true">
+        {GAME_OVER}
+      </p>
       <div className="burial__stone tombstone" data-testid="tombstone" data-error-type={state.errorType} data-check={state.check === null ? "" : String(state.check.number)} aria-label="Tombstone">
         <p className="tombstone__rip" aria-hidden="true">
           R.I.P.
