@@ -42,6 +42,7 @@ import { DECK_HINT, DECK_TITLE, Deck } from "../deck/deck.tsx";
 import { InputSources, Panels } from "../panels/panels.tsx";
 import { AliveBadge, Celebration } from "../verdict/alive-moment.tsx";
 import { BurialScene } from "../verdict/burial-scene.tsx";
+import { describeBurial } from "../verdict/epitaph.ts";
 import { attemptLabel, failedName, readScoreboard, recordVerdict, reviveLabel, type ScoreStorage, type Scoreboard as ScoreboardCounts } from "../game/game.ts";
 import { HealthBar } from "../game/health-bar.tsx";
 import { Scoreboard } from "../game/scoreboard.tsx";
@@ -87,7 +88,7 @@ export function describeStatus(state: ControllerState): string {
     case "alive":
       return `IT'S ALIVE! It passed all six checks on attempt ${String(state.attempt + 1)}.`;
     case "buried":
-      return `Buried at ${state.stage}${state.check === null ? "" : `, check ${String(state.check.number)} "${state.check.name}"`}.`;
+      return describeBurial(state);
   }
 }
 
@@ -404,36 +405,39 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
             {/* The verdict, then straight away what to do next; the Tombstone's long text comes after the actions. */}
             {state.status === "alive" ? <AliveBadge attempt={state.attempt} current={level === "result"} /> : null}
             {state.status === "alive" ? <p className="result__play">Your creature lives in the specimen tank. Press its buttons to play with it.</p> : null}
-            <div className="result__actions">
-              <button
-                type="button"
-                className="arcade-button arcade-button--go"
-                data-testid="play-again"
-                onClick={() => {
-                  engine.play("coin");
-                  go("morgue");
-                }}
-              >
-                Play again
-              </button>
-              <button
-                type="button"
-                className="arcade-button"
-                data-testid="read-notes"
-                onClick={() => {
-                  go("table");
-                }}
-              >
-                Read the lab notes
-              </button>
+            {/* The actions and the publish badge share one compact row; from 1,024 px a burial's row sits beside the GAME OVER heading (arcade.css). */}
+            <div className="result__bar">
+              <div className="result__actions">
+                <button
+                  type="button"
+                  className="arcade-button arcade-button--go"
+                  data-testid="play-again"
+                  onClick={() => {
+                    engine.play("coin");
+                    go("morgue");
+                  }}
+                >
+                  Play again
+                </button>
+                <button
+                  type="button"
+                  className="arcade-button"
+                  data-testid="read-notes"
+                  onClick={() => {
+                    go("table");
+                  }}
+                >
+                  Read the lab notes
+                </button>
+              </div>
+              {publish === null ? null : (
+                <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
+                  {publish}
+                </p>
+              )}
             </div>
             {snapshot.player?.status === "failed" ? <p className="run-screen__alert" role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
             {state.status === "buried" ? <BurialScene state={state} current={level === "result"} /> : null}
-            {publish === null ? null : (
-              <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
-                {publish}
-              </p>
-            )}
           </div>
         </LevelScreen>
       </div>

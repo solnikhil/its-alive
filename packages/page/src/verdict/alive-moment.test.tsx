@@ -186,12 +186,15 @@ function buried(overrides: Partial<BuriedState>): BuriedState {
 }
 
 describe("the burial scene (R34.4, R22.9)", () => {
-  it("shows the Tombstone with the Stage, the failed check and the full error text, as text", () => {
+  it("shows the Tombstone with the pair, the epitaph, what failed, the Stage, the failed check and the full error text, as text", () => {
     const errorText = `${"x".repeat(3_000)}<img src=x onerror="alert(1)"><script>alert(2)</script>`;
     render(<BurialScene state={buried({ errorText })} />);
     const tombstone = screen.getByTestId("tombstone");
     expect(tombstone.getAttribute("data-error-type")).toBe("check-failed");
     expect(tombstone.getAttribute("data-check")).toBe("4");
+    expect(within(tombstone).getByRole("heading", { name: "Here lies USGS Earthquakes + PoetryDB" })).toBeTruthy();
+    expect(screen.getByTestId("tombstone-epitaph").textContent).toBe("Died on the six checks");
+    expect(screen.getByTestId("tombstone-why").textContent).toBe("Check 4 (button does something) failed: pressing a button changed nothing else on screen.");
     expect(screen.getByTestId("tombstone-stage").textContent).toBe("Stage: check");
     expect(screen.getByTestId("tombstone-check").textContent).toBe("Failed check 4: button does something");
     const error = screen.getByTestId("tombstone-error");
@@ -201,11 +204,22 @@ describe("the burial scene (R34.4, R22.9)", () => {
     expect(tombstone.closest("iframe")).toBeNull();
   });
 
-  it("names no check when the burial has none, and says nothing goes to the Graveyard without a Run", () => {
+  it("names no check when the burial has none, and says the lab never opened a Run", () => {
     render(<BurialScene state={buried({ runId: null, stage: "fetch", check: null, errorType: "out-of-quota", errorText: "The lab is out of sparks for today." })} />);
     expect(screen.queryByTestId("tombstone-check")).toBeNull();
     expect(screen.getByTestId("tombstone").getAttribute("data-check")).toBe("");
-    expect(screen.getByRole("heading", { name: "Here lies a creature that never began" })).toBeTruthy();
-    expect(screen.getByText("The lab never opened a Run, so nothing goes to the Graveyard.")).toBeTruthy();
+    expect(screen.getByTestId("tombstone-stage").textContent).toBe("Stage: fetch");
+    expect(screen.getByTestId("tombstone-epitaph").textContent).toBe("Died exhuming the data");
+    expect(screen.getByTestId("tombstone-why").textContent).toBe("Out of quota.");
+    expect(screen.getByText("The lab never opened a Run for this pair. Pick two cards and try again.")).toBeTruthy();
+    // No page the Page does not have: the Gallery and the Graveyard are not promised.
+    expect(document.body.textContent).not.toMatch(/goes to the Graveyard|Published to/);
+  });
+
+  it("names the dead card that did not answer at fetch, by its Deck name", () => {
+    render(<BurialScene state={buried({ stage: "fetch", check: null, errorType: "fetch-failed", errorText: "B (quotable): HTTP 530 <none>", pair: { a: "usgs-earthquakes", b: "quotable" } })} />);
+    expect(screen.getByRole("heading", { name: "Here lies USGS Earthquakes + Quotable" })).toBeTruthy();
+    expect(screen.getByTestId("tombstone-why").textContent).toBe("Card B, Quotable, did not answer, so there was nothing to stitch.");
+    expect(screen.getByTestId("tombstone-error").textContent).toBe("B (quotable): HTTP 530 <none>");
   });
 });

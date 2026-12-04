@@ -571,6 +571,49 @@
   gap: 0.75rem;
 }
 
+/* The actions, then the publish badge, in one compact row that wraps. */
+.result__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+/* A burial from 1,024 px: the actions and the badge sit in the header's
+   row, right of GAME OVER, and the graveyard takes the full width under
+   it, so the whole scene fits an 800 px tall screen. Placement only. */
+@media (min-width: 1024px) {
+  .level[data-level="result"][data-tone="buried"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
+    column-gap: var(--lab-space-section);
+  }
+
+  .level[data-level="result"][data-tone="buried"] > .level__header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .level[data-level="result"][data-tone="buried"] .result {
+    display: contents;
+  }
+
+  .level[data-level="result"][data-tone="buried"] .result__bar {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-content: flex-end;
+    margin-bottom: var(--lab-space-inner);
+  }
+
+  .level[data-level="result"][data-tone="buried"] .result__actions {
+    justify-content: flex-end;
+  }
+
+  .level[data-level="result"][data-tone="buried"] .result > :not(.result__bar) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* --- The arcade skin over the earlier components ------------------------ */
 
 /* Hard corners everywhere a round one was drawn. */

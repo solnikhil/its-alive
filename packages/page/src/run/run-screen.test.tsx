@@ -82,9 +82,9 @@ describe("describeStatus and describePublish", () => {
     [{ status: "alive", runId: "r", attempt: 1, endedAt: 9, expectedResult: [], publish: "published", ...clock }, "IT'S ALIVE! It passed all six checks on attempt 2."],
     [
       { status: "buried", runId: "r", attempt: 2, endedAt: 9, stage: "check", check: { number: 4, name: "button does something" }, errorType: "check-failed", errorText: "x", publish: "sending", ...clock },
-      'Buried at check, check 4 "button does something".',
+      "Died on the six checks: check 4, button does something.",
     ],
-    [{ status: "buried", runId: null, attempt: 0, endedAt: 9, stage: "fetch", check: null, errorType: "out-of-quota", errorText: "x", publish: "none", ...clock }, "Buried at fetch."],
+    [{ status: "buried", runId: null, attempt: 0, endedAt: 9, stage: "fetch", check: null, errorType: "out-of-quota", errorText: "x", publish: "none", ...clock }, "Died exhuming the data."],
   ];
   it.each(cases)("%j", (state, text) => {
     expect(describeStatus(state)).toBe(text);

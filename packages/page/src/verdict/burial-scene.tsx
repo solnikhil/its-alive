@@ -1,8 +1,10 @@
 // The burial scene (task 26.2; R22.9, R34.4, R40.4): when a Run is
-// Buried, the Page shows its Tombstone outside the Locked_Frame with the
-// Stage it died at, the failed check when there is one, and the full error
-// text, written as text. Under reduced motion the stone stands still
-// (verdict.css).
+// Buried, the Page shows its Tombstone outside the Locked_Frame, written as
+// text: the pair by the Deck's card names, an epitaph for the Stage in the
+// operating table's words, one plain sentence on which input or check
+// failed (epitaph.ts), and the full error text under "Cause of death". The
+// Stage's and the failed check's system names stay on the stone as a quiet
+// line. Under reduced motion the stone stands still (verdict.css).
 //
 // The result screen's heading says GAME OVER; the stamp above the stone says
 // BURIED, in the flow, so it never covers the Tombstone's text. The stone's
@@ -11,12 +13,13 @@
 //
 // Test hooks, read by tools/lib/gate-driver.ts and the e2e spec: tombstone
 // (data-error-type, data-check), tombstone-stage, tombstone-check,
-// tombstone-error; verdict-stamp.
+// tombstone-error; tombstone-epitaph, tombstone-why; verdict-stamp.
 
 import type { ReactElement } from "react";
 import type { BuriedState } from "../run/controller.ts";
 import { usePlayOnce } from "../play-once.ts";
 import { useReducedMotion } from "../reduced-motion.ts";
+import { epitaphOf, pairName, whatFailed } from "./epitaph.ts";
 import "./verdict.css";
 
 /** The stamp above the Tombstone. */
@@ -50,16 +53,29 @@ export function BurialScene({ state, current = true }: BurialSceneProps): ReactE
         <p className="tombstone__rip" aria-hidden="true">
           R.I.P.
         </p>
-        <h2 className="tombstone__title">{state.runId === null ? "Here lies a creature that never began" : "Here lies a creature"}</h2>
-        <p className="tombstone__line" data-testid="tombstone-stage">{`Stage: ${state.stage}`}</p>
-        {state.check === null ? null : <p className="tombstone__line" data-testid="tombstone-check">{`Failed check ${String(state.check.number)}: ${state.check.name}`}</p>}
+        <h2 className="tombstone__title">{`Here lies ${pairName(state.pair)}`}</h2>
+        <p className="tombstone__epitaph" data-testid="tombstone-epitaph">
+          {epitaphOf(state.stage)}
+        </p>
+        <p className="tombstone__why" data-testid="tombstone-why">
+          {whatFailed(state)}
+        </p>
+        <p className="tombstone__meta">
+          <span data-testid="tombstone-stage">{`Stage: ${state.stage}`}</span>
+          {state.check === null ? null : (
+            <>
+              <span aria-hidden="true">{" · "}</span>
+              <span data-testid="tombstone-check">{`Failed check ${String(state.check.number)}: ${state.check.name}`}</span>
+            </>
+          )}
+        </p>
         <p className="tombstone__cause">Cause of death</p>
         <pre className="tombstone__error" data-testid="tombstone-error">
           {state.errorText}
         </pre>
         <span className="tombstone__grass" aria-hidden="true" />
       </div>
-      <p className="burial__ground">{state.runId === null ? "The lab never opened a Run, so nothing goes to the Graveyard." : "Its Tombstone goes to the Graveyard. Pick two cards and try again."}</p>
+      <p className="burial__ground">{state.runId === null ? "The lab never opened a Run for this pair. Pick two cards and try again." : "Pick two cards and try again."}</p>
     </section>
   );
 }
