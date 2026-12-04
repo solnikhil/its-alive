@@ -22,8 +22,10 @@ export type LevelId = "title" | "morgue" | "table" | "jolt" | "result";
 export const LEVEL_ORDER: readonly LevelId[] = ["title", "morgue", "table", "jolt", "result"];
 
 export interface LevelInfo {
-  /** The short name on the level indicator. */
+  /** The scene's name, read by assistive tech on the level marker. */
   readonly tab: string;
+  /** What the HUD's level marker shows: TITLE, 1, 2, 3, RESULT. */
+  readonly marker: string;
   /** The line above the heading: "LEVEL 1" and so on. */
   readonly kicker: string;
   /** The level's heading. */
@@ -31,11 +33,11 @@ export interface LevelInfo {
 }
 
 export const LEVEL_INFO: Readonly<Record<LevelId, LevelInfo>> = {
-  title: { tab: "Title", kicker: "Monster Lab Arcade", title: "The Frankenstein API lab" },
-  morgue: { tab: "Morgue", kicker: "Level 1", title: "The Morgue" },
-  table: { tab: "Table", kicker: "Level 2", title: "The operating table" },
-  jolt: { tab: "Jolt", kicker: "Level 3", title: "The jolt" },
-  result: { tab: "Result", kicker: "Result", title: "Result" },
+  title: { tab: "Title", marker: "Title", kicker: "Insert coin", title: "IT'S ALIVE!" },
+  morgue: { tab: "Morgue", marker: "1", kicker: "Level 1", title: "The Morgue" },
+  table: { tab: "Table", marker: "2", kicker: "Level 2", title: "The operating table" },
+  jolt: { tab: "Jolt", marker: "3", kicker: "Level 3", title: "The jolt" },
+  result: { tab: "Result", marker: "Result", kicker: "Result", title: "Result" },
 };
 
 /**

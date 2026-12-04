@@ -54,11 +54,15 @@ describe("the words", () => {
 
   it("numbers the three levels and names the Morgue, the operating table and the jolt", () => {
     expect(LEVEL_ORDER.map((level) => `${LEVEL_INFO[level].kicker}: ${LEVEL_INFO[level].title}`)).toEqual([
-      "Monster Lab Arcade: The Frankenstein API lab",
+      "Insert coin: IT'S ALIVE!",
       "Level 1: The Morgue",
       "Level 2: The operating table",
       "Level 3: The jolt",
       "Result: Result",
     ]);
+  });
+
+  it("marks the levels on the HUD as TITLE · 1 · 2 · 3 · RESULT", () => {
+    expect(LEVEL_ORDER.map((level) => LEVEL_INFO[level].marker)).toEqual(["Title", "1", "2", "3", "Result"]);
   });
 });

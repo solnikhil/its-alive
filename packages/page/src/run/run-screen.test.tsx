@@ -10,7 +10,7 @@ import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
 import { DECK_HINT } from "../deck/deck.tsx";
-import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, PREPARING_SPECIMEN, RepairList, RunScreen, START_LABEL, VERDICT_COMING, describePublish, describeStatus, hudStatus, levelPrompt, morgueIntro, morgueStatus, playCheckBlips, playVerdictCue, reviveOf, tableIntro, tankMessage } from "./run-screen.tsx";
+import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, PREPARING_SPECIMEN, RepairList, RunScreen, START_LABEL, VERDICT_COMING, describePublish, describeStatus, filingLabel, hudStatus, levelPrompt, morgueIntro, morgueStatus, playCheckBlips, playVerdictCue, reviveOf, tableIntro, tankMessage } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -53,11 +53,37 @@ describe("the first render", () => {
     expect(html).toContain('data-testid="scoreboard-buried">00<');
     expect(html).toContain('data-testid="health-bar" data-health="idle"');
   });
+
+  it("puts the HUD and every scene inside the monitor's screen, with SCORE and HI at zero and dashes for the tries", () => {
+    expect(html).toMatch(/^<div class="cabinet">/);
+    expect(html).toContain('<main class="run-screen arcade screen"');
+    expect(html).toContain('data-testid="hud-score">000000<');
+    expect(html).toContain('data-testid="hud-high">000000<');
+    expect(html).toContain(">TRY -/3 · CONTINUES -<");
+    // The monitor's effects are decoration: hidden from assistive tech.
+    expect(html).toContain('<div class="screen-fx" aria-hidden="true">');
+  });
+});
+
+describe("filingLabel", () => {
+  it("says FILING…, FILED or FILING FAILED, and nothing before a verdict", () => {
+    const alive: ControllerState = { status: "alive", runId: "r", attempt: 0, endedAt: 9, expectedResult: [], publish: "published", ...clock };
+    expect(filingLabel(alive)).toBe("Filed");
+    expect(filingLabel({ ...alive, publish: "sending" })).toBe("Filing…");
+    expect(filingLabel({ ...alive, publish: "refused" })).toBe("Filing failed");
+    expect(filingLabel({ ...alive, publish: "failed" })).toBe("Filing failed");
+    expect(filingLabel({ ...alive, publish: "none" })).toBeNull();
+    expect(filingLabel({ status: "idle" })).toBeNull();
+  });
 });
 
 describe("tankMessage", () => {
-  it("says the creature wakes while the Run is under way", () => {
-    expect(tankMessage("active", false)).toBe("The creature wakes in here.");
+  it("says the tank is charging while the Run is under way", () => {
+    expect(tankMessage("active", false)).toBe("Charging…");
+  });
+
+  it("says the specimen stopped when the creature's player failed", () => {
+    expect(tankMessage("alive", true, true)).toBe("Specimen stopped");
   });
 
   it("keeps the overlay, preparing the specimen, between ALIVE and the creature being drawn, so the tank is never an empty box", () => {
@@ -69,14 +95,14 @@ describe("tankMessage", () => {
     expect(tankMessage("alive", true)).toBeNull();
   });
 
-  it("says the tank is empty before a Run and that nothing woke after a burial", () => {
-    expect(tankMessage("idle", false)).toBe("The tank is empty.");
-    expect(tankMessage("buried", false)).toBe("Nothing woke up in here.");
+  it("says the tank is empty before a Run and NO SIGNAL after a burial", () => {
+    expect(tankMessage("idle", false)).toBe("Tank empty");
+    expect(tankMessage("buried", false)).toBe("No signal");
   });
 
   it("draws the overlay in the first render, outside the iframe", () => {
     const html = renderToStaticMarkup(createElement(RunScreen, { environment: NEVER }));
-    expect(html).toContain('<p class="run-screen__tank-empty" data-testid="tank-message" aria-hidden="true">The tank is empty.</p>');
+    expect(html).toContain('<p class="run-screen__tank-empty" data-testid="tank-message" aria-hidden="true">Tank empty</p>');
   });
 });
 

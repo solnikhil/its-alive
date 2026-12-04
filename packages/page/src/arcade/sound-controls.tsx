@@ -1,8 +1,7 @@
-// The HUD's sound switches: the speaker (all sound, off until the visitor
-// turns it on) and the music loop. Each is a toggle button with
-// aria-pressed; the state also shows as ON / OFF. Each has its name as its
-// aria-label too; below 640 px the visible name is set in compact system
-// type (arcade.css).
+// The HUD's sound switches: SFX (all sound, off until the visitor turns it
+// on) and MUSIC (the loop, its own choice). Each is a toggle button with
+// aria-pressed and an explicit ON / OFF beside its name; the accessible
+// names stay "Sound" and "Music".
 //
 // Test hooks: sound-toggle, music-toggle (aria-pressed).
 
@@ -19,15 +18,13 @@ export function SoundControls({ settings, onToggleSound, onToggleMusic }: SoundC
   const music = settings.on && settings.music;
   return (
     <div className="sound" role="group" aria-label="Sound">
-      <button type="button" className="sound__toggle" data-testid="sound-toggle" data-on={settings.on ? "true" : "false"} aria-pressed={settings.on} aria-label="Sound" onClick={onToggleSound}>
-        <span className="sound__speaker" aria-hidden="true" />
-        <span className="sound__name">Sound</span>
+      <button type="button" className="hud__button sound__toggle" data-testid="sound-toggle" data-on={settings.on ? "true" : "false"} aria-pressed={settings.on} aria-label="Sound" onClick={onToggleSound}>
+        <span className="sound__name">SFX</span>
         <span className="sound__state" aria-hidden="true">
           {settings.on ? "On" : "Off"}
         </span>
       </button>
-      <button type="button" className="sound__toggle sound__toggle--music" data-testid="music-toggle" data-on={music ? "true" : "false"} aria-pressed={music} aria-label="Music" disabled={!settings.on} onClick={onToggleMusic}>
-        <span className="sound__note" aria-hidden="true" />
+      <button type="button" className="hud__button sound__toggle" data-testid="music-toggle" data-on={music ? "true" : "false"} aria-pressed={music} aria-label="Music" disabled={!settings.on} onClick={onToggleMusic}>
         <span className="sound__name">Music</span>
         <span className="sound__state" aria-hidden="true">
           {music ? "On" : "Off"}

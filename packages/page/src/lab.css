@@ -1,27 +1,26 @@
 /* The lab's look: one theme for the Page outside the Locked_Frame. Since
-   4 Dec 2026 the theme is the Monster Lab Arcade: a retro arcade cabinet
-   running a mad-scientist lab game. A dark CRT screen with scanlines and a
-   vignette (arcade/arcade.css), phosphor green first, electric violet
-   second, amber for warnings and scores, blood red only for GAME OVER;
-   hard corners and chunky 2-4 px frames.
-   Component styles sit beside their components (arcade/, deck/, panels/,
-   verdict/, run/, credits/).
+   5 Dec 2026 the Page is an arcade cabinet minigame: the whole game plays
+   on the screen of an arcade monitor drawn in CSS (arcade/cabinet.css), a
+   fixed 16:9 stage that letterboxes inside the cabinet's bezel. Component
+   styles sit beside their components (arcade/, deck/, panels/, verdict/,
+   run/, credits/, game/).
 
    Fonts are self-hosted from ./fonts (the app's Content-Security-Policy
    allows fonts from the app's own origin only):
    - Creepster (SIL Open Font License 1.1, fonts/Creepster-OFL.txt), the
-     display face, used only at large sizes: the wordmark, card names and
-     the verdict stamps.
+     display face, only at large sizes: the logo, card names, verdicts.
    - Press Start 2P (SIL Open Font License 1.1, fonts/PressStart2P-OFL.txt),
-     the arcade face for HUD labels, level titles, tags and buttons. It is
-     wide, so it is set small.
-   - Special Elite (Apache License 2.0, fonts/SpecialElite-LICENSE.txt), the
-     lab's typewriter, used on the Tombstone only.
-   Labels are in the arcade face (0.75rem, never below 0.7rem); sentences
-   stay in the system UI face for legibility.
+     the arcade face for the HUD, labels, headings and buttons: 0.75rem for
+     labels, 0.875rem for controls, 1.25-1.5rem for scores and headings.
+   - Special Elite (Apache License 2.0, fonts/SpecialElite-LICENSE.txt),
+     the Tombstone's epitaph only.
+   Prose is the system sans at 1-1.25rem; documents and errors the system
+   mono.
 
-   Colours: every text colour below keeps at least 4.5:1 contrast on
-   --lab-bg and --lab-panel. */
+   Palette (design/arcade-minigame-redesign.md): green for ready and
+   passed, amber for points, charge and focus, violet for curses and
+   repairs, red for failure. Every text colour keeps at least 4.5:1 on the
+   scene and hardware colours. */
 
 @font-face {
   font-family: "Creepster";
@@ -49,31 +48,50 @@
 
 :root {
   color-scheme: dark;
-  --lab-ink: #020403;
-  --lab-bg: #060a08;
-  --lab-bg-deep: #020403;
-  --lab-panel: #0c1410;
-  --lab-panel-deep: #08100c;
-  --lab-panel-raised: #12201a;
-  --lab-panel-dead: #140f1f;
-  --lab-line: #1f3d2c;
-  --lab-line-bright: #2f6c48;
-  --lab-text: #e6ffe9;
-  --lab-muted: #9fc4ac;
-  /* Phosphor green: the screen's own colour. */
-  --lab-alive: #7dff6a;
-  --lab-alive-deep: #239a3a;
-  /* Electric violet: the second colour, and the dead cards. */
-  --lab-violet: #b47cff;
-  --lab-dead: #c3a4ff;
-  /* Amber: scores, warnings and the current step. */
-  --lab-bolt: #ffb627;
-  --lab-danger: #ffb054;
-  /* Blood red: GAME OVER only. */
-  --lab-blood: #ff3b46;
-  --lab-stitch: #cdb2ff;
-  --lab-stone: #59645e;
-  --lab-stone-light: #8d9a93;
+
+  /* The redesign's tokens. */
+  --arc-cabinet: #050609;
+  --arc-stage: #10141e;
+  --arc-steel: #212b3a;
+  --arc-bevel: #52617b;
+  --arc-text: #f0f4ff;
+  --arc-caption: #b5c2d8;
+  --arc-green: #a8ff69;
+  --arc-amber: #ffd05c;
+  --arc-violet: #c9a8ff;
+  --arc-red: #ff6b78;
+  --arc-gasket: #351d34;
+  --arc-unit: 8px;
+  --arc-gutter: 24px;
+  --arc-gap: 16px;
+  --arc-border: 3px;
+  /* Hardware: square corners, a 3 px border, a 2 px lit inset on top and left, a 5 px solid offset shadow. */
+  --arc-bevel-in: inset 2px 2px 0 rgb(255 255 255 / 0.14);
+  --arc-drop: 5px 5px 0 #000;
+  --arc-hardware: var(--arc-bevel-in), var(--arc-drop);
+
+  /* The earlier names, mapped onto the redesign's palette. */
+  --lab-ink: #000;
+  --lab-bg: var(--arc-stage);
+  --lab-bg-deep: var(--arc-cabinet);
+  --lab-panel: #171e2b;
+  --lab-panel-deep: #0b0f17;
+  --lab-panel-raised: var(--arc-steel);
+  --lab-panel-dead: #1d1530;
+  --lab-line: #2c374a;
+  --lab-line-bright: var(--arc-bevel);
+  --lab-text: var(--arc-text);
+  --lab-muted: var(--arc-caption);
+  --lab-alive: var(--arc-green);
+  --lab-alive-deep: #3e7a1c;
+  --lab-violet: var(--arc-violet);
+  --lab-dead: var(--arc-violet);
+  --lab-bolt: var(--arc-amber);
+  --lab-danger: var(--arc-red);
+  --lab-blood: var(--arc-red);
+  --lab-stitch: var(--arc-violet);
+  --lab-stone: #4d566a;
+  --lab-stone-light: #8e98ad;
   --lab-cute: #ffa8d9;
   --lab-ominous: #a9bcff;
   --lab-absurd: #ffd166;
@@ -84,27 +102,12 @@
   --lab-font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --lab-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* The Page's one content column and its spacing scale: every section of
-     the run screen shares these edges; the section gap sits between
-     sections, the inner gap inside them. */
-  --lab-page-max: 72rem;
-  --lab-page-pad: 1rem;
-  --lab-space-section: 1.25rem;
-  --lab-space-inner: 0.875rem;
-
-  /* Hard corners and chunky pixel frames. */
   --lab-radius: 0;
-  --lab-frame: 3px;
-  --lab-shadow: 6px 6px 0 rgb(0 0 0 / 0.85);
-  --lab-glow: 0 0 1.2rem rgb(125 255 106 / 0.35);
-}
-
-@media (min-width: 640px) {
-  :root {
-    --lab-page-pad: 1.5rem;
-    --lab-space-section: 1.5rem;
-    --lab-space-inner: 1rem;
-  }
+  --lab-frame: var(--arc-border);
+  --lab-shadow: var(--arc-drop);
+  --lab-glow: 0 0 1rem rgb(168 255 105 / 0.35);
+  /* A faint phosphor glow for bright text on the screen. */
+  --arc-phosphor: 0 0 0.35em currentColor;
 }
 
 * {
@@ -112,7 +115,7 @@
 }
 
 html {
-  background: var(--lab-bg-deep);
+  background: var(--arc-cabinet);
 }
 
 html,
@@ -120,17 +123,6 @@ body {
   margin: 0;
   color: var(--lab-text);
   font: 16px/1.5 var(--lab-font-body);
-}
-
-body {
-  min-height: 100vh;
-  /* The CRT's glass: a phosphor glow at the centre, darker at the edges.
-     The scanlines and vignette over it are arcade/arcade.css. */
-  background:
-    radial-gradient(ellipse 80rem 40rem at 50% 0, rgb(125 255 106 / 0.09), transparent 70%),
-    radial-gradient(ellipse 50rem 40rem at 100% 60%, rgb(180 124 255 / 0.07), transparent 70%),
-    var(--lab-bg);
-  background-attachment: fixed;
 }
 
 h1,
@@ -145,24 +137,26 @@ select {
   font: inherit;
 }
 
+/* Focus: a 3 px amber outline, offset 3 px, everywhere. */
 button:focus-visible,
 select:focus-visible,
 a:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid var(--lab-bolt);
+  outline: 3px solid var(--arc-amber);
   outline-offset: 3px;
 }
 
 a {
-  color: var(--lab-bolt);
+  color: var(--arc-amber);
 }
 
-/* A small arcade label, like a HUD readout. */
+/* A small arcade label. */
 .lab-tag {
   font-family: var(--lab-font-arcade);
   font-size: 0.75rem;
   line-height: 1.6;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--lab-muted);
 }
@@ -181,6 +175,6 @@ a {
 }
 
 ::selection {
-  background: var(--lab-alive);
-  color: var(--lab-ink);
+  background: var(--arc-green);
+  color: #000;
 }

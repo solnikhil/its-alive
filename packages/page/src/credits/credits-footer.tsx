@@ -1,13 +1,18 @@
 // The Page's credits: every Catalog_Entry's Credit_Line as a visible link,
-// outside the Locked_Frame (R38, R2.11), behind one small, quiet CREDITS
-// button at the foot of every screen. Closed is the default on every screen
-// and after every level change. The run screen's inputs list also shows the
-// two credits of the Run in progress (credit-line.tsx), always visible.
-// Open-Meteo's credit also links the CC BY 4.0 licence. The open panel also
-// credits the three self-hosted fonts and says how the app was built.
+// outside the Locked_Frame (R38, R2.11), behind the HUD's CREDITS button
+// (one click). The button opens a scrollable dialog (../arcade/dialog.tsx)
+// with every credit line, Open-Meteo's CC BY 4.0 licence link, the
+// sunrise-sunset.org link, the lettering and how the app was built, plus
+// whatever the run screen adds (the scoreboard's ALIVE / BURIED counts and
+// the current Run's input credits). Closed is the default, and a level
+// change closes it again. It is never an always-visible block.
+//
+// Test hooks: credits-toggle (the HUD button), credits-footer (the credit
+// list's container inside the dialog), dialog-credits.
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { CATALOG, type CatalogEntry } from "@its-alive/shared";
+import { ArcadeDialog } from "../arcade/dialog.tsx";
 import { creditHref } from "./credit-line.tsx";
 import "./credits-footer.css";
 
@@ -37,51 +42,54 @@ function CreditItem({ entry }: { readonly entry: CatalogEntry }): ReactElement {
   );
 }
 
-export function CreditsFooter({ level }: { readonly level: string }): ReactElement {
+export interface CreditsButtonProps {
+  /** The scene on screen: a change closes the dialog again. */
+  readonly level: string;
+  /** Drawn above the catalog's credit lines: the counts and the current Run's credits. */
+  readonly children?: ReactNode;
+  /** Where focus goes on close when the button cannot take it. */
+  readonly fallbackFocus?: () => HTMLElement | null;
+}
+
+export function CreditsButton({ level, children, fallbackFocus }: CreditsButtonProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [shownLevel, setShownLevel] = useState(level);
-  const toggleRef = useRef<HTMLButtonElement | null>(null);
 
-  // Closed on every screen: a level change closes it again, whenever it was
-  // opened. Adjusting state during render keeps the closed default without a
-  // flash of the open panel on the new level.
+  // A level change closes it, whenever it was opened; adjusting state during render avoids a flash of the open dialog.
   if (shownLevel !== level) {
     setShownLevel(level);
     setOpen(false);
   }
 
-  // Escape closes the open panel and returns focus to the button.
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      toggleRef.current?.focus();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
+  const dialogProps = fallbackFocus === undefined ? {} : { fallbackFocus };
   return (
-    <footer className="credits" data-testid="credits-footer" aria-label="Credits">
+    <>
       <button
-        ref={toggleRef}
         type="button"
-        className="credits__toggle"
+        className="hud__button credits__toggle"
         data-testid="credits-toggle"
         aria-label="Credits"
+        aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={open ? "credits-panel" : undefined}
         onClick={() => {
-          setOpen((value) => !value);
+          setOpen(true);
         }}
       >
         Credits
       </button>
-      {open ? (
-        <div className="credits__panel" id="credits-panel">
+      <ArcadeDialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title="Credits"
+        testId="credits"
+        keepMounted
+        {...dialogProps}
+      >
+        {children}
+        <section className="credits" data-testid="credits-footer" aria-label="The APIs in the Morgue">
+          <h3 className="credits__title">The APIs in the Morgue</h3>
           <ul className="credits__list">
             {CATALOG.map((entry) => (
               <CreditItem key={entry.id} entry={entry} />
@@ -90,8 +98,8 @@ export function CreditsFooter({ level }: { readonly level: string }): ReactEleme
           <p className="credits__small">
             Lettering: Creepster by Sideshow (SIL Open Font License), Press Start 2P by CodeMan38 (SIL Open Font License) and Special Elite by Astigmatic (Apache License 2.0), served from this site. Sound synthesized in your browser. Built with Kiro for Kiroween 2026. Free to use, no ads.
           </p>
-        </div>
-      ) : null}
-    </footer>
+        </section>
+      </ArcadeDialog>
+    </>
   );
 }

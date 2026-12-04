@@ -1,0 +1,684 @@
+/* The cabinet (5 Dec 2026): the room behind it, the monitor's housing and
+   the screen the whole game plays on (run-screen.tsx).
+
+   - The room: the dark wall around the cabinet, the letterbox area.
+   - The housing: a thick dark bezel with a bevelled inner edge, rounded
+     screen corners, a glass highlight along the top, the IT'S ALIVE! badge
+     on the top bezel and the power LED on the bottom one.
+   - The screen (<main class="screen">): a fixed 16:9 stage, the smaller of
+     the width and the height the room leaves (x 16/9), at most 1280 px
+     wide. At desktop sizes the page never scrolls; long content scrolls
+     inside its own scene region. Below 700 px wide or 540 px tall the
+     cabinet turns portrait and the page scrolls instead.
+   - Screen treatment, all in backgrounds: static scanlines, a vignette and
+     an inner shadow for the tube's curvature. Text, focus rings and the
+     creature's iframe are never covered, filtered or distorted.
+   - The monitor's motion (.screen-fx): power-on, channel switch, verdict
+     flash, signal loss. Transform, opacity and clip-path only, stepped,
+     pointer-events none, under the chamber (z-index), and none of it under
+     prefers-reduced-motion.
+
+   Every scene is a set of grid areas of the screen's one grid: .screens
+   and each .level are display: contents, so a scene's blocks and the
+   chamber (a sibling of the scenes, never moved in the DOM) share the
+   grid. The areas: hud, head, then per scene attract | deck | crt + side |
+   tank + gate | info + tank | stone + tally, then rail and status. */
+
+/* --- The room ------------------------------------------------------------ */
+
+.cabinet {
+  --room-pad: 8px;
+  --bezel: clamp(12px, 1.6vw, 22px);
+  --bezel-top: calc(var(--bezel) + 16px);
+  --bezel-bottom: calc(var(--bezel) + 10px);
+  --glass-pad: 6px;
+  --stage-w: min(
+    1280px,
+    calc(100vw - 2 * var(--bezel) - 2 * var(--glass-pad) - 2 * var(--room-pad)),
+    calc((100dvh - var(--bezel-top) - var(--bezel-bottom) - 2 * var(--glass-pad) - 2 * var(--room-pad)) * 16 / 9)
+  );
+  --stage-h: calc(var(--stage-w) * 9 / 16);
+
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--room-pad);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgb(82 97 123 / 0.16), transparent 70%),
+    linear-gradient(180deg, #07080c 0%, #050609 70%, #020203 100%);
+}
+
+/* --- The housing --------------------------------------------------------- */
+
+.cabinet__monitor {
+  position: relative;
+  padding: var(--bezel-top) var(--bezel) var(--bezel-bottom);
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 18%),
+    linear-gradient(180deg, #242a36 0%, #171b24 55%, #0f1218 100%);
+  box-shadow:
+    0 0 0 2px #000,
+    inset 0 2px 0 rgb(255 255 255 / 0.14),
+    inset 0 -3px 0 rgb(0 0 0 / 0.7),
+    0 24px 48px rgb(0 0 0 / 0.75);
+}
+
+/* The bevelled inner edge: the bezel steps down to the glass. */
+.cabinet__glass {
+  position: relative;
+  padding: var(--glass-pad);
+  border-radius: 16px;
+  background: #000;
+  box-shadow:
+    inset 0 0 0 2px #2c3443,
+    inset 3px 3px 0 rgb(0 0 0 / 0.9),
+    inset -2px -2px 0 rgb(82 97 123 / 0.55),
+    0 -1px 0 rgb(0 0 0 / 0.6);
+}
+
+/* The glass highlight: a thin curved reflection on the top of the tube's frame, outside the picture. */
+.cabinet__glass::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 12%;
+  right: 12%;
+  height: 3px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  pointer-events: none;
+}
+
+/* The badge on the top bezel. */
+.cabinet__badge {
+  position: absolute;
+  top: calc(var(--bezel-top) / 2);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.05rem 0.9rem;
+  border: 2px solid #3a4352;
+  background: linear-gradient(180deg, #10141e, #07090d);
+  color: var(--arc-green);
+  font: 400 1.05rem / 1.2 var(--lab-font-display);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 0.4em rgb(168 255 105 / 0.65);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.1), 0 2px 0 #000;
+}
+
+.cabinet__badge-bolt {
+  width: 0.55rem;
+  height: 0.9rem;
+  fill: var(--arc-amber);
+}
+
+.cabinet__badge-bolt--right {
+  transform: scaleX(-1);
+}
+
+/* The bottom bezel: a speaker grille on the left, the power LED on the right. */
+.cabinet__panel {
+  position: absolute;
+  left: calc(var(--bezel) + 12px);
+  right: calc(var(--bezel) + 12px);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--bezel-bottom);
+}
+
+.cabinet__grille {
+  width: 4.5rem;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #05070a 0 3px, transparent 3px 6px);
+  opacity: 0.9;
+}
+
+.cabinet__led {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--arc-green);
+  box-shadow: 0 0 6px var(--arc-green), 0 0 14px rgb(168 255 105 / 0.6);
+}
+
+.cabinet__power {
+  color: #7d889d;
+  font: 400 0.5rem / 1 var(--lab-font-arcade);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* --- The screen ---------------------------------------------------------- */
+
+.screen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "hud"
+    "head"
+    "body"
+    "rail"
+    "status";
+  column-gap: var(--arc-gap);
+  row-gap: 12px;
+  width: var(--stage-w);
+  height: var(--stage-h);
+  padding: 0 var(--arc-gutter) 6px;
+  overflow: hidden;
+  border-radius: 14px / 12px;
+  color: var(--arc-text);
+  /* Static scanlines, a soft vignette and a faint glow at the centre, all behind the content. */
+  background:
+    repeating-linear-gradient(180deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 120% 110% at 50% 50%, transparent 58%, rgb(0 0 0 / 0.55) 100%),
+    radial-gradient(ellipse 60% 50% at 50% 42%, rgb(82 97 123 / 0.16), transparent 75%),
+    var(--arc-stage);
+  /* The tube's curvature: darker at the rim. Inset shadows paint under the content. */
+  box-shadow:
+    inset 0 0 70px rgb(0 0 0 / 0.6),
+    inset 0 0 14px rgb(0 0 0 / 0.7);
+}
+
+.screens {
+  display: contents;
+}
+
+.screen .level {
+  display: contents;
+}
+
+/* The scenes not on screen. (The chamber is not a scene and never gets this.) */
+.screen .level[hidden] {
+  display: none !important;
+}
+
+/* The common areas. */
+.screen > .hud {
+  grid-area: hud;
+  margin: 0 calc(-1 * var(--arc-gutter));
+}
+
+.screen .level__header {
+  grid-area: head;
+}
+
+.screen .scene-rail {
+  grid-area: rail;
+}
+
+.screen > .screen-status {
+  grid-area: status;
+}
+
+.screen .scene-crt,
+.screen .scene-side,
+.screen .scene-gate,
+.screen .scene-info,
+.screen .scene-stone,
+.screen .scene-tally,
+.screen .deck,
+.screen .attract {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The attract screen. */
+.screen[data-level="title"] {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "hud"
+    "attract";
+}
+
+.screen .attract {
+  grid-area: attract;
+}
+
+/* LEVEL 1: the Deck lays out its reel and slab itself. */
+.screen[data-level="morgue"] {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "hud"
+    "head"
+    "deck"
+    "status";
+}
+
+.screen .deck {
+  grid-area: deck;
+}
+
+/* LEVEL 2: the CRT and the stitch meter. */
+.screen[data-level="table"] {
+  grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
+  grid-template-areas:
+    "hud hud"
+    "head head"
+    "crt side"
+    "rail rail"
+    "status status";
+}
+
+.screen .scene-crt {
+  grid-area: crt;
+}
+
+.screen .scene-side {
+  grid-area: side;
+}
+
+/* LEVEL 3: the tank and the check gate. */
+.screen[data-level="jolt"] {
+  grid-template-columns: minmax(0, 66fr) minmax(0, 32fr);
+  grid-template-areas:
+    "hud hud"
+    "head head"
+    "tank gate"
+    "rail rail"
+    "status status";
+}
+
+.screen .scene-gate {
+  grid-area: gate;
+}
+
+/* STAGE CLEAR: the certificate and tally beside the playable tank. */
+.screen[data-level="result"][data-run-status="alive"] {
+  grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "hud hud"
+    "head tank"
+    "info tank"
+    "rail rail"
+    "status status";
+}
+
+.screen .scene-info {
+  grid-area: info;
+}
+
+/* GAME OVER: one stone and the tally. */
+.screen[data-level="result"][data-run-status="buried"] {
+  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  grid-template-areas:
+    "hud hud"
+    "head head"
+    "stone tally"
+    "rail rail"
+    "status status";
+}
+
+.screen .scene-stone {
+  grid-area: stone;
+}
+
+.screen .scene-tally {
+  grid-area: tally;
+}
+
+/* The chamber, on show: the tank area of the jolt or of STAGE CLEAR. */
+.screen > .chamber[data-shown="true"] {
+  grid-area: tank;
+}
+
+/* A scene's regions scroll inside themselves when the screen is short or zoomed. */
+.screen :is(.scene-side, .scene-gate, .scene-info, .scene-tally, .scene-stone) {
+  overflow: auto;
+}
+
+/* The screen's own status line: one short line on the bottom rail. On the
+   attract screen it stays in the page for screen readers only. */
+.screen-status {
+  margin: 0;
+  overflow: hidden;
+  color: var(--arc-green);
+  font: 600 0.875rem / 1.6 var(--lab-font-mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: var(--arc-phosphor);
+}
+
+.screen-status::before {
+  content: "> ";
+  color: var(--arc-amber);
+}
+
+.screen[data-run-status="active"] .screen-status {
+  color: var(--arc-amber);
+}
+
+.screen[data-run-status="buried"] .screen-status {
+  color: var(--arc-red);
+}
+
+.screen[data-level="title"] .screen-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Every scene's blocks roll in with the channel switch (a vertical hold
+   slip, three steps): CSS animations start when a hidden scene's blocks
+   are drawn again. Never the chamber. */
+.screen .level:not([hidden]) > * {
+  animation: screen-vhold 240ms steps(3, end) both;
+}
+
+@keyframes screen-vhold {
+  from {
+    transform: translateY(-14px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* --- The monitor's motion ------------------------------------------------ */
+
+.screen-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.screen-fx > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Power-on: a bright line across the middle, then the picture opens from it (520 ms, once at load). */
+.screen-fx__power {
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: #000;
+  animation: screen-power 520ms steps(6, end) 80ms both;
+}
+
+.screen-fx__power--top {
+  top: 0;
+  transform-origin: top;
+}
+
+.screen-fx__power--bottom {
+  bottom: 0;
+  transform-origin: bottom;
+}
+
+@keyframes screen-power {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0);
+  }
+}
+
+.screen-fx__line {
+  left: 0;
+  right: 0;
+  top: calc(50% - 1px);
+  height: 3px;
+  background: #f0f4ff;
+  box-shadow: 0 0 10px #f0f4ff, 0 0 26px var(--arc-green);
+  animation: screen-line 600ms steps(6, end) both;
+}
+
+@keyframes screen-line {
+  0% {
+    opacity: 1;
+    transform: scaleX(0.02);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  60% {
+    opacity: 0.8;
+    transform: scaleX(1) scaleY(6);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(60);
+  }
+}
+
+/* Channel switch: a band of static rolls down the screen with a flash of noise (240 ms). */
+.screen-fx__switch {
+  inset: 0;
+  background:
+    repeating-linear-gradient(180deg, rgb(240 244 255 / 0.18) 0 2px, rgb(0 0 0 / 0.35) 2px 5px, rgb(181 194 216 / 0.12) 5px 7px),
+    rgb(16 20 30 / 0.55);
+  animation: screen-switch 240ms steps(4, end) both;
+}
+
+@keyframes screen-switch {
+  0% {
+    opacity: 1;
+    clip-path: inset(0 0 60% 0);
+  }
+  50% {
+    opacity: 0.8;
+    clip-path: inset(30% 0 25% 0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(85% 0 0 0);
+  }
+}
+
+/* The verdict: a screen flash (green-white, 300 ms). */
+.screen-fx__flash {
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgb(240 244 255 / 0.9), rgb(168 255 105 / 0.55) 60%, rgb(168 255 105 / 0.2));
+  animation: screen-flash 320ms steps(4, end) both;
+}
+
+@keyframes screen-flash {
+  0% {
+    opacity: 0.75;
+  }
+  25% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* GAME OVER: signal loss. The picture loses its colour (a grey saturation
+   layer) and flickers with static, then comes back (640 ms). */
+.screen-fx__signal {
+  inset: 0;
+  background: #808080;
+  mix-blend-mode: saturation;
+  animation: screen-desaturate 640ms steps(8, end) both;
+}
+
+.screen-fx__signal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(180deg, rgb(240 244 255 / 0.22) 0 1px, rgb(0 0 0 / 0.4) 1px 4px);
+  mix-blend-mode: normal;
+  animation: screen-static 640ms steps(8, end) both;
+}
+
+@keyframes screen-desaturate {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes screen-static {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 0.3;
+    transform: translateY(6px);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+/* Under reduced motion the monitor does nothing: the picture is simply on. */
+@media (prefers-reduced-motion: reduce) {
+  .screen-fx {
+    display: none;
+  }
+
+  .screen .level:not([hidden]) > * {
+    animation: none;
+  }
+}
+
+/* --- Desktop: the page never scrolls ------------------------------------- */
+
+@media (min-width: 700px) and (min-height: 540px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .cabinet {
+    height: 100dvh;
+  }
+}
+
+/* --- Portrait cabinet: below 700 px wide or 540 px tall ------------------ */
+
+@media (max-width: 699px), (max-height: 539px) {
+  .cabinet {
+    --bezel: 8px;
+    --bezel-top: 30px;
+    --bezel-bottom: 20px;
+    --glass-pad: 4px;
+    --room-pad: 4px;
+    --arc-gutter: 12px;
+    --stage-w: calc(100vw - 2 * var(--bezel) - 2 * var(--glass-pad) - 2 * var(--room-pad));
+    place-items: start center;
+  }
+
+  .cabinet__monitor {
+    border-radius: 16px;
+  }
+
+  .screen {
+    height: auto;
+    min-height: calc(100dvh - var(--bezel-top) - var(--bezel-bottom) - 2 * var(--glass-pad) - 2 * var(--room-pad));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    align-content: start;
+    padding-bottom: 12px;
+    border-radius: 10px;
+  }
+
+  .screen[data-level] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .screen[data-level="title"] {
+    grid-template-areas:
+      "hud"
+      "attract";
+    grid-template-rows: auto minmax(70dvh, 1fr);
+  }
+
+  .screen[data-level="morgue"] {
+    grid-template-areas:
+      "hud"
+      "head"
+      "deck"
+      "status";
+  }
+
+  .screen[data-level="table"] {
+    grid-template-areas:
+      "hud"
+      "head"
+      "side"
+      "crt"
+      "rail"
+      "status";
+  }
+
+  .screen[data-level="jolt"] {
+    grid-template-areas:
+      "hud"
+      "head"
+      "tank"
+      "gate"
+      "rail"
+      "status";
+  }
+
+  .screen[data-level="result"][data-run-status="alive"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "hud"
+      "head"
+      "tank"
+      "info"
+      "rail"
+      "status";
+  }
+
+  .screen[data-level="result"][data-run-status="buried"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "hud"
+      "head"
+      "stone"
+      "tally"
+      "rail"
+      "status";
+  }
+
+  .screen :is(.scene-side, .scene-gate, .scene-info, .scene-tally, .scene-stone) {
+    overflow: visible;
+  }
+
+  .screen-status {
+    white-space: normal;
+  }
+}

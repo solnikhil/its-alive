@@ -16,10 +16,10 @@ import { join } from "node:path";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { formatGenerationText, type RunResponse } from "@its-alive/shared";
+import { formatGenerationText, getCatalogEntry, scorePair, type CatalogEntryId, type RunResponse } from "@its-alive/shared";
 import { RESULT_DELAY_MS, type LevelId } from "../arcade/levels.ts";
 import { SOUND_KEY } from "../arcade/sound.ts";
-import { SCOREBOARD_KEY } from "../game/game.ts";
+import { HIGH_SCORE_KEY, SCOREBOARD_KEY } from "../game/game.ts";
 import type { InProcessFrame } from "../testing/in-process-frame.ts";
 import { openInProcessFrame } from "../testing/in-process-frame.ts";
 import { LabServer, type GenerateScript } from "../testing/lab-server.ts";
@@ -31,6 +31,7 @@ import { PAIR_READY_HINT, PLAY_AGAIN_PROMPT, RunScreen, VERDICT_COMING } from ".
 
 const RUN_SCREEN_CSS = readFileSync(join(import.meta.dirname, "run-screen.css"), "utf8");
 const ARCADE_CSS = readFileSync(join(import.meta.dirname, "../arcade/arcade.css"), "utf8");
+const CABINET_CSS = readFileSync(join(import.meta.dirname, "../arcade/cabinet.css"), "utf8");
 
 interface HappyDomSettings {
   disableIframePageLoading: boolean;
@@ -112,6 +113,13 @@ async function mount(server: LabServer | null): Promise<{ frame: InProcessFrame;
   return { frame, levels };
 }
 
+function pairScore(a: CatalogEntryId, b: CatalogEntryId): number {
+  const entryA = getCatalogEntry(a);
+  const entryB = getCatalogEntry(b);
+  if (entryA === undefined || entryB === undefined) throw new Error("both cards are in the Catalog");
+  return scorePair(entryA, entryB).score;
+}
+
 const shownLevel = (): string | null => document.querySelector("main")?.getAttribute("data-level") ?? null;
 const screenOf = (level: LevelId): HTMLElement => screen.getByTestId(`screen-${level}`);
 const headingOf = (level: LevelId): HTMLElement => within(screenOf(level)).getByTestId("level-heading");
@@ -142,7 +150,18 @@ describe("the title screen", () => {
     expect(tab("title").getAttribute("aria-current")).toBe("step");
     expect(tab("morgue").disabled).toBe(false);
     for (const level of ["table", "jolt", "result"] as const) expect(tab(level).disabled).toBe(true);
-    expect(screen.getByRole("list", { name: "How it works" }).querySelectorAll("li")).toHaveLength(3);
+    expect(headingOf("title").textContent).toBe("IT'S ALIVE!");
+    expect(within(screenOf("title")).getByText("Pick two APIs. Stitch a creature. See if it lives.")).toBeTruthy();
+    expect(screen.getByTestId("press-start").textContent).toBe("Press start");
+  });
+
+  it("presses PRESS START with Enter on the screen's heading", async () => {
+    const user = userEvent.setup();
+    await mount(null);
+    headingOf("title").focus();
+    await user.keyboard("{Enter}");
+    expect(shownLevel()).toBe("morgue");
+    expect(document.activeElement).toBe(headingOf("morgue"));
   });
 
   it("opens LEVEL 1 from the keyboard and moves focus to its heading, with the Deck still operable by keyboard", async () => {
@@ -221,6 +240,13 @@ describe("a Run through the levels", () => {
     });
     expect(screen.getByTestId("scoreboard-alive").textContent).toBe("01");
     expect(JSON.parse(localStorage.getItem(SCOREBOARD_KEY) ?? "null")).toEqual({ alive: 1, buried: 0 });
+    // The score: six checks, the clear and first-try bonuses and 10 x the pair's score, settled as the new high score.
+    const total = 600 + 400 + 300 + 10 * pairScore("usgs-earthquakes", "poetrydb");
+    expect(screen.getByTestId("score-total").getAttribute("data-total")).toBe(String(total));
+    expect(screen.getByTestId("hud-score").textContent).toBe(String(total).padStart(6, "0"));
+    expect(screen.getByTestId("hud-high").textContent).toBe(String(total).padStart(6, "0"));
+    expect(screen.getByTestId("new-high")).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(HIGH_SCORE_KEY) ?? "null")).toBe(total);
 
     // Back to the lab notes without a new Run.
     expect(tab("table").disabled).toBe(false);
@@ -277,8 +303,12 @@ describe("a Run through the levels", () => {
     expect(screen.getByTestId("run-status").textContent).toBe("Died exhuming the data. Press PLAY AGAIN to try another pair.");
     expect(tab("jolt").disabled).toBe(true);
     expect(document.querySelector(".chamber")?.getAttribute("data-shown")).toBe("false");
-    expect(screen.getByTestId("tank-message").textContent).toBe("Nothing woke up in here.");
+    expect(screen.getByTestId("tank-message").textContent).toBe("No signal");
     expect(screen.getByTestId("scoreboard-buried").textContent).toBe("01");
+    // A burial at fetch passed no check: a zero score, no bonus and no new high score.
+    expect(screen.getByTestId("score-total").getAttribute("data-total")).toBe("0");
+    expect(screen.queryByTestId("new-high")).toBeNull();
+    expect(screen.getByTestId("hud-score").textContent).toBe("000000");
     expect(server.bodies("/api/generate")).toEqual([]);
   });
 });
@@ -286,6 +316,7 @@ describe("a Run through the levels", () => {
 describe("the chamber off screen", () => {
   it("stays laid out at full size, transparent, inert and hidden from assistive tech, never display: none", async () => {
     for (const [name, css] of [
+      ["cabinet", CABINET_CSS],
       ["arcade", ARCADE_CSS],
       ["run-screen", RUN_SCREEN_CSS],
     ] as const) {
