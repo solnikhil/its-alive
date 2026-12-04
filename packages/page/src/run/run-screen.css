@@ -133,7 +133,7 @@
   border: 2px dashed var(--lab-bolt);
   background: rgb(255 182 39 / 0.06);
   color: var(--lab-bolt);
-  font-family: var(--lab-font-type);
+  font-family: var(--lab-font-body);
   font-size: 0.85rem;
 }
 
@@ -233,7 +233,7 @@
 
 @media (min-width: 1024px) {
   [data-level="jolt"] .run-screen__creature iframe {
-    min-height: clamp(22rem, 48vh, 36rem);
+    min-height: clamp(22rem, 46vh, 36rem);
   }
 }
 

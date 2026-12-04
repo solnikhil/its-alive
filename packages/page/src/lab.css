@@ -16,8 +16,9 @@
      the arcade face for HUD labels, level titles, tags and buttons. It is
      wide, so it is set small.
    - Special Elite (Apache License 2.0, fonts/SpecialElite-LICENSE.txt), the
-     lab's typewriter for notes on the slab and the Tombstone.
-   Body text stays in the system UI face for legibility.
+     lab's typewriter, used on the Tombstone only.
+   Labels are in the arcade face (0.75rem, never below 0.7rem); sentences
+   stay in the system UI face for legibility.
 
    Colours: every text colour below keeps at least 4.5:1 contrast on
    --lab-bg and --lab-panel. */
@@ -159,7 +160,7 @@ a {
 /* A small arcade label, like a HUD readout. */
 .lab-tag {
   font-family: var(--lab-font-arcade);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   letter-spacing: 0.08em;
   text-transform: uppercase;

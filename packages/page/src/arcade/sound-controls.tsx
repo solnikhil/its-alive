@@ -1,8 +1,8 @@
 // The HUD's sound switches: the speaker (all sound, off until the visitor
 // turns it on) and the music loop. Each is a toggle button with
 // aria-pressed; the state also shows as ON / OFF. Each has its name as its
-// aria-label, since below 640 px only the icon and ON / OFF show
-// (arcade.css).
+// aria-label too; below 640 px the visible name is set in compact system
+// type (arcade.css).
 //
 // Test hooks: sound-toggle, music-toggle (aria-pressed).
 

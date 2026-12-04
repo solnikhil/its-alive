@@ -46,9 +46,9 @@
 .health__text {
   margin: 0;
   color: var(--lab-muted);
-  font-family: var(--lab-font-type);
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
+  font-family: var(--lab-font-arcade);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -215,9 +215,9 @@
 }
 
 .scoreboard__name {
-  font-family: var(--lab-font-type);
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
+  font-family: var(--lab-font-arcade);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 

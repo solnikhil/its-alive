@@ -240,15 +240,24 @@
   font-weight: 700;
 }
 
-/* Six chips, two to a row (three rows). The words ": passed" stay in the
-   text for assistive tech; the tick says it on screen. */
+/* Six chips, one to a row on a phone, two to a row from 480 px. The words
+   ": passed" stay in the text for assistive tech; the tick says it on
+   screen. */
 .alive-badge__checks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* One column below 480 px (30rem, as the Deck's small-screen layout);
+   two from there. */
+@media (min-width: 30rem) {
+  .alive-badge__checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .alive-badge__check {
