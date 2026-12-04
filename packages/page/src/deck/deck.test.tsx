@@ -151,6 +151,53 @@ describe("swiping (R31.3)", () => {
   });
 });
 
+describe("a third pick", () => {
+  it("is labelled Replace B once both slots are full, and announces the changed pair in the live region", async () => {
+    const reported: number[] = [];
+    const user = userEvent.setup();
+    render(<Deck onStart={() => undefined} startDisabled={false} startLabel="Start" onPicksChange={(picks) => reported.push(picks)} />);
+    const pick = screen.getByTestId("deck-pick");
+    expect(pick.textContent).toBe("Pick");
+    await user.click(pick);
+    expect(pick.textContent).toBe("Pick");
+    await user.click(pick);
+    expect(pick.textContent).toBe("Replace B");
+    expect(pick.getAttribute("data-replace")).toBe("true");
+    expect(screen.getByRole("button", { name: "Replace B" })).toBe(pick);
+    await user.click(pick);
+    const slots = within(screen.getByTestId("deck-picks")).getAllByRole("listitem");
+    expect(slots.map((slot) => slot.getAttribute("data-entry-id"))).toEqual([cardAt(0).id, cardAt(2).id]);
+    const notice = screen.getByTestId("deck-notice");
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(notice.textContent).toBe(`Card B is now ${cardAt(2).name}, in place of ${cardAt(1).name}. The pair is ${cardAt(0).name} + ${cardAt(2).name}.`);
+    await user.click(screen.getByRole("button", { name: "Put both back" }));
+    expect(pick.textContent).toBe("Pick");
+    // The pick count, as the run screen hears it: one, two, then none.
+    expect(reported).toEqual([1, 2, 0]);
+  });
+});
+
+describe("a Dead_Card on the slab", () => {
+  it("says DEAD on its face, in its slot and in the pair's title", async () => {
+    const { user, card } = setup();
+    const [dead] = DEAD;
+    const [live] = LIVE;
+    if (dead === undefined || live === undefined) throw new Error("live and dead cards");
+    while (card().getAttribute("data-entry-id") !== dead.card.id) await user.click(screen.getByRole("button", { name: "Skip" }));
+    expect(within(card()).getByTestId("deck-card-dead").textContent).toBe("Dead");
+    await user.click(screen.getByRole("button", { name: "Pick" }));
+    const slotA = within(screen.getByTestId("deck-picks")).getAllByRole("listitem")[0];
+    expect(slotA?.getAttribute("data-dead")).toBe("true");
+    expect(slotA?.textContent).toBe(`Card A: ${dead.card.name}, Dead`);
+    while (card().getAttribute("data-entry-id") !== live.card.id) await user.click(screen.getByRole("button", { name: "Skip" }));
+    await user.click(screen.getByRole("button", { name: "Pick" }));
+    expect(within(screen.getByTestId("deck-picks")).getAllByRole("listitem")[1]?.getAttribute("data-dead")).toBe("false");
+    const pair = screen.getByTestId("pair");
+    expect(within(pair).getAllByTestId("pair-dead").map((tag) => tag.textContent)).toEqual([", Dead"]);
+    expect(within(pair).getByRole("heading").textContent).toBe(`${dead.card.name}, Dead + ${live.card.name}`);
+  });
+});
+
 describe("a duplicate pick (R31.6)", () => {
   it("keeps a single selection of the card and asks for a different one", async () => {
     const { user, card } = setup();

@@ -715,6 +715,13 @@
   outline-color: rgb(180 124 255 / 0.35);
 }
 
+/* The rule above tints the card's stitched seam; keyboard focus still gets
+   the Page's clear amber ring. */
+.arcade .deck-card:focus-visible {
+  outline: 3px solid var(--lab-bolt);
+  outline-offset: 3px;
+}
+
 .arcade .deck-card[data-picked]:not([data-dragging]) {
   box-shadow: 0 0 1.4rem rgb(125 255 106 / 0.35), var(--lab-shadow);
 }
@@ -768,8 +775,9 @@
   box-shadow: 4px 4px 0 var(--lab-ink);
 }
 
-.arcade .pair__score-label {
-  font: 400 0.65rem / 1.4 var(--lab-font-arcade);
+.arcade .pair__score-label,
+.arcade .pair__score-scale {
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
 }
 
 .arcade .pair__score-value {
@@ -797,7 +805,7 @@
 .arcade .game-level,
 .arcade .health__text,
 .arcade .panel__title {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 

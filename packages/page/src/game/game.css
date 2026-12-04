@@ -271,18 +271,33 @@
   gap: 0.4rem 0.9rem;
 }
 
+/* The rank: a square badge, the letter in the pixel font with a hard 2 px
+   shadow (no blur, no tilt) under a small RANK caption, so it reads at a
+   glance. */
 .compat__rank {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 0.3rem;
   grid-row: span 2;
-  width: 3.6rem;
-  height: 3.6rem;
+  width: 4.2rem;
+  height: 4.2rem;
+  margin: 0;
   border-radius: 0.6rem;
   border: 3px solid currentColor;
   background: var(--lab-ink);
-  font: 400 2.4rem / 1 var(--lab-font-display);
-  text-shadow: 0 0 0.6rem currentColor;
-  transform: rotate(-6deg);
+}
+
+.compat__rank-caption {
+  color: var(--lab-muted);
+  font: 400 0.7rem / 1 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.compat__rank-letter {
+  font: 400 1.5rem / 1 var(--lab-font-arcade);
+  text-shadow: 2px 2px 0 color-mix(in srgb, currentColor 35%, #000);
 }
 
 .compat[data-rank="S"] .compat__rank {
@@ -308,8 +323,15 @@
 .compat__title {
   margin: 0;
   color: var(--lab-stitch);
-  font: 700 0.85rem / 1.2 var(--lab-font-mono);
-  letter-spacing: 0.2em;
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.08em;
+}
+
+/* The score's scale and label in the pixel font too. */
+.compat .pair__score-label,
+.compat .pair__score-scale {
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.04em;
 }
 
 /* Ten blocks, like an arcade power bar: the mask cuts the track and its fill alike. */

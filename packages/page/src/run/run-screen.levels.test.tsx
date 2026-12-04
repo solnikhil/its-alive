@@ -156,8 +156,16 @@ describe("the title screen", () => {
     const card = screen.getByTestId("deck-card");
     const first = card.getAttribute("data-entry-id");
     card.focus();
+    expect(within(screenOf("morgue")).getByText("Insert two specimens")).toBeTruthy();
     await user.keyboard("{ArrowRight}");
     expect(screen.getByTestId("deck-picks").querySelector('[data-slot="A"]')?.getAttribute("data-entry-id")).toBe(first);
+    // The prompt and the HUD follow the Deck's picks: no Start experiment until there is one.
+    expect(within(screenOf("morgue")).getByText("Insert one more specimen")).toBeTruthy();
+    expect(screen.getByTestId("run-status").textContent).toContain("Pick one more");
+    await user.keyboard("{ArrowRight}");
+    expect(within(screenOf("morgue")).getByText("Pair ready")).toBeTruthy();
+    expect(screen.getByTestId("run-status").textContent).toBe("Pair ready. Press Start experiment.");
+    expect(screen.getByRole("button", { name: "Start experiment" })).toBeTruthy();
   });
 });
 

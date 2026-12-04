@@ -69,11 +69,21 @@ import "./run-screen.css";
 // ---------------------------------------------------------------------------
 // Pure helpers
 
+/**
+ * What the Morgue asks for, by how many cards are on the slab: Pick and
+ * Skip until there are two, then Start experiment (which shows only then).
+ */
+export function morgueStatus(picks: number): string {
+  if (picks >= 2) return "Pair ready. Press Start experiment.";
+  if (picks === 1) return "One card on the slab. Pick one more: swipe right or press Pick, swipe left or press Skip.";
+  return "Pick two cards: swipe right or press Pick, swipe left or press Skip.";
+}
+
 /** One line describing where the Run is, in the lab's voice. */
 export function describeStatus(state: ControllerState): string {
   switch (state.status) {
     case "idle":
-      return "Pick two cards and press Start experiment.";
+      return morgueStatus(0);
     case "active": {
       const attempt = state.attempt === 0 ? "" : ` (repair ${String(state.attempt)})`;
       const stage: Record<typeof state.stage, string> = {
@@ -102,8 +112,8 @@ export const VERDICT_COMING = "The verdict is coming…";
  * once the result screen has appeared. (The data attributes on the line
  * always carry the controller's own status, Stage and Attempt.)
  */
-export function hudStatus(level: LevelId, state: ControllerState, verdictShown: boolean): string {
-  if (level === "morgue" && state.status !== "active") return describeStatus(INITIAL_STATE);
+export function hudStatus(level: LevelId, state: ControllerState, verdictShown: boolean, picks = 0): string {
+  if (level === "morgue" && state.status !== "active") return morgueStatus(picks);
   // The verdict is the result screen's to announce: until it appears, the HP bar is still filling or flatlining.
   if ((state.status === "alive" || state.status === "buried") && !verdictShown) return VERDICT_COMING;
   // The result screen's heading and certificate or Tombstone say the verdict; the HUD says what to do next.
@@ -138,13 +148,14 @@ export function describePublish(state: ControllerState, publishText: string | nu
   }
 }
 
-/** The arcade prompt under a level's heading, from where the Run is. */
-export function levelPrompt(level: LevelId, state: ControllerState): string | null {
+/** The arcade prompt under a level's heading, from where the Run is and, on the Morgue, how many cards are on the slab. */
+export function levelPrompt(level: LevelId, state: ControllerState, picks = 0): string | null {
   switch (level) {
     case "title":
       return null;
     case "morgue":
-      return "Insert two specimens";
+      if (state.status === "active") return "Experiment under way";
+      return picks >= 2 ? "Pair ready" : picks === 1 ? "Insert one more specimen" : "Insert two specimens";
     case "table":
       return state.status === "active" ? (state.stage === "repair" ? "Revive!" : "Stitching…") : "Lab notes";
     case "jolt":
@@ -230,6 +241,8 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   // --- Levels -------------------------------------------------------------
 
   const [level, setLevel] = useState<LevelId>("title");
+  /** How many cards are on the Deck's slab, as the Deck reports it: the Morgue's prompt and HUD line follow it. */
+  const [picks, setPicks] = useState(0);
   const [visited, setVisited] = useState<ReadonlySet<LevelId>>(FIRST_VISITS);
   const headings = useRef<Headings>({});
   const shown = useRef<LevelId>("title");
@@ -380,7 +393,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         </div>
         <LevelIndicator level={level} visited={visited} onGo={go} />
         <p className="hud__status run-screen__status" data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
-          {hudStatus(level, state, verdictShown)}
+          {hudStatus(level, state, verdictShown, picks)}
         </p>
       </header>
 
@@ -400,8 +413,8 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           }}
         />
 
-        <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state)} promptBlinks intro={<p>{DECK_HINT}</p>}>
-          <Deck onStart={start} onMove={onDeckMove} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start experiment" : "Start another experiment"} current={level === "morgue"} />
+        <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state, picks)} promptBlinks={!running} intro={<p>{DECK_HINT}</p>}>
+          <Deck onStart={start} onMove={onDeckMove} onPicksChange={setPicks} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start experiment" : "Start another experiment"} current={level === "morgue"} />
         </LevelScreen>
 
         <LevelScreen

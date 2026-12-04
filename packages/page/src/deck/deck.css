@@ -281,16 +281,25 @@
   }
 }
 
+/* DEAD, in one form on the card face, in its slot and in the pair's title:
+   a solid violet tag in the pixel font, so a Dead_Card never reads as live. */
+.dead-tag {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  background: var(--lab-dead);
+  color: var(--lab-ink);
+  font: 400 0.75rem / 1.2 var(--lab-font-arcade);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--lab-ink);
+}
+
+/* On the card face, larger and tilted like a toe tag. */
 .deck-card__dead {
   margin: 0;
-  padding: 0.1rem 0.6rem;
-  border: 3px double var(--lab-dead);
-  border-radius: 0.3rem;
-  color: var(--lab-dead);
-  font-family: var(--lab-font-type);
-  font-weight: 700;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
   transform: rotate(7deg);
 }
 
@@ -570,6 +579,25 @@
   color: var(--lab-ink);
 }
 
+/* A Dead_Card on the slab: violet, dashed, with its DEAD tag. */
+.deck__slot[data-dead="true"] {
+  border-style: dashed;
+  border-color: var(--lab-dead);
+  background: rgb(195 164 255 / 0.12);
+  box-shadow: none;
+}
+
+.deck__slot[data-dead="true"] .deck__slot-tag {
+  background: var(--lab-dead);
+}
+
+.deck__slot-dead {
+  flex: none;
+  margin-left: auto;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.7rem;
+}
+
 /* Only right after the pick (data-settled, ../play-once.ts), never again
    when the Morgue is shown again. SLOT_LANDING_MS in deck.tsx. */
 .deck__slot[data-settled="false"]:not([data-entry-id=""]) {
@@ -649,6 +677,17 @@
 
 .pair__plus {
   color: var(--lab-stitch);
+}
+
+.pair__part[data-dead="true"] {
+  color: var(--lab-dead);
+}
+
+.pair__dead {
+  margin-left: 0.45rem;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.7rem;
+  vertical-align: 0.3em;
 }
 
 .pair__meter {

@@ -57,9 +57,11 @@ describe("picking", () => {
     expect(again.notice?.entryId).toBe(DECK_CARDS[0]?.id);
   });
 
-  it("replaces card B with a third pick and clears both picks on put-back", () => {
+  it("replaces card B with a third pick, says so, and clears both picks on put-back", () => {
     const three = run(["pick", "pick", "pick"]);
     expect(three.picks).toEqual([DECK_CARDS[0]?.id, DECK_CARDS[2]?.id]);
+    expect(three.notice).toEqual({ kind: "replaced-b", entryId: DECK_CARDS[2]?.id, replaced: DECK_CARDS[1]?.id });
+    expect(run(["pick", "pick"]).notice).toBeNull();
     const back = reduceDeck(three, { type: "put-back" });
     expect(back).toEqual({ position: three.position, picks: [], notice: null });
   });

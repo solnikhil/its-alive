@@ -22,9 +22,14 @@
 // happens under reduced motion. The top card stays the same element, so
 // keyboard focus stays on it.
 //
-// Test hooks: deck-card (data-entry-id, data-dead), deck-pick, deck-skip,
-// deck-picks, pair-score (data-score), pair-reason, worked-example, start.
-// tools/lib/gate-driver.ts picks cards through them.
+// A Dead_Card says DEAD in the same tag on its face, in its slot and in the
+// pair's title. With both slots full the Pick button reads Replace B, and
+// the notice (a live region) says which card B replaced.
+//
+// Test hooks: deck-card (data-entry-id, data-dead), deck-card-dead,
+// deck-slot-dead, pair-dead, deck-pick (data-replace), deck-skip,
+// deck-picks, deck-notice, pair-score (data-score), pair-reason,
+// worked-example, start. tools/lib/gate-driver.ts picks cards through them.
 
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
 import type { CatalogEntry, CatalogEntryId } from "@its-alive/shared";
@@ -60,6 +65,8 @@ export interface DeckProps {
   readonly initial?: DeckState;
   /** Told of every pick, skip and put-back the visitor makes (the arcade's sound effects). */
   readonly onMove?: (move: Move | "put-back") => void;
+  /** Told how many cards are on the slab (0, 1 or 2) after every pick and put-back, so the level's prompt and the HUD can say what to do next. */
+  readonly onPicksChange?: (picks: number) => void;
   /** Whether the Deck's level is on screen: a slot's landing animation plays right after a pick, never again on a later showing. Default true. */
   readonly current?: boolean;
 }
@@ -77,10 +84,24 @@ function nameOf(id: CatalogEntryId): string {
   return DECK_CARDS.find((card) => card.id === id)?.name ?? id;
 }
 
-/** The lab's words for the notice under the picks. */
+/** The lab's words for the notice under the picks, announced through its live region. */
 export function describeNotice(state: DeckState): string | null {
-  if (state.notice === null) return null;
-  return `${nameOf(state.notice.entryId)} is already on the slab. Pick a different card for the other side.`;
+  const { notice } = state;
+  if (notice === null) return null;
+  if (notice.kind === "replaced-b") {
+    const [a] = state.picks;
+    return `Card B is now ${nameOf(notice.entryId)}, in place of ${nameOf(notice.replaced)}. The pair is ${a === undefined ? "" : `${nameOf(a)} + `}${nameOf(notice.entryId)}.`;
+  }
+  return `${nameOf(notice.entryId)} is already on the slab. Pick a different card for the other side.`;
+}
+
+/** The Pick button's words: once both slots are full, a pick replaces card B. */
+export function pickLabel(picks: number): string {
+  return picks >= 2 ? "Replace B" : "Pick";
+}
+
+function isDead(id: CatalogEntryId): boolean {
+  return DECK_CARDS.find((card) => card.id === id)?.alive === false;
 }
 
 /** "07 / 15". */
@@ -93,19 +114,26 @@ export type Move = "pick" | "skip";
 /** One specimen slot: its letter and the picked card's name, filled once a card is in it. It lands with a flip only right after the pick. */
 function DeckSlot({ slot, id, current }: { slot: "A" | "B"; id: CatalogEntryId | undefined; current: boolean }): ReactElement {
   const settled = usePlayOnce({ key: id ?? "", active: current && id !== undefined, durationMs: SLOT_LANDING_MS, playOnMount: false });
+  const dead = id !== undefined && isDead(id);
   return (
-    <li className="deck__slot" data-slot={slot} data-entry-id={id ?? ""} data-settled={settled ? "true" : "false"}>
+    <li className="deck__slot" data-slot={slot} data-entry-id={id ?? ""} data-dead={dead ? "true" : "false"} data-settled={settled ? "true" : "false"}>
       <span className="deck__slot-tag">
         <span className="lab-sr-only">Card </span>
         {slot}
         <span className="lab-sr-only">: </span>
       </span>
       <span className="deck__slot-name">{id === undefined ? "pick a card" : nameOf(id)}</span>
+      {dead ? (
+        <span className="deck__slot-dead dead-tag" data-testid="deck-slot-dead">
+          <span className="lab-sr-only">, </span>
+          Dead
+        </span>
+      ) : null}
     </li>
   );
 }
 
-export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DECK, onMove, current = true }: DeckProps): ReactElement {
+export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DECK, onMove, onPicksChange, current = true }: DeckProps): ReactElement {
   const [state, dispatch] = useReducer(reduceDeck, initial);
   const reduced = useReducedMotion();
   const [leaving, setLeaving] = useState<Leaving | null>(null);
@@ -117,14 +145,16 @@ export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DEC
   const move = useCallback(
     (type: Move, fromX = 0) => {
       const before = topCard(state);
-      const after = topCard(reduceDeck(state, { type }));
+      const nextState = reduceDeck(state, { type });
+      const after = topCard(nextState);
       dispatch({ type });
       onMove?.(type);
+      if (nextState.picks.length !== state.picks.length) onPicksChange?.(nextState.picks.length);
       if (after.id === before.id) return;
       setDeals((n) => n + 1);
       if (!reduced) setLeaving((last) => ({ card: before, direction: type, fromX, n: (last?.n ?? 0) + 1 }));
     },
-    [state, reduced, onMove],
+    [state, reduced, onMove, onPicksChange],
   );
 
   // The flying copy leaves on its own animationend; this is the backstop for engines that send none.
@@ -160,9 +190,9 @@ export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DEC
               />
             )}
           </div>
-          <button type="button" className="deck__button deck__button--pick" data-testid="deck-pick" aria-keyshortcuts="ArrowRight" onClick={() => { move("pick"); }}>
+          <button type="button" className="deck__button deck__button--pick" data-testid="deck-pick" data-replace={state.picks.length >= 2 ? "true" : "false"} aria-keyshortcuts="ArrowRight" onClick={() => { move("pick"); }}>
             <span className="deck__button-icon" aria-hidden="true" />
-            Pick
+            {pickLabel(state.picks.length)}
           </button>
         </div>
 
@@ -194,6 +224,7 @@ export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DEC
                 onClick={() => {
                   dispatch({ type: "put-back" });
                   onMove?.("put-back");
+                  onPicksChange?.(0);
                 }}
               >
                 Put both back
@@ -315,7 +346,7 @@ function DeckCard({ card, position, picked, deal, dealt, move }: DeckCardProps):
       <div className="deck-card__top">
         <p className="deck-card__count lab-tag">{`Specimen ${specimenNumber(position)}`}</p>
         {dead ? (
-          <p className="deck-card__dead" data-testid="deck-card-dead">
+          <p className="deck-card__dead dead-tag" data-testid="deck-card-dead">
             Dead
           </p>
         ) : (
@@ -361,6 +392,21 @@ function FlyingCard({ leaving, onDone }: { leaving: Leaving; onDone: () => void 
   );
 }
 
+/** One card's name in the pair's title, marked DEAD when it is a Dead_Card. */
+function PairPart({ card }: { card: CatalogEntry }): ReactElement {
+  return (
+    <span className="pair__part" data-dead={card.alive ? "false" : "true"}>
+      {card.name}
+      {card.alive ? null : (
+        <span className="pair__dead dead-tag" data-testid="pair-dead">
+          <span className="lab-sr-only">, </span>
+          Dead
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** The two cards, their Pair score and rank, the reason, and the Worked_Example (the actions sit above it, under the slots). */
 function PairPanel({ summary }: { summary: PairSummary }): ReactElement {
   const gauge = useRef<HTMLDivElement | null>(null);
@@ -371,13 +417,16 @@ function PairPanel({ summary }: { summary: PairSummary }): ReactElement {
   return (
     <section className="pair" data-testid="pair" aria-label="Your pair">
       <h3 className="pair__title">
-        <span className="pair__part">{summary.a.name}</span>
+        <PairPart card={summary.a} />
         <span className="pair__plus"> + </span>
-        <span className="pair__part">{summary.b.name}</span>
+        <PairPart card={summary.b} />
       </h3>
       <div className="pair__meter compat" data-testid="compat" data-rank={rank}>
         <p className="compat__rank" data-testid="compat-rank" aria-label={`Rank ${rank}`}>
-          {rank}
+          <span className="compat__rank-caption" aria-hidden="true">
+            Rank
+          </span>
+          <span className="compat__rank-letter">{rank}</span>
         </p>
         <div className="compat__readout">
           <p className="compat__title" aria-hidden="true">

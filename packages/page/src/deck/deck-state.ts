@@ -9,8 +9,8 @@
 // Picks: the first pick is card A, the second card B. Picking a card that
 // is already picked keeps the single selection of it and asks for a
 // different card (R31.6). With two picks, a third pick replaces card B, so
-// the visitor can change their mind without starting over; Put back clears
-// both picks.
+// the visitor can change their mind without starting over, and the notice
+// says so (the Deck announces it); Put back clears both picks.
 //
 // With two different picks, `pairSummary` gives what the Deck shows before
 // Start (R31.5): the shared Pair_Scorer's score and reason, and, for two
@@ -21,11 +21,14 @@ import { CATALOG, getWorkedExample, scorePair, type CatalogEntry, type CatalogEn
 /** The cards, in Catalog order: twelve Live_Cards and three Dead_Cards. */
 export const DECK_CARDS: readonly CatalogEntry[] = CATALOG;
 
-/** Why the Deck asks for something: the visitor picked a card already picked (R31.6). */
-export interface DeckNotice {
-  readonly kind: "already-picked";
-  readonly entryId: CatalogEntryId;
-}
+/**
+ * What the Deck tells the visitor: they picked a card already picked
+ * (R31.6), or a third pick replaced card B (`entryId` is the new card B,
+ * `replaced` the one it put back).
+ */
+export type DeckNotice =
+  | { readonly kind: "already-picked"; readonly entryId: CatalogEntryId }
+  | { readonly kind: "replaced-b"; readonly entryId: CatalogEntryId; readonly replaced: CatalogEntryId };
 
 export interface DeckState {
   /** Index into DECK_CARDS of the card on top. */
@@ -61,9 +64,10 @@ export function reduceDeck(state: DeckState, action: DeckAction): DeckState {
       if (state.picks.includes(card.id)) {
         return { position: next(state.position), picks: state.picks, notice: { kind: "already-picked", entryId: card.id } };
       }
-      const [a] = state.picks;
+      const [a, b] = state.picks;
       const picks = a === undefined ? [card.id] : [a, card.id];
-      return { position: next(state.position), picks, notice: null };
+      const notice: DeckNotice | null = b === undefined ? null : { kind: "replaced-b", entryId: card.id, replaced: b };
+      return { position: next(state.position), picks, notice };
     }
   }
 }

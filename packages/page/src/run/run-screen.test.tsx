@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus, playCheckBlips, playVerdictCue, reviveOf } from "./run-screen.tsx";
+import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus, levelPrompt, morgueStatus, playCheckBlips, playVerdictCue, reviveOf } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -88,7 +88,7 @@ describe("reviveOf", () => {
 
 describe("describeStatus and describePublish", () => {
   const cases: [ControllerState, string][] = [
-    [{ status: "idle" }, "Pick two cards and press Start experiment."],
+    [{ status: "idle" }, "Pick two cards: swipe right or press Pick, swipe left or press Skip."],
     [{ status: "active", stage: "generate", attempt: 0, runId: "r", ...clock }, "The model is writing the creature…"],
     [{ status: "active", stage: "check", attempt: 2, runId: "r", ...clock }, "Checking whether it lives (repair 2)…"],
     [{ status: "alive", runId: "r", attempt: 1, endedAt: 9, expectedResult: [], publish: "published", ...clock }, "IT'S ALIVE! It passed all six checks on attempt 2."],
@@ -130,6 +130,24 @@ describe("the verdict's sound", () => {
     playVerdictCue(sound, buriedAt4);
     playVerdictCue(sound, { status: "idle" });
     expect(calls).toEqual(["play alive", "play gameover"]);
+  });
+});
+
+describe("the Morgue's prompt and HUD line", () => {
+  it("asks for Pick and Skip until two cards are on the slab, and names Start experiment only once it is there", () => {
+    const idle: ControllerState = { status: "idle" };
+    expect([0, 1, 2].map((picks) => levelPrompt("morgue", idle, picks))).toEqual(["Insert two specimens", "Insert one more specimen", "Pair ready"]);
+    expect(hudStatus("morgue", idle, false, 0)).not.toContain("Start experiment");
+    expect(hudStatus("morgue", idle, false, 1)).not.toContain("Start experiment");
+    expect(hudStatus("morgue", idle, false, 1)).toContain("Pick one more");
+    expect(hudStatus("morgue", idle, false, 2)).toBe("Pair ready. Press Start experiment.");
+    expect(morgueStatus(2)).toBe("Pair ready. Press Start experiment.");
+  });
+
+  it("says a Run is under way instead of asking for specimens while one runs", () => {
+    const active: ControllerState = { status: "active", stage: "generate", attempt: 0, runId: "r", ...clock };
+    expect(levelPrompt("morgue", active, 2)).toBe("Experiment under way");
+    expect(hudStatus("morgue", active, false, 2)).toBe("The model is writing the creature…");
   });
 });
 
