@@ -24,7 +24,8 @@
    tank fits under them. */
 @media (min-width: 640px) {
   .health {
-    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    /* Wide enough for "6 / 6 checks: full health" on one line. */
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
     align-items: center;
     gap: 0.4rem 1rem;
   }
@@ -33,6 +34,11 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.3rem;
+  }
+
+  /* The full-health line is short and fixed; a flatline names its check and may wrap. */
+  .health[data-health="full"] .health__text {
+    white-space: nowrap;
   }
 }
 
