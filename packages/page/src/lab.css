@@ -1,13 +1,22 @@
-/* The lab's look: one theme for the Page outside the Locked_Frame.
-   Component styles sit beside their components (deck/, panels/, verdict/,
-   run/, credits/).
+/* The lab's look: one theme for the Page outside the Locked_Frame. Since
+   4 Dec 2026 the theme is the Monster Lab Arcade: a retro arcade cabinet
+   running a mad-scientist lab game. A dark CRT screen with scanlines and a
+   vignette (arcade/arcade.css), phosphor green first, electric violet
+   second, amber for warnings and scores, blood red only for GAME OVER;
+   hard corners and chunky 2-4 px frames.
+   Component styles sit beside their components (arcade/, deck/, panels/,
+   verdict/, run/, credits/).
 
    Fonts are self-hosted from ./fonts (the app's Content-Security-Policy
    allows fonts from the app's own origin only):
    - Creepster (SIL Open Font License 1.1, fonts/Creepster-OFL.txt), the
-     display face, used only at large sizes: the wordmark and the verdicts.
+     display face, used only at large sizes: the wordmark, card names and
+     the verdict stamps.
+   - Press Start 2P (SIL Open Font License 1.1, fonts/PressStart2P-OFL.txt),
+     the arcade face for HUD labels, level titles, tags and buttons. It is
+     wide, so it is set small.
    - Special Elite (Apache License 2.0, fonts/SpecialElite-LICENSE.txt), the
-     lab's typewriter for labels, tags and the Tombstone.
+     lab's typewriter for notes on the slab and the Tombstone.
    Body text stays in the system UI face for legibility.
 
    Colours: every text colour below keeps at least 4.5:1 contrast on
@@ -29,25 +38,39 @@
   src: url("./fonts/special-elite-latin.woff2") format("woff2");
 }
 
+@font-face {
+  font-family: "Press Start 2P";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/press-start-2p-latin.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
-  --lab-ink: #050a07;
-  --lab-bg: #0a110d;
-  --lab-bg-deep: #050906;
-  --lab-panel: #121d17;
-  --lab-panel-deep: #0c1510;
-  --lab-panel-raised: #18271f;
-  --lab-panel-dead: #1a1720;
-  --lab-line: #2b4436;
-  --lab-line-bright: #3f6650;
-  --lab-text: #e8f5e9;
-  --lab-muted: #a3bcad;
+  --lab-ink: #020403;
+  --lab-bg: #060a08;
+  --lab-bg-deep: #020403;
+  --lab-panel: #0c1410;
+  --lab-panel-deep: #08100c;
+  --lab-panel-raised: #12201a;
+  --lab-panel-dead: #140f1f;
+  --lab-line: #1f3d2c;
+  --lab-line-bright: #2f6c48;
+  --lab-text: #e6ffe9;
+  --lab-muted: #9fc4ac;
+  /* Phosphor green: the screen's own colour. */
   --lab-alive: #7dff6a;
-  --lab-alive-deep: #2e9b3f;
-  --lab-bolt: #ffd84a;
-  --lab-dead: #c3b3df;
-  --lab-danger: #ff9a86;
-  --lab-stitch: #e7d7b5;
+  --lab-alive-deep: #239a3a;
+  /* Electric violet: the second colour, and the dead cards. */
+  --lab-violet: #b47cff;
+  --lab-dead: #c3a4ff;
+  /* Amber: scores, warnings and the current step. */
+  --lab-bolt: #ffb627;
+  --lab-danger: #ffb054;
+  /* Blood red: GAME OVER only. */
+  --lab-blood: #ff3b46;
+  --lab-stitch: #cdb2ff;
   --lab-stone: #59645e;
   --lab-stone-light: #8d9a93;
   --lab-cute: #ffa8d9;
@@ -55,20 +78,23 @@
   --lab-absurd: #ffd166;
 
   --lab-font-display: "Creepster", Impact, "Arial Black", system-ui, sans-serif;
+  --lab-font-arcade: "Press Start 2P", ui-monospace, "Courier New", monospace;
   --lab-font-type: "Special Elite", "Courier New", Courier, ui-monospace, monospace;
   --lab-font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --lab-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* The Page's one content column and its spacing scale (layout tidy-up,
-     4 Dec 2026): every section of the run screen shares these edges; the
-     section gap sits between sections, the inner gap inside them. */
+  /* The Page's one content column and its spacing scale: every section of
+     the run screen shares these edges; the section gap sits between
+     sections, the inner gap inside them. */
   --lab-page-max: 72rem;
   --lab-page-pad: 1rem;
   --lab-space-section: 2rem;
   --lab-space-inner: 1rem;
 
-  --lab-radius: 0.9rem;
-  --lab-shadow: 0 0.6rem 1.8rem rgb(0 0 0 / 0.5);
+  /* Hard corners and chunky pixel frames. */
+  --lab-radius: 0;
+  --lab-frame: 3px;
+  --lab-shadow: 6px 6px 0 rgb(0 0 0 / 0.85);
   --lab-glow: 0 0 1.2rem rgb(125 255 106 / 0.35);
 }
 
@@ -96,12 +122,11 @@ body {
 
 body {
   min-height: 100vh;
-  /* The lab at night: a green lamp glow from above over faint graph paper. */
+  /* The CRT's glass: a phosphor glow at the centre, darker at the edges.
+     The scanlines and vignette over it are arcade/arcade.css. */
   background:
-    radial-gradient(ellipse 70rem 32rem at 50% -6rem, rgb(125 255 106 / 0.13), transparent 70%),
-    radial-gradient(ellipse 40rem 30rem at 100% 40%, rgb(169 188 255 / 0.06), transparent 70%),
-    repeating-linear-gradient(0deg, rgb(125 255 106 / 0.035) 0 1px, transparent 1px 2rem),
-    repeating-linear-gradient(90deg, rgb(125 255 106 / 0.035) 0 1px, transparent 1px 2rem),
+    radial-gradient(ellipse 80rem 40rem at 50% 0, rgb(125 255 106 / 0.09), transparent 70%),
+    radial-gradient(ellipse 50rem 40rem at 100% 60%, rgb(180 124 255 / 0.07), transparent 70%),
     var(--lab-bg);
   background-attachment: fixed;
 }
@@ -130,11 +155,12 @@ a {
   color: var(--lab-bolt);
 }
 
-/* A small typewritten label, like a specimen tag. */
+/* A small arcade label, like a HUD readout. */
 .lab-tag {
-  font-family: var(--lab-font-type);
-  font-size: 0.8rem;
-  letter-spacing: 0.14em;
+  font-family: var(--lab-font-arcade);
+  font-size: 0.6rem;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--lab-muted);
 }
