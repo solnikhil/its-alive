@@ -10,7 +10,7 @@ The Page plays like a retro arcade game, the Monster Lab Arcade, one screen at a
 - **Level 1, the Morgue:** swipe or press Pick and Skip through the deck. Two picks show the pair's COMPATIBILITY meter and rank, the reason and a worked example; Start experiment and Put both back sit right under the two picked slots.
 - **Level 2, the operating table:** the REQUIREMENTS, DESIGN and CODE panels filling as the model writes, then where each input came from (live or fossil, with its fetch time in UTC) with its credit link. A failed attempt earns a REVIVE, up to two repairs.
 - **Level 3, the jolt:** the creature wakes in the locked frame while a six-segment HP bar fills, one segment per passed check.
-- **Result:** STAGE CLEAR with the ALIVE certificate and the creature still playable beside it (below it on narrow screens), or GAME OVER with the tombstone's stage, failed check and full error. PLAY AGAIN returns to Level 1, and the level indicator takes you back to a finished Run's lab notes.
+- **Result:** STAGE CLEAR with the ALIVE certificate naming the pair that came alive and the creature still playable beside it (below it on narrow screens), or GAME OVER with a tombstone for the pair: how it died in the lab's words, which input or check failed, and the full error. PLAY AGAIN returns to Level 1, and the level indicator takes you back to a finished Run's lab notes.
 
 Sound is synthesized in your browser with the Web Audio API (a chiptune loop and effects, no audio files). It starts off; the speaker in the HUD turns on the effects, the music loop has its own switch, and both choices are remembered in this browser. Under `prefers-reduced-motion` nothing blinks or moves.
 
@@ -18,7 +18,7 @@ Sound is synthesized in your browser with the Web Audio API (a chiptune loop and
 
 ### Not built yet
 
-The shared Gallery and Graveyard were cut for the deadline and are future work. Every finished Run is still saved by the Server (ALIVE creatures as replayable Bundles, buried ones as Tombstones), but there is no page to browse them yet: `/api/gallery` and `/api/graveyard` answer `501 not-implemented`. The "Published to the Gallery" and "Published to the Graveyard" messages after a Run mean it was saved, not that it can be viewed. Reporting a creature (`/api/report`) is not built either.
+The shared Gallery and Graveyard were cut for the deadline and are future work. Every finished Run is still saved by the Server (ALIVE creatures as replayable Bundles, buried ones as Tombstones), but there is no page to browse them yet: `/api/gallery` and `/api/graveyard` answer `501 not-implemented`. The "Filed in the lab's records" badge after a Run means it was saved, not that it can be viewed. Reporting a creature (`/api/report`) is not built either.
 
 ## How this was built
 
