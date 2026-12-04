@@ -95,20 +95,26 @@
   box-shadow: 0 0 0.6rem rgb(125 255 106 / 0.45);
 }
 
-.health[data-health="full"] .health__segment {
+/* The fill and the flatline play once, the first time the verdict is on
+   screen (data-settled, health-bar.tsx HEALTH_FILL_MS); a later showing
+   draws the settled bar. */
+.health[data-health="full"][data-settled="false"] .health__segment {
   animation: health-fill 0.4s ease-out both;
 }
 
-.health[data-health="full"] .health__segment:nth-child(2) { animation-delay: 0.2s; }
-.health[data-health="full"] .health__segment:nth-child(3) { animation-delay: 0.4s; }
-.health[data-health="full"] .health__segment:nth-child(4) { animation-delay: 0.6s; }
-.health[data-health="full"] .health__segment:nth-child(5) { animation-delay: 0.8s; }
-.health[data-health="full"] .health__segment:nth-child(6) { animation-delay: 1s; }
+.health[data-health="full"][data-settled="false"] .health__segment:nth-child(2) { animation-delay: 0.2s; }
+.health[data-health="full"][data-settled="false"] .health__segment:nth-child(3) { animation-delay: 0.4s; }
+.health[data-health="full"][data-settled="false"] .health__segment:nth-child(4) { animation-delay: 0.6s; }
+.health[data-health="full"][data-settled="false"] .health__segment:nth-child(5) { animation-delay: 0.8s; }
+.health[data-health="full"][data-settled="false"] .health__segment:nth-child(6) { animation-delay: 1s; }
 
 .health__segment[data-segment="flatline"] {
   border-color: var(--lab-danger);
   background: rgb(255 154 134 / 0.22);
   color: var(--lab-danger);
+}
+
+.health[data-settled="false"] .health__segment[data-segment="flatline"] {
   animation: health-drop 0.6s ease-out both;
 }
 

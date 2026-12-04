@@ -26,7 +26,7 @@ import { LabServer, type GenerateScript } from "../testing/lab-server.ts";
 import { SAMPLE_A, SAMPLE_B, SECOND_A, SECOND_B, fixture } from "../testing/run-facts.ts";
 import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { RunScreen } from "./run-screen.tsx";
+import { RunScreen, VERDICT_COMING } from "./run-screen.tsx";
 
 const RUN_SCREEN_CSS = readFileSync(join(import.meta.dirname, "run-screen.css"), "utf8");
 const ARCADE_CSS = readFileSync(join(import.meta.dirname, "../arcade/arcade.css"), "utf8");
@@ -174,12 +174,18 @@ describe("a Run through the levels", () => {
     // The verdict lands on LEVEL 3, where the HP bar fills, and the result follows.
     expect(shownLevel()).toBe("jolt");
     expect(screen.getByTestId("health-bar").getAttribute("data-health")).toBe("full");
+    // The verdict is the result screen's to announce: not yet in the HUD, the scoreboard or a celebration.
+    expect(screen.getByTestId("run-status").textContent).toBe(VERDICT_COMING);
+    expect(screen.getByTestId("scoreboard-alive").textContent).toBe("00");
+    expect(screen.queryByTestId("celebration")).toBeNull();
     act(() => {
       frame.clock.advance(RESULT_DELAY_MS);
     });
     await waitFor(() => {
       expect(levels.at(-1)).toBe("result");
     });
+    expect(screen.getByTestId("celebration")).toBeTruthy();
+    expect(screen.getByTestId("run-status").textContent).toBe("IT'S ALIVE! It passed all six checks on attempt 1.");
     // In process the whole generation can land in one React commit, so LEVEL 2
     // may never be drawn here; the Run still showed it (its tab is open).
     expect(levels.filter((level) => level !== "table")).toEqual(["title", "morgue", "jolt", "result"]);

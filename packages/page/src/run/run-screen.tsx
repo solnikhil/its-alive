@@ -91,13 +91,19 @@ export function describeStatus(state: ControllerState): string {
   }
 }
 
+/** The run-status line between a verdict landing and the result screen. */
+export const VERDICT_COMING = "The verdict is coming…";
+
 /**
  * The HUD's run-status line. On the Morgue, between Runs, it says what to do
- * rather than repeating the last Run's verdict. (The data attributes on the
- * line always carry the controller's own status, Stage and Attempt.)
+ * rather than repeating the last Run's verdict; a verdict shows here only
+ * once the result screen has appeared. (The data attributes on the line
+ * always carry the controller's own status, Stage and Attempt.)
  */
-export function hudStatus(level: LevelId, state: ControllerState): string {
+export function hudStatus(level: LevelId, state: ControllerState, verdictShown: boolean): string {
   if (level === "morgue" && state.status !== "active") return describeStatus(INITIAL_STATE);
+  // The verdict is the result screen's to announce: until it appears, the HP bar is still filling or flatlining.
+  if ((state.status === "alive" || state.status === "buried") && !verdictShown) return VERDICT_COMING;
   return describeStatus(state);
 }
 
@@ -129,7 +135,8 @@ export function levelPrompt(level: LevelId, state: ControllerState): string | nu
     case "table":
       return state.status === "active" ? (state.stage === "repair" ? "Revive!" : "Stitching…") : "Lab notes";
     case "jolt":
-      return state.status === "active" ? "Jolt!" : state.status === "alive" ? "Full health" : state.status === "buried" ? "Flatline" : null;
+      // Once the verdict lands the HP bar says it, after its fill has finished (health-bar.tsx).
+      return state.status === "active" ? "Jolt!" : null;
     case "result":
       // The heading alone says STAGE CLEAR or GAME OVER.
       return null;
@@ -209,10 +216,48 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   const resultTimer = useRef<unknown>(null);
   const { clock } = environment;
 
-  const go = useCallback((next: LevelId) => {
-    setLevel(next);
-    setVisited((before) => (before.has(next) ? before : new Set([...before, next])));
-  }, []);
+  // --- The verdict's announcement -----------------------------------------
+  //
+  // A verdict is announced when the result screen first shows it, after the
+  // HP bar on LEVEL 3: then the HUD's status line says it, the scoreboard
+  // counts it and the celebration plays. It stays announced for the session.
+  // Both happen in the handlers that move the screen (go, start), never in
+  // an effect.
+
+  /** The session on screen, for the handlers. */
+  const current = useRef<RunSession | null>(null);
+  const [announced, setAnnounced] = useState<RunSession | null>(null);
+  const scores = environment.scores ?? null;
+  const [board, setBoard] = useState<ScoreboardCounts>(() => readScoreboard(scores));
+  const counted = useRef<RunSession | null>(null);
+
+  /** Counts a session's verdict on the scoreboard, once. */
+  const count = useCallback(
+    (which: RunSession | null) => {
+      if (which === null || counted.current === which) return;
+      const status = which.snapshot().controller.status;
+      if (status !== "alive" && status !== "buried") return;
+      counted.current = which;
+      setBoard(recordVerdict(scores, status));
+    },
+    [scores],
+  );
+
+  const go = useCallback(
+    (next: LevelId) => {
+      setLevel(next);
+      setVisited((before) => (before.has(next) ? before : new Set([...before, next])));
+      const which = current.current;
+      if (next === "result" && which !== null) {
+        const status = which.snapshot().controller.status;
+        if (status === "alive" || status === "buried") {
+          setAnnounced(which);
+          count(which);
+        }
+      }
+    },
+    [count],
+  );
 
   const clearResultTimer = useCallback(() => {
     if (resultTimer.current !== null) clock.clearTimer(resultTimer.current);
@@ -270,26 +315,21 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
             go(level);
           }
         });
+        // A Run started before the last one's result screen appeared still counts the last verdict.
+        count(current.current);
+        current.current = next;
         setSession(next);
         next.start(pair);
       });
     },
-    [environment, host, running, engine, clearResultTimer, go],
+    [environment, host, running, engine, clearResultTimer, go, count],
   );
 
   const state = snapshot.controller;
   const publish = describePublish(state, snapshot.publishText);
 
-  // The scoreboard counts each session's verdict once, when it lands.
-  const scores = environment.scores ?? null;
-  const [board, setBoard] = useState<ScoreboardCounts>(() => readScoreboard(scores));
-  const counted = useRef<RunSession | null>(null);
   const verdict = state.status === "alive" || state.status === "buried" ? state.status : null;
-  useEffect(() => {
-    if (session === null || verdict === null || counted.current === session) return;
-    counted.current = session;
-    setBoard(recordVerdict(scores, verdict));
-  }, [session, verdict, scores]);
+  const verdictShown = verdict !== null && session !== null && announced === session;
 
   const onDeckMove = useCallback(
     (move: "pick" | "skip" | "put-back") => {
@@ -311,7 +351,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         </div>
         <LevelIndicator level={level} visited={visited} onGo={go} />
         <p className="hud__status run-screen__status" data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
-          {hudStatus(level, state)}
+          {hudStatus(level, state, verdictShown)}
         </p>
       </header>
 
@@ -356,7 +396,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           prompt={levelPrompt("jolt", state)}
           intro={<p>The creature wakes in the locked frame below, with no network. Six checks decide whether it lives, and each one it passes fills a bar of HP. When the checks are done, the verdict lands.</p>}
         >
-          <HealthBar state={state} />
+          <HealthBar state={state} current={level === "jolt"} />
         </LevelScreen>
 
         <LevelScreen id="result" current={level === "result"} headingRef={headingRef("result")} title={resultTitle(state)} prompt={levelPrompt("result", state)} tone={verdict}>
@@ -414,7 +454,8 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         </section>
       </section>
 
-      {state.status === "alive" ? <Celebration key={state.runId} clock={environment.clock} /> : null}
+      {/* Plays once, when the result screen first shows a living creature, and then leaves the page (it stays mounted, empty, so a revisit does not replay it). */}
+      {state.status === "alive" && verdictShown ? <Celebration key={state.runId} clock={environment.clock} /> : null}
 
       <CreditsFooter />
     </main>
