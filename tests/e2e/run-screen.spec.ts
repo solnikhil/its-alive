@@ -6,12 +6,12 @@
 // (tools/lib/gate-driver.ts, which picks the two cards through the Deck) and
 // read by the gate's own reader
 // (tools/lib/gate.ts readObservation), so this spec checks the gate script's
-// browser half against the screen. A third test checks the Panels' layout at
-// 1,024 and 1,023 px (R32.1). Since the Monster Lab Arcade (4 Dec 2026) the
-// Page shows one level at a time: the driver presses PRESS START and waits
-// for the result screen, and the specs go back to LEVEL 2 through the level
-// indicator (showLevel) to read the Panels, so the layout test plays a Run
-// first.
+// browser half against the screen. A third test checks the cabinet's 16:9
+// screen at 1,280 x 800 with no page scroll and the CRT's one document per
+// tab. The Page shows one scene at a time: the driver presses PRESS START
+// and waits for the result screen, and the specs go back to LEVEL 2 through
+// the level markers (showLevel) to read the documents, so the layout test
+// plays a Run first.
 //
 // What is real and what is played:
 //
@@ -74,31 +74,26 @@ async function playGenerations(page: Page, creatures: readonly string[]): Promis
   return bodies;
 }
 
-test("the three Panels sit side by side from 1,024 px wide and stack below it (R32.1)", async ({ page, baseURL }) => {
+test("the cabinet's screen is 16:9 inside the viewport with no page scroll, and the CRT shows one document per tab", async ({ page, baseURL }) => {
   test.setTimeout(RUN_WAIT_MS + 30_000);
-  const boxes = async (): Promise<{ x: number; y: number; width: number }[]> =>
-    Promise.all(
-      ["requirements", "design", "code"].map(async (section) => {
-        const box = await page.getByTestId(`panel-${section}`).boundingBox();
-        if (box === null) throw new Error(`panel-${section} is not drawn`);
-        return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width) };
-      }),
-    );
-  // The Panels are LEVEL 2's: play a Run, then go back to its lab notes.
-  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // The documents are LEVEL 2's: play a Run, then go back to its lab notes.
   await playGenerations(page, [fixture("good")]);
   await runPairOnScreen(page, `${baseURL ?? ""}/`, PAIR, { waitMs: RUN_WAIT_MS });
-  await showLevel(page, "table");
-  const wide = await boxes();
-  expect(new Set(wide.map((box) => box.y)).size).toBe(1);
-  expect(wide[0]?.x).toBeLessThan(wide[1]?.x ?? 0);
-  expect(wide[1]?.x).toBeLessThan(wide[2]?.x ?? 0);
+  const screen = await page.locator("main").boundingBox();
+  if (screen === null) throw new Error("the screen is not drawn");
+  expect(Math.abs(screen.width / screen.height - 16 / 9)).toBeLessThan(0.01);
+  expect(screen.x).toBeGreaterThanOrEqual(0);
+  expect(screen.y + screen.height).toBeLessThanOrEqual(800);
+  const scroll = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
+  expect(scroll).toEqual([1280, 800]);
 
-  await page.setViewportSize({ width: 1023, height: 900 });
-  const narrow = await boxes();
-  expect(new Set(narrow.map((box) => box.x)).size).toBe(1);
-  expect(narrow[0]?.y).toBeLessThan(narrow[1]?.y ?? 0);
-  expect(narrow[1]?.y).toBeLessThan(narrow[2]?.y ?? 0);
+  await showLevel(page, "table");
+  for (const section of ["requirements", "design", "code"] as const) {
+    await page.getByRole("tab", { name: section.toUpperCase() }).click();
+    await expect(page.getByTestId(`panel-${section}-text`)).toBeVisible();
+    for (const other of ["requirements", "design", "code"].filter((name) => name !== section)) await expect(page.getByTestId(`panel-${other}-text`)).toBeHidden();
+  }
 });
 
 test("a Run that lives: ALIVE on the first Attempt, the creature drawn, the publish refused for the unseen stream", async ({ page, baseURL }) => {
@@ -117,16 +112,21 @@ test("a Run that lives: ALIVE on the first Attempt, the creature drawn, the publ
   await expect(page.getByTestId("screen-result").getByTestId("level-heading")).toHaveText("Stage clear");
   await expect(page.getByTestId("alive")).toBeVisible();
 
-  // Back to LEVEL 2 for the lab notes: the three panels hold the three sections as text (R32.3).
+  // Back to LEVEL 2 for the lab notes: the CRT's three tabs hold the three sections as text (R32.3).
   await showLevel(page, "table");
+  await page.getByRole("tab", { name: "REQUIREMENTS" }).click();
   await expect(page.getByTestId("panel-requirements-text")).toBeVisible();
   await expect(page.getByTestId("panel-requirements-text")).toHaveText(REQUIREMENTS);
   await expect(page.getByTestId("panel-design-text")).toHaveText(DESIGN);
   await expect(page.getByTestId("panel-code-text")).toHaveText(fixture("good"));
-  // Both inputs with their source and Credit_Line, outside the frame (R32.5, R38.1).
+  // Both inputs with their source and Credit_Line, outside the frame, in the RUN LOG (R32.5, R38.1).
+  await page.getByTestId("open-run-log").first().click();
+  await expect(page.getByTestId("inputs")).toBeVisible();
   await expect(page.getByTestId("inputs").locator("li")).toHaveCount(2);
   await expect(page.getByTestId("inputs")).toContainText("USGS Earthquakes");
   await expect(page.getByTestId("inputs")).toContainText("PoetryDB");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("dialog-run-log")).toBeHidden();
   // Back to the result: the creature is drawn in the Locked_Frame with its two buttons.
   await showLevel(page, "result");
   await expect(page.locator('.chamber[data-shown="true"]')).toBeVisible();

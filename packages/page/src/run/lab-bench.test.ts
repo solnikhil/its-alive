@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ControllerState } from "./controller.ts";
-import { BENCH_STEPS, benchSteps, focusStep, seamOf } from "./lab-bench.tsx";
+import { BENCH_STEPS, benchSteps, focusStep, inputState, reviveFlashLabel, seamOf } from "./lab-bench.tsx";
 
 const run = { pair: { a: "usgs-earthquakes", b: "poetrydb" }, startedAt: 0, deadlineAt: 300_000 } as const;
 const statuses = (state: ControllerState): string[] => benchSteps(state).map((step) => step.status);
@@ -42,8 +42,22 @@ describe("focusStep (what a phone shows alone)", () => {
     expect(focusStep(benchSteps({ status: "idle" }))).toBe(0);
   });
 
-  it("names every step in a few words, so none wraps", () => {
-    expect(BENCH_STEPS.map((step) => step.label)).toEqual(["Exhume the data", "Write the creature", "Check the stitches", "Jolt it", "Six checks"]);
+  it("marks the meter FETCH · WRITE · PARSE · JOLT · CHECK", () => {
+    expect(BENCH_STEPS.map((step) => step.label)).toEqual(["Fetch", "Write", "Parse", "Jolt", "Check"]);
+  });
+});
+
+describe("inputState and reviveFlashLabel", () => {
+  it("says FETCHING until the Server answers, then LIVE, FOSSIL or FAILED", () => {
+    const base = { slot: "A", entryId: "usgs-earthquakes", name: "USGS Earthquakes", at: "2026-12-01T09:30:00.000Z", errorText: null, creditLine: { text: "x" } } as const;
+    expect(inputState(undefined)).toBe("Fetching");
+    expect(inputState({ ...base, source: "live" })).toBe("Live");
+    expect(inputState({ ...base, source: "fossil" })).toBe("Fossil");
+    expect(inputState({ ...base, source: "failed" })).toBe("Failed");
+  });
+
+  it("says CONTINUE USED · REVIVE n for a repair", () => {
+    expect(reviveFlashLabel({ attempt: 2 })).toBe("Continue used · Revive 2");
   });
 });
 

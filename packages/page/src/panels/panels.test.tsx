@@ -1,19 +1,15 @@
-// The Panels (task 26.3; R32.1-R32.5), rendered into happy-dom. Each test
-// feeds the component the snapshots the run session produces (session.ts
-// builds them; session.test.ts drives the session itself). The layout test
-// loads the real panels.css, so happy-dom's style engine evaluates its
-// 1,024 px media query at the emulated window width.
+// The Panels (task 26.3; R32.2-R32.5), since 5 Dec 2026 one CRT with three
+// tabs, rendered into happy-dom. Each test feeds the component the
+// snapshots the run session produces (session.ts builds them;
+// session.test.ts drives the session itself).
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { getCatalogEntry, type CatalogEntryId } from "@its-alive/shared";
 import type { InputView, PanelsView } from "../run/session.ts";
-import { emulateViewportWidth } from "../testing/emulation.ts";
-import { InputSources, PANELS_SIDE_BY_SIDE_MIN_WIDTH_PX, PANEL_SECTIONS, Panels, describeSource, writePanelText } from "./panels.tsx";
+import { InputSources, PANEL_SECTIONS, Panels, WAITING_FOR_SIGNAL, describeSource, writePanelText } from "./panels.tsx";
 
-const PANELS_CSS = readFileSync(join(import.meta.dirname, "panels.css"), "utf8");
 const HOSTILE = '<img src=x onerror="alert(1)"><script>alert(2)</script><b>bold</b>&amp;';
 
 const EMPTY: PanelsView = { requirements: "", design: "", code: "", active: null, label: null };
@@ -105,7 +101,8 @@ describe("the active panel (R32.2)", () => {
       ["design", "DESIGN"],
       ["code", "CODE"],
     ] as const) {
-      expect(within(screen.getByTestId(`panel-${section}`)).getByRole("heading", { name: title })).toBeTruthy();
+      expect(within(screen.getByTestId(`panel-${section}`)).getByRole("heading", { name: title, hidden: true })).toBeTruthy();
+      expect(screen.getAllByRole("tab").find((tab) => tab.getAttribute("data-section") === section)?.textContent).toBe(title);
     }
   });
 });
@@ -135,27 +132,74 @@ describe("repair relabel (R32.4)", () => {
   });
 });
 
-describe("the layout (R32.1)", () => {
-  const loadStyles = (): void => {
-    const style = document.createElement("style");
-    style.setAttribute("data-test-styles", "panels");
-    style.textContent = PANELS_CSS;
-    document.head.append(style);
-  };
-  const columns = (): string => window.getComputedStyle(screen.getByTestId("panels").querySelector(".panels__grid") ?? document.body).getPropertyValue("grid-template-columns");
+describe("the CRT's tabs", () => {
+  const selected = (): string[] => screen.getAllByRole("tab").filter((tab) => tab.getAttribute("aria-selected") === "true").map((tab) => tab.getAttribute("data-section") ?? "");
+  const shownPanels = (): string[] => PANEL_SECTIONS.filter((section) => !screen.getByTestId(`panel-${section}`).hidden);
 
-  it("puts the three panels side by side from 1,024 px and stacks them below", () => {
-    expect(PANELS_SIDE_BY_SIDE_MIN_WIDTH_PX).toBe(1024);
-    expect(PANELS_CSS).toContain(`@media (min-width: ${String(PANELS_SIDE_BY_SIDE_MIN_WIDTH_PX)}px)`);
-    loadStyles();
-    emulateViewportWidth(PANELS_SIDE_BY_SIDE_MIN_WIDTH_PX);
-    const { unmount } = render(<Panels panels={EMPTY} />);
-    expect(columns()).toBe("repeat(3, minmax(0, 1fr))");
-    unmount();
+  it("shows one document at a time, following the tab receiving text", () => {
+    const { rerender } = render(<Panels panels={{ ...EMPTY, requirements: "R", active: "requirements" }} />);
+    expect(selected()).toEqual(["requirements"]);
+    expect(shownPanels()).toEqual(["requirements"]);
+    rerender(<Panels panels={{ ...EMPTY, requirements: "R", design: "D", active: "design" }} />);
+    expect(selected()).toEqual(["design"]);
+    expect(shownPanels()).toEqual(["design"]);
+    // The stream done: the last tab stays.
+    rerender(<Panels panels={{ ...EMPTY, requirements: "R", design: "D", code: "C", active: null }} />);
+    expect(shownPanels()).toEqual(["design"]);
+    // Every document is still in the page, as text.
+    expect(PANEL_SECTIONS.map(text)).toEqual(["R", "D", "C"]);
+  });
 
-    emulateViewportWidth(PANELS_SIDE_BY_SIDE_MIN_WIDTH_PX - 1);
+  it("pauses following when a tab is chosen, and FOLLOW LIVE resumes it", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Panels panels={{ ...EMPTY, requirements: "R", active: "requirements" }} />);
+    await user.click(screen.getByRole("tab", { name: "CODE" }));
+    expect(selected()).toEqual(["code"]);
+    expect(screen.getByTestId("panels-follow").getAttribute("aria-pressed")).toBe("false");
+    rerender(<Panels panels={{ ...EMPTY, requirements: "R", design: "D", active: "design" }} />);
+    expect(selected()).toEqual(["code"]);
+    await user.click(screen.getByTestId("panels-follow"));
+    expect(selected()).toEqual(["design"]);
+    expect(screen.getByTestId("panels-follow").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("moves between focused tabs with the Left and Right arrows", async () => {
+    const user = userEvent.setup();
     render(<Panels panels={EMPTY} />);
-    expect(columns()).toBe("minmax(0, 1fr)");
+    screen.getByRole("tab", { name: "REQUIREMENTS" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "DESIGN" }));
+    expect(selected()).toEqual(["design"]);
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(selected()).toEqual(["code"]);
+  });
+
+  it("pauses following when the visitor scrolls up from the tail", () => {
+    render(<Panels panels={{ ...EMPTY, requirements: "R", active: "requirements" }} />);
+    const body = screen.getByTestId("panel-requirements-text");
+    Object.defineProperty(body, "scrollHeight", { configurable: true, value: 500 });
+    Object.defineProperty(body, "clientHeight", { configurable: true, value: 100 });
+    body.scrollTop = 0;
+    fireEvent.scroll(body);
+    expect(screen.getByTestId("panels-follow").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("says WAITING FOR SIGNAL in an empty tab, outside the text", () => {
+    render(<Panels panels={EMPTY} />);
+    expect(within(screen.getByTestId("panel-requirements")).getByText(WAITING_FOR_SIGNAL)).toBeTruthy();
+    expect(text("requirements")).toBe("");
+  });
+
+  it("keeps the earlier Attempts' documents behind an attempt selector, the live one shown first", async () => {
+    const user = userEvent.setup();
+    const attempt0: PanelsView = { requirements: "R0", design: "D0", code: "C0", active: null, label: null };
+    render(<Panels panels={{ requirements: "R1", design: "D1", code: "C1", active: null, label: "Repair 1: format" }} history={[{ attempt: 0, panels: attempt0 }]} liveAttempt={1} />);
+    expect(screen.getAllByTestId("panels-attempt").map((button) => button.getAttribute("data-attempt"))).toEqual(["0", "1"]);
+    expect(PANEL_SECTIONS.map(text)).toEqual(["R1", "D1", "C1"]);
+    await user.click(screen.getByRole("button", { name: "Attempt 1" }));
+    expect(PANEL_SECTIONS.map(text)).toEqual(["R0", "D0", "C0"]);
+    await user.click(screen.getByTestId("panels-follow"));
+    expect(PANEL_SECTIONS.map(text)).toEqual(["R1", "D1", "C1"]);
   });
 });
 

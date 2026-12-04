@@ -1,353 +1,250 @@
-/* The operating table (lab-bench.tsx). The seam's state is data-seam on
-   the section: empty, stitching, alive or torn. Each step carries
-   data-step-status: waiting, current, done or failed. */
+/* The stitch meter (lab-bench.tsx), LEVEL 2's right-hand column: the
+   Attempt, the two specimens, the five marks with their stepping needle,
+   STITCHING… and the REVIVE flash. Each mark carries data-step-status:
+   waiting, current, done or failed; the needle's position is data-at on
+   the meter (0 to 4). */
 
 .bench {
+  position: relative;
   display: grid;
-  gap: 0.65rem;
-  padding: 0.75rem 1rem 0.85rem;
-  border-radius: var(--lab-radius);
-  border: 1px solid var(--lab-line);
-  background:
-    linear-gradient(180deg, rgb(231 215 181 / 0.05), transparent 30%),
-    var(--lab-panel-deep);
-  box-shadow: var(--lab-shadow);
+  align-content: start;
+  gap: 12px;
+  min-height: 100%;
+  padding: 12px;
+  border: var(--arc-border) solid #000;
+  background: var(--lab-panel);
+  box-shadow: var(--arc-hardware);
 }
 
-/* The Attempt: ATTEMPT n OF 3. The level's heading is the arcade's
-   (run-screen.tsx). */
 .bench__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+  display: grid;
+  gap: 6px;
 }
 
 .bench__attempt,
-.bench__revive,
-.bench__progress {
+.bench__revive {
   margin: 0;
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .bench__attempt {
-  color: var(--lab-bolt);
+  color: var(--arc-amber);
 }
 
-/* The repair Attempt's label, REVIVE 1 · PARSE CHECK, beside the Attempt. */
 .bench__revive {
-  padding: 0.25rem 0.55rem;
+  justify-self: start;
+  padding: 0.2rem 0.45rem;
+  background: var(--arc-violet);
+  color: #000;
 }
 
-/* Only on phones, where the steps show the one in focus. */
-.bench__progress {
-  margin-left: auto;
-  color: var(--lab-bolt);
-}
-
-@media (min-width: 640px) {
-  .bench__progress {
-    display: none;
-  }
-}
-
-/* --- The table: part A, the seam, part B ------------------------------- */
-
-.bench__table {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(3rem, 0.8fr) minmax(0, 1fr);
-  align-items: center;
-}
-
-.bench__part {
-  display: grid;
-  gap: 0.15rem;
-  min-height: 3.4rem;
-  padding: 0.45rem 0.8rem;
-  border-radius: 0.6rem;
-  border: 2px solid var(--lab-line-bright);
-  background: var(--lab-panel-raised);
-}
-
-.bench__part--a {
-  transform: rotate(-1.5deg);
-}
-
-.bench__part--b {
-  transform: rotate(1.5deg);
-  text-align: right;
-}
-
-.bench__name {
-  font: 400 clamp(1.1rem, 2.8vw, 1.45rem) / 1.1 var(--lab-font-display);
-  letter-spacing: 0.03em;
-  overflow-wrap: anywhere;
-}
-
-.bench[data-seam="empty"] .bench__name {
-  color: var(--lab-muted);
-}
-
-.bench__seam {
+/* The two specimens, joined by a stitched seam. */
+.bench__inputs {
   position: relative;
-  height: 2rem;
-}
-
-.bench__thread {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.bench__thread-line,
-.bench__thread-cross {
-  fill: none;
-  stroke: var(--lab-stitch);
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.bench__thread-line {
-  stroke-width: 2;
-  stroke-dasharray: 6 6;
-  opacity: 0.6;
-}
-
-.bench__thread-cross {
-  stroke-width: 3;
-}
-
-.bench[data-seam="empty"] .bench__thread {
-  opacity: 0.25;
-}
-
-.bench[data-seam="stitching"] .bench__thread-cross {
-  stroke-dasharray: 30;
-  animation: bench-stitch 1.8s linear infinite;
-}
-
-.bench[data-seam="stitching"] .bench__thread-line {
-  animation: bench-thread 0.9s linear infinite;
-}
-
-.bench[data-seam="alive"] .bench__thread-line,
-.bench[data-seam="alive"] .bench__thread-cross {
-  stroke: var(--lab-alive);
-  opacity: 1;
-  filter: drop-shadow(0 0 4px rgb(125 255 106 / 0.8));
-}
-
-.bench[data-seam="alive"] .bench__part {
-  border-color: var(--lab-alive);
-  box-shadow: 0 0 1.2rem rgb(125 255 106 / 0.3);
-}
-
-.bench[data-seam="torn"] .bench__thread {
-  opacity: 0.6;
-}
-
-.bench[data-seam="torn"] .bench__thread-line {
-  stroke: var(--lab-danger);
-  stroke-dasharray: 2 14;
-}
-
-.bench[data-seam="torn"] .bench__thread-cross {
-  stroke: var(--lab-danger);
-  stroke-dasharray: 4 26;
-}
-
-.bench[data-seam="torn"] .bench__part {
-  border-color: var(--lab-dead);
-  filter: grayscale(0.7);
-}
-
-.bench[data-seam="torn"] .bench__part--a {
-  transform: rotate(-4deg) translateX(-0.4rem);
-}
-
-.bench[data-seam="torn"] .bench__part--b {
-  transform: rotate(4deg) translateX(0.4rem);
-}
-
-/* The needle: hidden unless the seam is being stitched. */
-.bench__needle {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 1.4rem;
-  height: 0.25rem;
-  margin-top: -0.125rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--lab-stone-light), #f4f7f5);
-  box-shadow: 0 0 0.6rem rgb(255 216 74 / 0.8);
-  opacity: 0;
-}
-
-.bench[data-seam="stitching"] .bench__needle {
-  opacity: 1;
-  animation: bench-needle 1.8s ease-in-out infinite;
-}
-
-@keyframes bench-stitch {
-  from {
-    stroke-dashoffset: 60;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes bench-thread {
-  to {
-    stroke-dashoffset: -12;
-  }
-}
-
-@keyframes bench-needle {
-  0% {
-    left: 0;
-    transform: translateY(-0.4rem) rotate(-20deg);
-  }
-  25% {
-    transform: translateY(0.4rem) rotate(20deg);
-  }
-  50% {
-    left: calc(100% - 1.4rem);
-    transform: translateY(-0.4rem) rotate(-20deg);
-  }
-  75% {
-    transform: translateY(0.4rem) rotate(20deg);
-  }
-  100% {
-    left: 0;
-    transform: translateY(-0.4rem) rotate(-20deg);
-  }
-}
-
-/* --- The steps --------------------------------------------------------- */
-
-.bench__steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 0.5rem;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
-  counter-reset: none;
+}
+
+.bench__inputs::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 30px;
+  bottom: 30px;
+  border-left: 3px dashed var(--arc-violet);
+}
+
+.bench__input {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "slot name"
+    "slot state";
+  column-gap: 10px;
+  align-items: center;
+}
+
+.bench__slot {
+  grid-area: slot;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #000;
+  background: var(--arc-steel);
+  color: var(--arc-amber);
+  font: 400 0.875rem / 1 var(--lab-font-arcade);
+}
+
+.bench__name {
+  grid-area: name;
+  min-width: 0;
+  color: var(--arc-text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.bench__state {
+  grid-area: state;
+  color: var(--arc-amber);
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  text-transform: uppercase;
+}
+
+.bench__input[data-source="live"] .bench__state {
+  color: var(--arc-green);
+}
+
+.bench__input[data-source="fossil"] .bench__state {
+  color: var(--arc-amber);
+}
+
+.bench__input[data-source="failed"] .bench__state {
+  color: var(--arc-red);
+}
+
+/* The meter: five marks in a column, the needle beside them. */
+.bench__meter {
+  position: relative;
+  padding-left: 26px;
+}
+
+.bench__steps {
+  display: grid;
+  grid-template-rows: repeat(5, 30px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 3px solid var(--arc-steel);
 }
 
 .bench__step {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.25rem 0.55rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--lab-line);
-  color: var(--lab-muted);
-  font-size: 0.9rem;
-  white-space: nowrap;
-}
-
-.bench__step-number {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  font-family: var(--lab-font-arcade);
-  font-size: 0.7rem;
-}
-
-/* Phones: the step in focus alone, with the progress count in the header.
-   The other steps stay in the list for assistive tech, visually hidden.
-   From 640 px all five show. */
-.bench__step:not([data-focus="true"]) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  border: 0;
-}
-
-@media (min-width: 640px) {
-  .bench__step:not([data-focus="true"]) {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    padding: 0.25rem 0.55rem;
-    overflow: visible;
-    clip-path: none;
-    border: 1px solid var(--lab-line);
-  }
+  padding-left: 12px;
+  color: #6f7b91;
+  font: 400 0.75rem / 1 var(--lab-font-arcade);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .bench__step[data-step-status="done"] {
-  color: var(--lab-alive);
-  border-color: rgb(125 255 106 / 0.4);
-}
-
-.bench__step[data-step-status="done"] .bench__step-number {
-  background: var(--lab-alive);
-  border-color: var(--lab-alive);
-  color: var(--lab-ink);
+  color: var(--arc-green);
 }
 
 .bench__step[data-step-status="current"] {
-  color: var(--lab-bolt);
-  border-color: var(--lab-bolt);
-  background: rgb(255 216 74 / 0.07);
-}
-
-.bench__step[data-step-status="current"] .bench__step-number {
-  animation: bench-pulse 1.4s ease-in-out infinite;
+  color: var(--arc-amber);
+  text-shadow: var(--arc-phosphor);
 }
 
 .bench__step[data-step-status="failed"] {
-  color: var(--lab-danger);
-  border-color: var(--lab-danger);
-  background: rgb(255 154 134 / 0.07);
+  color: var(--arc-red);
 }
 
-@keyframes bench-pulse {
-  0%,
+.bench__step[data-step-status="done"] .bench__step-label::after {
+  content: " ✓" / "";
+}
+
+.bench__step[data-step-status="failed"] .bench__step-label::after {
+  content: " ✕" / "";
+}
+
+/* The needle: one 300 ms stroke, three frames, per Stage change. */
+.bench__needle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 30px;
+  background: var(--arc-amber);
+  clip-path: polygon(0 30%, 60% 30%, 60% 10%, 100% 50%, 60% 90%, 60% 70%, 0 70%);
+  transition: transform 300ms steps(3, end);
+}
+
+.bench__meter[data-at="1"] .bench__needle {
+  transform: translateY(30px);
+}
+
+.bench__meter[data-at="2"] .bench__needle {
+  transform: translateY(60px);
+}
+
+.bench__meter[data-at="3"] .bench__needle {
+  transform: translateY(90px);
+}
+
+.bench__meter[data-at="4"] .bench__needle {
+  transform: translateY(120px);
+}
+
+.bench[data-seam="torn"] .bench__needle {
+  background: var(--arc-red);
+}
+
+.bench[data-seam="alive"] .bench__needle {
+  background: var(--arc-green);
+}
+
+.bench__stitching {
+  margin: 0;
+  color: var(--arc-amber);
+  font: 400 0.875rem / 1.4 var(--lab-font-arcade);
+  text-transform: uppercase;
+}
+
+/* CONTINUE USED · REVIVE n, over the meter for 700 ms. */
+.bench__flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 16px;
+  background: rgb(16 20 30 / 0.94);
+  border: var(--arc-border) solid var(--arc-violet);
+  text-align: center;
+  animation: bench-flash 700ms steps(4, end) both;
+}
+
+.bench__flash-title {
+  color: var(--arc-violet);
+  font: 400 0.875rem / 1.5 var(--lab-font-arcade);
+  text-transform: uppercase;
+  text-shadow: var(--arc-phosphor);
+}
+
+.bench__flash-failed {
+  color: var(--arc-text);
+  font: 400 0.875rem / 1.5 var(--lab-font-arcade);
+  text-transform: uppercase;
+}
+
+@keyframes bench-flash {
+  0% {
+    transform: scale(1.04);
+  }
+  25%,
   100% {
-    box-shadow: 0 0 0 0 rgb(255 216 74 / 0.55);
-  }
-  50% {
-    box-shadow: 0 0 0 0.4rem rgb(255 216 74 / 0);
-  }
-}
-
-@media (max-width: 30rem) {
-  .bench__table {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.25rem;
-  }
-
-  .bench__part--b {
-    text-align: left;
-  }
-
-  .bench__seam {
-    height: 1.75rem;
+    transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bench *,
-  .bench *::before,
-  .bench *::after {
-    animation: none !important;
+  .bench__needle {
+    transition: none;
   }
 
-  .bench[data-seam="stitching"] .bench__needle {
-    left: calc(50% - 0.7rem);
+  .bench__flash {
+    animation: none;
   }
 }

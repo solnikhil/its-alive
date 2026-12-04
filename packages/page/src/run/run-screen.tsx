@@ -47,7 +47,7 @@ import { ArcadeDialog } from "../arcade/dialog.tsx";
 import { CreditsButton } from "../credits/credits-footer.tsx";
 import { CreditText } from "../credits/credit-line.tsx";
 import { DECK_HINT, DECK_TITLE, Deck } from "../deck/deck.tsx";
-import { InputSources, Panels } from "../panels/panels.tsx";
+import { InputSources, Panels, type DocumentSet } from "../panels/panels.tsx";
 import { AliveBadge, Celebration } from "../verdict/alive-moment.tsx";
 import { BurialScene } from "../verdict/burial-scene.tsx";
 import { describeBurial } from "../verdict/epitaph.ts";
@@ -420,6 +420,36 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   );
   const currentHeading = useCallback((): HTMLElement | null => headings.current[shown.current] ?? null, []);
 
+  // --- The CRT's earlier documents and the REVIVE flash ---------------------
+
+  const [history, setHistory] = useState<readonly DocumentSet[]>([]);
+  /** Counts Runs, so the CRT starts each one following the stream. */
+  const [runNumber, setRunNumber] = useState(0);
+  const [flash, setFlash] = useState<RepairView | null>(null);
+  const flashTimer = useRef<unknown>(null);
+  const clearFlash = useCallback(() => {
+    if (flashTimer.current !== null) clock.clearTimer(flashTimer.current);
+    flashTimer.current = null;
+    setFlash(null);
+  }, [clock]);
+  const showFlash = useCallback(
+    (repair: RepairView) => {
+      if (flashTimer.current !== null) clock.clearTimer(flashTimer.current);
+      setFlash(repair);
+      flashTimer.current = clock.setTimer(() => {
+        flashTimer.current = null;
+        setFlash(null);
+      }, REVIVE_FLASH_MS);
+    },
+    [clock],
+  );
+  useEffect(
+    () => () => {
+      if (flashTimer.current !== null) clock.clearTimer(flashTimer.current);
+    },
+    [clock],
+  );
+
   // --- Starting a Run -----------------------------------------------------
 
   const running = snapshot.controller.status === "active";
@@ -434,14 +464,29 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         const next = createRunSession({ fetch: environment.fetch, frame: host, media: environment.media, clock: environment.clock });
         clearResultTimer();
         setVisited(FIRST_VISITS);
+        setHistory([]);
+        setRunNumber((n) => n + 1);
+        clearFlash();
         // The screen follows the Run's level, and the sound its repairs and verdict.
         let at: LevelId | null = null;
         let repairs = 0;
+        // The CRT keeps each earlier Attempt's documents: when the session clears its panels for a repair, the last text before that is kept.
+        let docAttempt = 0;
+        let lastPanels = next.snapshot().panels;
         next.subscribe(() => {
           const now = next.snapshot();
+          const nowAttempt = documentAttempt(now);
+          if (nowAttempt !== docAttempt) {
+            const kept: DocumentSet = { attempt: docAttempt, panels: lastPanels };
+            setHistory((before) => [...before.filter((set) => set.attempt !== kept.attempt), kept].slice(-2));
+            docAttempt = nowAttempt;
+          }
+          lastPanels = now.panels;
           if (now.repairs.length > repairs) {
             repairs = now.repairs.length;
             engine.play("revive");
+            const repair = now.repairs.at(-1);
+            if (repair !== undefined) showFlash(repair);
           }
           const level = runLevel(now.controller);
           if (level === at) return;
@@ -467,7 +512,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         next.start(pair);
       });
     },
-    [environment, host, running, engine, clearResultTimer, go, count, reduced],
+    [environment, host, running, engine, clearResultTimer, go, count, reduced, clearFlash, showFlash],
   );
 
   const [logOpen, setLogOpen] = useState(false);
@@ -598,10 +643,10 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
                 action={verdictShown ? <BackToResult testId="back-to-result" label="Back to result" onGo={go} /> : null}
               >
                 <div className="scene-crt">
-                  <Panels panels={snapshot.panels} showLabel={false} />
+                  <Panels key={String(runNumber)} panels={snapshot.panels} showLabel={false} history={history} liveAttempt={documentAttempt(snapshot)} />
                 </div>
                 <aside className="scene-side" aria-label="The stitch meter">
-                  <LabBench state={state} revive={snapshot.panels.label === null ? null : reviveOf(snapshot.repairs, snapshot.panels.label)} />
+                  <LabBench state={state} revive={snapshot.panels.label === null ? null : reviveOf(snapshot.repairs, snapshot.panels.label)} inputs={snapshot.inputs} flash={flash} />
                 </aside>
                 <div className="scene-rail">
                   <RunLogButton onOpen={openLog} />
@@ -794,6 +839,16 @@ function RunCredits({ inputs }: { readonly inputs: readonly InputView[] }): Reac
       ))}
     </ul>
   );
+}
+
+/** How long CONTINUE USED · REVIVE n stays over the stitch meter after a repair is asked for. */
+export const REVIVE_FLASH_MS = 700;
+
+/** The Attempt whose documents the session's panels hold: 0, or the repair whose label they carry. */
+export function documentAttempt(snapshot: Pick<SessionSnapshot, "panels" | "repairs">): number {
+  const { label } = snapshot.panels;
+  if (label === null) return 0;
+  return snapshot.repairs.find((repair) => repair.label === label)?.attempt ?? snapshot.repairs.length;
 }
 
 /**
