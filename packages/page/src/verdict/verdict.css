@@ -475,14 +475,17 @@
   margin: 0;
   font: 400 0.95rem / 1.4 var(--lab-font-type);
   color: #e8eeea;
+  /* No single word left alone on the last line. */
+  text-wrap: pretty;
 }
 
-/* The Stage's and the check's system names: quiet, still on the stone. */
+/* The Stage's and the check's system names: quiet in size, still as light
+   as the plain sentence above, so they stay readable on the stone. */
 .tombstone__meta {
   margin: 0;
   font: 400 0.75rem / 1.4 var(--lab-font-type);
   letter-spacing: 0.04em;
-  color: #c9d1cc;
+  color: #e8eeea;
 }
 
 .tombstone__cause {
@@ -513,17 +516,6 @@
   height: 1.5rem;
   background: repeating-linear-gradient(100deg, #233b26 0 0.3rem, #1a2c1d 0.3rem 0.55rem);
   clip-path: polygon(0 100%, 0 40%, 4% 0, 8% 45%, 12% 10%, 16% 50%, 20% 5%, 24% 45%, 28% 15%, 32% 50%, 36% 0, 40% 45%, 44% 10%, 48% 50%, 52% 5%, 56% 45%, 60% 15%, 64% 50%, 68% 0, 72% 45%, 76% 10%, 80% 50%, 84% 5%, 88% 45%, 92% 15%, 96% 50%, 100% 30%, 100% 100%);
-}
-
-.burial__ground {
-  position: relative;
-  z-index: 2;
-  margin: 0 0 1rem;
-  padding: 0.4rem 0.8rem;
-  border-radius: 0.4rem;
-  background: rgb(0 0 0 / 0.45);
-  color: var(--lab-text);
-  text-align: center;
 }
 
 /* --- Arcade stamps (game restyle; design review, 4 Dec 2026) -------------

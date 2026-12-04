@@ -75,7 +75,7 @@ export function BurialScene({ state, current = true }: BurialSceneProps): ReactE
         </pre>
         <span className="tombstone__grass" aria-hidden="true" />
       </div>
-      <p className="burial__ground">{state.runId === null ? "The lab never opened a Run for this pair. Pick two cards and try again." : "Pick two cards and try again."}</p>
+      {/* No "try again" line on the grass: the result screen's PLAY AGAIN and the HUD already say what to do next. */}
     </section>
   );
 }

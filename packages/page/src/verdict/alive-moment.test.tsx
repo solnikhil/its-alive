@@ -214,14 +214,16 @@ describe("the burial scene (R34.4, R22.9)", () => {
     expect(tombstone.closest("iframe")).toBeNull();
   });
 
-  it("names no check when the burial has none, and says the lab never opened a Run", () => {
+  it("names no check when the burial has none, and leaves what to do next to the result screen's PLAY AGAIN", () => {
     render(<BurialScene state={buried({ runId: null, stage: "fetch", check: null, errorType: "out-of-quota", errorText: "The lab is out of sparks for today." })} />);
     expect(screen.queryByTestId("tombstone-check")).toBeNull();
     expect(screen.getByTestId("tombstone").getAttribute("data-check")).toBe("");
     expect(screen.getByTestId("tombstone-stage").textContent).toBe("Stage: fetch");
     expect(screen.getByTestId("tombstone-epitaph").textContent).toBe("Died exhuming the data");
     expect(screen.getByTestId("tombstone-why").textContent).toBe("Out of quota.");
-    expect(screen.getByText("The lab never opened a Run for this pair. Pick two cards and try again.")).toBeTruthy();
+    // No chip on the stone's grass repeating PLAY AGAIN's instruction.
+    expect(document.body.textContent).not.toMatch(/try again/i);
+    expect(document.querySelector(".burial__ground")).toBeNull();
     // No page the Page does not have: the Gallery and the Graveyard are not promised.
     expect(document.body.textContent).not.toMatch(/goes to the Graveyard|Published to/);
   });

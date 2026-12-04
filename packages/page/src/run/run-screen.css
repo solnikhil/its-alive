@@ -74,7 +74,8 @@
   box-shadow: var(--lab-shadow);
 }
 
-/* The publish outcome: a small arcade status badge beside the actions. A
+/* The publish outcome: a quiet status line beside the actions, a dot and
+   its words with no border or fill, so it never reads as a third button. A
    refusal or failure carries the Server's words, so it is set in the body
    face, which stays readable at length. */
 .run-screen__publish {
@@ -82,11 +83,9 @@
   align-items: center;
   gap: 0.5rem;
   margin: 0;
-  padding: 0.35rem 0.6rem;
-  border: 2px solid var(--lab-line-bright);
-  background: var(--lab-ink);
+  padding: 0.35rem 0;
   color: var(--lab-muted);
-  font: 400 0.7rem / 1.5 var(--lab-font-arcade);
+  font: 400 0.75rem / 1.5 var(--lab-font-arcade);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -100,18 +99,15 @@
 }
 
 .run-screen__publish[data-publish="published"] {
-  border-color: var(--lab-alive);
   color: var(--lab-alive);
 }
 
 .run-screen__publish[data-publish="sending"] {
-  border-color: var(--lab-bolt);
   color: var(--lab-bolt);
 }
 
 .run-screen__publish[data-publish="refused"],
 .run-screen__publish[data-publish="failed"] {
-  border-color: var(--lab-danger);
   color: var(--lab-danger);
   font: 400 0.85rem / 1.4 var(--lab-font-body);
   letter-spacing: 0;
