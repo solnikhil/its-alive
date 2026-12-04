@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { DecodedImage, ScalingCanvas } from "./frame-host-media.ts";
-import { MEDIA_MAX_SIDE, imageSources, loadFrameImages, mediaRequestPath, scaleToDataUrl, scaledSize } from "./frame-host-media.ts";
+import { MEDIA_MAX_SIDE, MEDIA_RETRY_DELAY_MS, imageSources, loadFrameImages, mediaRequestPath, scaleToDataUrl, scaledSize } from "./frame-host-media.ts";
 
 describe("mediaRequestPath", () => {
   it("asks the same-origin Media_Proxy with the Run_Id and the encoded image URL", () => {
@@ -122,9 +122,15 @@ describe("loadFrameImages", () => {
   function deps(responses: Record<string, () => Response | Promise<Response>>, size: [number, number] = [1024, 512]) {
     const requests: { path: string; init: RequestInit }[] = [];
     const bitmaps: Bitmap[] = [];
+    const sleeps: number[] = [];
     return {
       requests,
       bitmaps,
+      sleeps,
+      sleep: (ms: number): Promise<void> => {
+        sleeps.push(ms);
+        return Promise.resolve();
+      },
       fetch: async (path: string, init: RequestInit): Promise<Response> => {
         requests.push({ path, init });
         const url = decodeURIComponent(path.slice(path.indexOf("&url=") + 5));
@@ -169,6 +175,87 @@ describe("loadFrameImages", () => {
       ["https://x.test/offline.png", "network"],
     ]);
     expect(result.failures[0]?.detail).toMatch(/^the Server answered 403 for \/api\/media\?runId=/);
+    // Only the unreachable image was tried twice; the 403 and the others once.
+    const tries = (url: string): number => d.requests.filter((request) => request.path === mediaRequestPath("r", url)).length;
+    expect(tries("https://x.test/forbidden.jpg")).toBe(1);
+    expect(tries("https://x.test/offline.png")).toBe(2);
+    expect(d.requests).toHaveLength(7);
+  });
+
+  describe("one retry (found on the deployed site: one 502 timeout, then a sub-second success)", () => {
+    const OK = (): Response => new Response(PNG, { headers: { "content-type": "image/png" } });
+    /** Answers each request with the next of `answers`; a string throws as a network failure. */
+    const sequence = (answers: readonly (number | "throw" | "ok")[]) => {
+      let n = 0;
+      return (): Response => {
+        const answer = answers[Math.min(n, answers.length - 1)];
+        n += 1;
+        if (answer === "throw") throw new TypeError("Failed to fetch");
+        if (answer === "ok" || answer === undefined) return OK();
+        return new Response(JSON.stringify({ error: { code: "media-unavailable", reason: "timeout" } }), { status: answer, headers: { "content-type": "application/json" } });
+      };
+    };
+
+    it.each([502, 504])("retries an image once after a short delay when the Server answers %i, with the same request", async (status) => {
+      const d = deps({ "https://x.test/art.jpg": sequence([status, "ok"]) });
+      const result = await loadFrameImages("run-1", ["https://x.test/art.jpg"], d);
+      expect(Object.keys(result.images)).toEqual(["https://x.test/art.jpg"]);
+      expect(result.failures).toEqual([]);
+      const path = mediaRequestPath("run-1", "https://x.test/art.jpg");
+      const init = { method: "GET", credentials: "same-origin", cache: "no-store" };
+      expect(d.requests).toEqual([
+        { path, init },
+        { path, init },
+      ]);
+      expect(d.sleeps).toEqual([MEDIA_RETRY_DELAY_MS]);
+    });
+
+    it("retries an image once when the fetch throws", async () => {
+      const d = deps({ "https://x.test/art.jpg": sequence(["throw", "ok"]) });
+      const result = await loadFrameImages("run-1", ["https://x.test/art.jpg"], d);
+      expect(Object.keys(result.images)).toEqual(["https://x.test/art.jpg"]);
+      expect(d.requests).toHaveLength(2);
+      expect(d.sleeps).toEqual([MEDIA_RETRY_DELAY_MS]);
+    });
+
+    it("never retries a 403: the proxy refused the URL", async () => {
+      const d = deps({ "https://x.test/art.jpg": sequence([403, "ok"]) });
+      const result = await loadFrameImages("run-1", ["https://x.test/art.jpg"], d);
+      expect(result.images).toEqual({});
+      expect(result.failures.map((failure) => [failure.reason, failure.detail.slice(0, 26)])).toEqual([["http", "the Server answered 403 fo"]]);
+      expect(d.requests).toHaveLength(1);
+      expect(d.sleeps).toEqual([]);
+    });
+
+    it("tries at most twice: a second 502, 504 or network failure leaves the image out with its reason", async () => {
+      const d = deps({
+        "https://x.test/a.jpg": sequence([502, 502, "ok"]),
+        "https://x.test/b.jpg": sequence([504, "throw", "ok"]),
+        "https://x.test/c.jpg": sequence(["throw", 504, "ok"]),
+      });
+      const result = await loadFrameImages("run-1", ["https://x.test/a.jpg", "https://x.test/b.jpg", "https://x.test/c.jpg"], d);
+      expect(result.images).toEqual({});
+      expect(result.failures.map((failure) => [failure.src, failure.reason])).toEqual([
+        ["https://x.test/a.jpg", "http"],
+        ["https://x.test/b.jpg", "network"],
+        ["https://x.test/c.jpg", "http"],
+      ]);
+      expect(result.failures[0]?.detail).toMatch(/^the Server answered 502 /);
+      expect(result.failures[2]?.detail).toMatch(/^the Server answered 504 /);
+      expect(d.requests).toHaveLength(6);
+      expect(d.sleeps).toEqual([MEDIA_RETRY_DELAY_MS, MEDIA_RETRY_DELAY_MS, MEDIA_RETRY_DELAY_MS]);
+    });
+
+    it("does not retry other failures: a 500, a non-image answer", async () => {
+      const d = deps({
+        "https://x.test/a.jpg": sequence([500, "ok"]),
+        "https://x.test/page.html": () => new Response("<html>", { headers: { "content-type": "text/html" } }),
+      });
+      const result = await loadFrameImages("run-1", ["https://x.test/a.jpg", "https://x.test/page.html"], d);
+      expect(result.failures.map((failure) => failure.reason)).toEqual(["http", "not-image"]);
+      expect(d.requests).toHaveLength(2);
+      expect(d.sleeps).toEqual([]);
+    });
   });
 
   it("closes a decoded image even when drawing it fails", async () => {

@@ -6,8 +6,11 @@
 // allow-listed URLs that appeared in the Run's samples), decodes the bytes,
 // draws them on a canvas whose longer side is at most MEDIA_MAX_SIDE (512)
 // pixels and passes the frame the canvas's PNG data: URL, keyed by the
-// Block's src. An image that cannot be fetched or decoded is left out, so
-// the Renderer shows its alt text and the frame requests nothing.
+// Block's src. A request that throws or is answered 502 or 504 is tried
+// once more after a short delay, with the same same-origin path and
+// options; a 403 (a URL the proxy refuses) never is. An image that still
+// cannot be fetched, or cannot be decoded, is left out, so the Renderer
+// shows its alt text and the frame requests nothing.
 //
 // The browser parts (fetch, createImageBitmap, the canvas) are injected, so
 // the size arithmetic, the request and the drawing calls are unit-tested in
@@ -58,6 +61,8 @@ export interface ScalingCanvas<I extends DecodedImage> {
 export interface MediaDependencies<I extends DecodedImage> {
   /** The Page's fetch; only same-origin /api/media requests are made with it. */
   fetch(path: string, init: RequestInit): Promise<Response>;
+  /** Waits before an image's one retry; a setTimeout delay when absent. */
+  sleep?(ms: number): Promise<void>;
   /** createImageBitmap in a browser. */
   decode(bytes: Blob): Promise<I>;
   /** A fresh canvas (document.createElement("canvas") in a browser). */
@@ -109,11 +114,48 @@ export interface ImageRequest {
   readonly path: string;
 }
 
+/** How long the Page waits before an image's one retry. */
+export const MEDIA_RETRY_DELAY_MS = 600;
+
+/** The Server's answers worth one retry: the upstream failed (502) or timed out (504). A 403 and every other status are final. */
+export const MEDIA_RETRY_STATUSES: ReadonlySet<number> = new Set([502, 504]);
+
+const defaultSleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/**
+ * One image's same-origin request, made at most twice: once, and once more
+ * after MEDIA_RETRY_DELAY_MS when the fetch threw or the Server answered 502
+ * or 504 (a museum host that timed out once often answers the next request).
+ * The same path and options both times. Gives the last response, or the
+ * last error.
+ */
+async function fetchWithOneRetry<I extends DecodedImage>(path: string, deps: MediaDependencies<I>): Promise<{ readonly response: Response } | { readonly error: unknown }> {
+  const init: RequestInit = { method: "GET", credentials: "same-origin", cache: "no-store" };
+  let outcome: { readonly response: Response } | { readonly error: unknown } = { error: new Error("not requested") };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await (deps.sleep ?? defaultSleep)(MEDIA_RETRY_DELAY_MS);
+    try {
+      outcome = { response: await deps.fetch(path, init) };
+    } catch (error: unknown) {
+      outcome = { error };
+      continue;
+    }
+    if (!MEDIA_RETRY_STATUSES.has(outcome.response.status) || attempt > 0) return outcome;
+    // The first answer is dropped for the retry: free its body.
+    outcome.response.body?.cancel().catch(() => undefined);
+  }
+  return outcome;
+}
+
 /**
  * Fetches, scales and encodes each image from its same-origin path, one at a
  * time: the Media_Proxy for a live Run, the Bundle_Store's image bytes for a
- * replay (replay.ts). Never throws for one image; failures are reported and
- * the image is left out.
+ * replay (replay.ts). A request that throws or is answered 502 or 504 is
+ * tried once more (fetchWithOneRetry); a 403 never is. Never throws for one
+ * image; failures are reported and the image is left out.
  */
 export async function loadImages<I extends DecodedImage>(requests: readonly ImageRequest[], deps: MediaDependencies<I>): Promise<MediaImages> {
   const images: Record<string, string> = Object.create(null) as Record<string, string>;
@@ -122,13 +164,13 @@ export async function loadImages<I extends DecodedImage>(requests: readonly Imag
   for (const { src, path } of requests) {
     if (seen.has(src)) continue;
     seen.add(src);
-    let response: Response;
-    try {
-      response = await deps.fetch(path, { method: "GET", credentials: "same-origin", cache: "no-store" });
-    } catch (error: unknown) {
+    const fetched = await fetchWithOneRetry(path, deps);
+    if (!("response" in fetched)) {
+      const { error } = fetched;
       failures.push({ src, reason: "network", detail: error instanceof Error ? error.message : String(error) });
       continue;
     }
+    const { response } = fetched;
     if (!response.ok) {
       failures.push({ src, reason: "http", detail: `the Server answered ${String(response.status)} for ${path}` });
       continue;
@@ -162,6 +204,10 @@ export async function loadImages<I extends DecodedImage>(requests: readonly Imag
 export function browserMediaDependencies(pageWindow: Window): MediaDependencies<ImageBitmap> {
   return {
     fetch: (path, init) => pageWindow.fetch(path, init),
+    sleep: (ms) =>
+      new Promise((resolve) => {
+        pageWindow.setTimeout(resolve, ms);
+      }),
     decode: (bytes) => pageWindow.createImageBitmap(bytes),
     createCanvas: () => pageWindow.document.createElement("canvas"),
   };
