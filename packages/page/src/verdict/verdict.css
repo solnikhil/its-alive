@@ -475,8 +475,11 @@
   margin: 0;
   font: 400 0.95rem / 1.4 var(--lab-font-type);
   color: #e8eeea;
-  /* No single word left alone on the last line. */
+  /* No word or two left alone on the last line: pretty where balance is
+     not supported, balance (lines of even length) where it is. The sentence
+     is at most three lines, so balancing it is cheap. */
   text-wrap: pretty;
+  text-wrap: balance;
 }
 
 /* The Stage's and the check's system names: quiet in size, still as light
