@@ -1,0 +1,707 @@
+/* The Monster Lab Arcade (4 Dec 2026): the HUD, the level indicator, the
+   levels, the title screen, the arcade buttons and the sound switches, the
+   CRT glass over the whole Page, and the arcade skin over the components
+   that came before it (hard corners and pixel frames, under .arcade so it
+   wins over their own stylesheets).
+
+   Mobile first, Tailwind's breakpoints: 640 px (sm), 1,024 px (lg).
+
+   Motion: the blinking prompts (1.2 s steps, never fully dark, well under
+   three flashes a second), the wordmark's hum and a faint scanline flicker.
+   Under prefers-reduced-motion none of it moves: no blink, no drift, no
+   flicker; the prompts stand lit. No style attributes anywhere: everything
+   here is classes and data attributes. */
+
+/* --- The CRT glass ------------------------------------------------------ */
+
+.arcade::before,
+.arcade::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+/* Scanlines, with a faint flicker (opacity only, so the compositor does it). */
+.arcade::before {
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.2) 2px 3px);
+  animation: crt-flicker 6s steps(1, end) infinite;
+}
+
+/* The vignette: the tube's dark corners. */
+.arcade::after {
+  background: radial-gradient(ellipse 120% 100% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.55) 100%);
+}
+
+@keyframes crt-flicker {
+  0%,
+  47%,
+  53%,
+  100% {
+    opacity: 1;
+  }
+  48%,
+  52% {
+    opacity: 0.8;
+  }
+}
+
+/* --- Arcade type and blink ---------------------------------------------- */
+
+.arcade-blink {
+  animation: arcade-blink 1.2s steps(1, end) infinite;
+}
+
+@keyframes arcade-blink {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  61%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+/* --- Arcade buttons ----------------------------------------------------- */
+
+.arcade-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.2rem;
+  border: var(--lab-frame) solid var(--lab-stitch);
+  border-radius: 0;
+  background: var(--lab-panel-raised);
+  color: var(--lab-text);
+  font: 400 0.75rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 var(--lab-ink);
+  cursor: pointer;
+}
+
+.arcade-button:hover:not(:disabled) {
+  background: rgb(180 124 255 / 0.18);
+}
+
+.arcade-button:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--lab-ink);
+}
+
+.arcade-button--go {
+  border-color: var(--lab-alive);
+  background: var(--lab-alive);
+  color: var(--lab-ink);
+  box-shadow: 4px 4px 0 var(--lab-alive-deep), 0 0 1.2rem rgb(125 255 106 / 0.35);
+}
+
+.arcade-button--go:hover:not(:disabled) {
+  background: #a6ff97;
+}
+
+/* --- The HUD ------------------------------------------------------------ */
+
+.hud {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: var(--lab-frame) solid var(--lab-line-bright);
+  background: var(--lab-ink);
+  box-shadow: inset 0 0 0 2px rgb(125 255 106 / 0.08), var(--lab-shadow);
+}
+
+.hud__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.hud__brand {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--lab-alive);
+  font: 400 clamp(1.6rem, 5vw, 2.2rem) / 1 var(--lab-font-display);
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 0.6rem rgb(125 255 106 / 0.6), 0 0.15rem 0 var(--lab-alive-deep);
+  white-space: nowrap;
+}
+
+.hud .scoreboard__cell {
+  min-width: 4.5rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.hud .scoreboard__name {
+  font: 400 0.5rem / 1.6 var(--lab-font-arcade);
+  letter-spacing: 0.08em;
+}
+
+.hud .scoreboard__count {
+  font: 400 1rem / 1.2 var(--lab-font-arcade);
+}
+
+/* The run-status line: a ticker at the foot of the HUD. */
+.hud__status {
+  margin: 0;
+  padding-top: 0.6rem;
+  border-top: 2px solid var(--lab-line);
+  color: var(--lab-alive);
+  font: 600 0.85rem / 1.5 var(--lab-font-mono);
+}
+
+.hud__status::before {
+  content: "> ";
+  color: var(--lab-bolt);
+}
+
+[data-run-status="active"] .hud__status {
+  color: var(--lab-bolt);
+}
+
+[data-run-status="buried"] .hud__status {
+  color: var(--lab-danger);
+}
+
+/* --- Sound switches ----------------------------------------------------- */
+
+.sound {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sound__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  border: 2px solid var(--lab-line-bright);
+  border-radius: 0;
+  background: var(--lab-panel);
+  color: var(--lab-muted);
+  font: 400 0.55rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+}
+
+.sound__toggle[data-on="true"] {
+  border-color: var(--lab-alive);
+  color: var(--lab-alive);
+}
+
+.sound__toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sound__state {
+  padding: 0.1rem 0.3rem;
+  background: var(--lab-line);
+  color: var(--lab-text);
+}
+
+.sound__toggle[data-on="true"] .sound__state {
+  background: var(--lab-alive);
+  color: var(--lab-ink);
+}
+
+/* A pixel speaker: a box and a cone, with two waves when on. */
+.sound__speaker {
+  position: relative;
+  width: 1.1rem;
+  height: 0.9rem;
+  background: currentColor;
+  clip-path: polygon(0 30%, 30% 30%, 60% 0, 60% 100%, 30% 70%, 0 70%);
+}
+
+.sound__toggle[data-on="true"] .sound__speaker {
+  clip-path: polygon(0 30%, 30% 30%, 60% 0, 60% 100%, 30% 70%, 0 70%, 0 30%, 70% 30%, 75% 30%, 75% 70%, 70% 70%, 70% 30%, 85% 15%, 90% 15%, 90% 85%, 85% 85%, 85% 15%);
+  width: 1.2rem;
+}
+
+/* A pixel quaver. */
+.sound__note {
+  width: 0.8rem;
+  height: 0.9rem;
+  background: currentColor;
+  clip-path: polygon(30% 0, 100% 0, 100% 25%, 45% 25%, 45% 80%, 30% 100%, 0 100%, 0 70%, 30% 70%);
+}
+
+/* --- The level indicator ------------------------------------------------ */
+
+.levels__list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.levels__tab {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.4rem 0.2rem;
+  border: 2px solid var(--lab-line-bright);
+  border-radius: 0;
+  background: var(--lab-panel);
+  color: var(--lab-muted);
+  font: 400 0.5rem / 1.3 var(--lab-font-arcade);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.levels__mark {
+  font-size: 0.75rem;
+}
+
+.levels__tab:hover:not(:disabled) {
+  border-color: var(--lab-stitch);
+  color: var(--lab-text);
+}
+
+.levels__tab[data-current="true"] {
+  border-color: var(--lab-alive);
+  background: var(--lab-alive);
+  color: var(--lab-ink);
+  box-shadow: 0 0 0.8rem rgb(125 255 106 / 0.4);
+}
+
+.levels__tab:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: rgb(159 196 172 / 0.6);
+  cursor: not-allowed;
+}
+
+@media (min-width: 640px) {
+  .levels__tab {
+    font-size: 0.6rem;
+  }
+}
+
+/* --- One level at a time ------------------------------------------------ */
+
+.screens {
+  display: grid;
+}
+
+.level {
+  display: grid;
+  gap: var(--lab-space-section);
+  align-content: start;
+}
+
+/* The levels not on screen. (The chamber is not a level and never gets this.) */
+.level[hidden] {
+  display: none !important;
+}
+
+.level__header {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  padding-bottom: var(--lab-space-inner);
+  border-bottom: 3px solid var(--lab-line);
+}
+
+.level__kicker {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  background: var(--lab-violet);
+  color: var(--lab-ink);
+  font: 400 0.6rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.level__title {
+  margin: 0;
+  color: var(--lab-alive);
+  font: 400 clamp(1.15rem, 3.6vw, 1.75rem) / 1.3 var(--lab-font-arcade);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 var(--lab-alive-deep);
+}
+
+.level__title:focus {
+  outline: none;
+}
+
+.level__title:focus-visible {
+  outline: 3px solid var(--lab-bolt);
+  outline-offset: 4px;
+}
+
+.level__prompt {
+  margin: 0;
+  color: var(--lab-bolt);
+  font: 400 clamp(0.75rem, 2.4vw, 1rem) / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.level__intro {
+  max-width: 48rem;
+  color: var(--lab-muted);
+}
+
+.level__intro p {
+  margin: 0;
+}
+
+.level[data-tone="buried"] .level__title {
+  color: var(--lab-blood);
+  text-shadow: 3px 3px 0 #5c0a10;
+}
+
+.level[data-tone="buried"] .level__kicker {
+  background: var(--lab-blood);
+}
+
+/* --- The title screen --------------------------------------------------- */
+
+.title-screen {
+  justify-items: center;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 5vw, 3rem) clamp(0.75rem, 3vw, 2rem);
+  border: 4px solid var(--lab-line-bright);
+  background:
+    radial-gradient(ellipse at 50% 30%, rgb(125 255 106 / 0.1), transparent 65%),
+    var(--lab-ink);
+  box-shadow: inset 0 0 0 3px var(--lab-ink), inset 0 0 3rem rgb(0 0 0 / 0.8), var(--lab-shadow);
+  text-align: center;
+}
+
+.title-screen__wordmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.4rem, 2vw, 1.25rem);
+  margin: 0;
+  font: 400 clamp(3rem, 13vw, 7.5rem) / 0.95 var(--lab-font-display);
+  letter-spacing: 0.04em;
+}
+
+.title-screen__word {
+  color: var(--lab-alive);
+  text-shadow:
+    0 0 0.5rem rgb(125 255 106 / 0.55),
+    0 0 2rem rgb(125 255 106 / 0.35),
+    0 0.3rem 0 var(--lab-alive-deep),
+    0 0.45rem 0.6rem rgb(0 0 0 / 0.7);
+  animation: title-hum 4s ease-in-out infinite;
+}
+
+.title-screen__bolt {
+  flex: none;
+  width: clamp(1.2rem, 4vw, 2.6rem);
+  height: clamp(2.6rem, 9vw, 5.5rem);
+  background: var(--lab-bolt);
+  clip-path: polygon(58% 0, 10% 58%, 44% 58%, 32% 100%, 90% 38%, 55% 38%);
+  filter: drop-shadow(0 0 0.6rem rgb(255 182 39 / 0.7));
+}
+
+.title-screen__bolt--right {
+  transform: scaleX(-1);
+}
+
+@keyframes title-hum {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.title-screen__heading {
+  margin: 0;
+  color: var(--lab-stitch);
+  font: 400 clamp(0.7rem, 2.4vw, 1rem) / 1.5 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.title-screen__heading:focus {
+  outline: none;
+}
+
+.title-screen__heading:focus-visible {
+  outline: 3px solid var(--lab-bolt);
+  outline-offset: 4px;
+}
+
+.title-screen__pitch {
+  margin: 0;
+  max-width: 40rem;
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+}
+
+.title-screen__how {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .title-screen__how {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.title-screen__step {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0.8rem;
+  border: 2px solid var(--lab-line-bright);
+  background: var(--lab-panel);
+  color: var(--lab-text);
+  font-size: 0.92rem;
+}
+
+.title-screen__step-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  background: var(--lab-violet);
+  color: var(--lab-ink);
+  font: 400 0.8rem / 1 var(--lab-font-arcade);
+}
+
+.title-screen__checks {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--lab-muted);
+}
+
+.title-screen__start {
+  min-width: min(100%, 18rem);
+  min-height: 3.75rem;
+  font-size: clamp(0.85rem, 2.6vw, 1.1rem);
+}
+
+/* --- The result --------------------------------------------------------- */
+
+.result {
+  display: grid;
+  gap: var(--lab-space-inner);
+}
+
+.result__play {
+  margin: 0;
+  color: var(--lab-alive);
+}
+
+.result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* --- The arcade skin over the earlier components ------------------------ */
+
+/* Hard corners everywhere a round one was drawn. */
+.arcade :is(
+    .deck-card,
+    .deck__back,
+    .deck-flying,
+    .deck__slot,
+    .deck-card__type,
+    .deck-card__mood,
+    .deck-card__dead,
+    .deck-card__picked,
+    .slab-waiting,
+    .pair,
+    .pair__example,
+    .pair__gauge,
+    .pair__start,
+    .pair__put-back,
+    .compat__rank,
+    .bench,
+    .bench__part,
+    .bench__step,
+    .bench__step-number,
+    .bench__needle,
+    .panel,
+    .panel__receiving,
+    .panels__label,
+    .inputs__item,
+    .health__segments,
+    .health__segment,
+    .scoreboard__cell,
+    .game-level,
+    .game-revive__tag,
+    .alive-badge,
+    .alive-badge__check,
+    .burial,
+    .burial__ground,
+    .tombstone__error,
+    .verdict-stamp
+  ) {
+  border-radius: 0;
+}
+
+/* Chunky pixel frames with a hard drop shadow. */
+.arcade :is(.deck-card, .pair, .bench, .panel, .alive-badge, .burial) {
+  border-width: var(--lab-frame);
+  box-shadow: var(--lab-shadow);
+}
+
+.arcade .deck-card {
+  border-color: var(--lab-line-bright);
+  outline-color: rgb(180 124 255 / 0.35);
+}
+
+.arcade .deck-card[data-picked]:not([data-dragging]) {
+  box-shadow: 0 0 1.4rem rgb(125 255 106 / 0.35), var(--lab-shadow);
+}
+
+.arcade .deck-card[data-dead="true"] {
+  border-color: var(--lab-dead);
+}
+
+/* Pick and Skip: square arcade buttons. */
+.arcade .deck__button {
+  border-radius: 0;
+  border-width: var(--lab-frame);
+  background: var(--lab-panel-raised);
+  font: 400 0.65rem / 1.3 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  box-shadow: 4px 4px 0 var(--lab-ink);
+}
+
+.arcade .deck__button:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+.arcade .deck__slot {
+  border-width: var(--lab-frame);
+}
+
+.arcade .pair__start {
+  border-width: var(--lab-frame);
+  font: 400 0.85rem / 1.3 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 var(--lab-alive-deep), var(--lab-glow);
+}
+
+.arcade .pair__start:hover:not(:disabled) {
+  transform: none;
+  box-shadow: 4px 4px 0 var(--lab-alive-deep), 0 0 1.8rem rgb(125 255 106 / 0.5);
+}
+
+.arcade .pair__start:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--lab-alive-deep);
+}
+
+.arcade .pair__put-back {
+  border: var(--lab-frame) solid var(--lab-stitch);
+  font: 400 0.6rem / 1.4 var(--lab-font-arcade);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 var(--lab-ink);
+}
+
+.arcade .pair__score-label {
+  font: 400 0.6rem / 1.4 var(--lab-font-arcade);
+}
+
+.arcade .pair__score-value {
+  font-family: var(--lab-font-arcade);
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+.arcade .compat__title,
+.arcade .game-level,
+.arcade .game-revive__tag,
+.arcade .game-revive__level,
+.arcade .health__text,
+.arcade .health__number,
+.arcade .panel__title,
+.arcade .panel__receiving,
+.arcade .bench__step-number {
+  font-family: var(--lab-font-arcade);
+  font-weight: 400;
+}
+
+.arcade .compat__title,
+.arcade .game-level,
+.arcade .health__text,
+.arcade .panel__title {
+  font-size: 0.6rem;
+  line-height: 1.5;
+}
+
+.arcade .game-revive__tag,
+.arcade .game-revive__level,
+.arcade .panel__receiving,
+.arcade .health__number,
+.arcade .bench__step-number {
+  font-size: 0.55rem;
+}
+
+.arcade .health__label {
+  font: 400 1rem / 1 var(--lab-font-arcade);
+}
+
+.arcade .health__segment {
+  height: 2.4rem;
+}
+
+/* GAME OVER is the one place blood red appears. */
+.arcade .verdict-stamp--buried {
+  color: var(--lab-blood);
+  text-shadow: 0 0 0.5rem rgb(255 59 70 / 0.6);
+}
+
+.arcade .verdict-stamp--alive {
+  color: var(--lab-bolt);
+}
+
+/* --- Reduced motion ----------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade::before,
+  .arcade-blink,
+  .title-screen__word {
+    animation: none !important;
+  }
+
+  .arcade-blink {
+    opacity: 1;
+  }
+
+  .arcade-button:active:not(:disabled),
+  .arcade .deck__button:active,
+  .arcade .pair__start:active:not(:disabled) {
+    transform: none;
+  }
+}

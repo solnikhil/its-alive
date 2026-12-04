@@ -14,24 +14,21 @@
   box-shadow: var(--lab-shadow);
 }
 
+/* The Attempt: its name, then LEVEL n OF 3. The level's heading is the
+   arcade's (run-screen.tsx). */
 .bench__header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
 }
 
-.bench__title {
+.bench__attempt-name,
+.bench__attempt {
   margin: 0;
-  /* The same heading size as the Morgue's (deck.css .deck__title). */
-  font: 400 clamp(1.6rem, 3.5vw, 2.1rem) / 1 var(--lab-font-display);
-  letter-spacing: 0.05em;
-  color: var(--lab-stitch);
 }
 
 .bench__attempt {
-  margin: 0;
   color: var(--lab-bolt);
 }
 
@@ -279,20 +276,6 @@
   50% {
     box-shadow: 0 0 0 0.4rem rgb(255 216 74 / 0);
   }
-}
-
-/* The run-status line, under the steps. */
-.bench .run-screen__status {
-  margin: 0;
-  font-weight: 700;
-}
-
-.bench[data-seam="alive"] .run-screen__status {
-  color: var(--lab-alive);
-}
-
-.bench[data-seam="torn"] .run-screen__status {
-  color: var(--lab-danger);
 }
 
 @media (max-width: 30rem) {

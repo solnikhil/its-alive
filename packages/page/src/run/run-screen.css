@@ -1,14 +1,10 @@
-/* The run screen's layout. Mobile first; from 1,024 px the chamber puts the
-   verdict and the specimen tank side by side. The Locked_Frame embed is
-   styled from its container only: the iframe keeps exactly the attributes
-   R15.2 allows.
+/* The run screen's layout: the HUD, one level at a time, the chamber and the
+   credits (the HUD and the levels are styled in ../arcade/arcade.css).
+   Mobile first. The Locked_Frame embed is styled from its container only:
+   the iframe keeps exactly the attributes R15.2 allows.
 
    One content column for the whole Page: at most --lab-page-max wide,
-   centred, with --lab-page-pad either side (lab.css). Every section is a
-   direct child of .run-screen, so they all share its left and right edges;
-   --lab-space-section separates them. Section headings (the Morgue, the
-   operating table, the credits) are left-aligned; only the hero is
-   centred. */
+   centred, with --lab-page-pad either side (lab.css). */
 
 .run-screen {
   display: grid;
@@ -17,204 +13,18 @@
   width: 100%;
   max-width: calc(var(--lab-page-max) + 2 * var(--lab-page-pad));
   margin: 0 auto;
-  padding: 1.25rem var(--lab-page-pad) var(--lab-space-section);
+  padding: 1rem var(--lab-page-pad) var(--lab-space-section);
 }
 
-/* --- The hero ---------------------------------------------------------- */
-
-.run-screen__header {
-  display: grid;
-  justify-items: center;
-  gap: var(--lab-space-inner);
-  text-align: center;
-}
-
-/* The header bar: the kicker and the scoreboard, stacked and centred on
-   phones; from 640 px one bar across the column, kicker left, scoreboard
-   right. */
-.run-screen__hud {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  justify-self: stretch;
-  padding-bottom: var(--lab-space-inner);
-  border-bottom: 1px solid var(--lab-line);
-}
-
-@media (min-width: 640px) {
-  .run-screen__hud {
-    flex-direction: row;
-    justify-content: space-between;
-  }
-}
-
-.run-screen__kicker {
-  margin: 0;
-  color: var(--lab-stitch);
-}
-
-.run-screen__title {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(0.5rem, 2vw, 1.25rem);
-  margin: 0;
-  font: 400 clamp(3.2rem, 11vw, 7rem) / 0.95 var(--lab-font-display);
-  letter-spacing: 0.04em;
-}
-
-.run-screen__wordmark {
-  color: var(--lab-alive);
-  text-shadow:
-    0 0 0.5rem rgb(125 255 106 / 0.55),
-    0 0 2rem rgb(125 255 106 / 0.35),
-    0 0.3rem 0 var(--lab-alive-deep),
-    0 0.45rem 0.6rem rgb(0 0 0 / 0.7);
-  animation: run-screen-hum 4s ease-in-out infinite;
-}
-
-/* The coils' bolts either side of the wordmark. */
-.run-screen__bolt {
-  flex: none;
-  width: clamp(1.4rem, 4vw, 2.6rem);
-  height: clamp(3rem, 9vw, 5.5rem);
-  background: linear-gradient(180deg, #fff6bf, var(--lab-bolt));
-  clip-path: polygon(58% 0, 10% 58%, 44% 58%, 32% 100%, 90% 38%, 55% 38%);
-  filter: drop-shadow(0 0 0.6rem rgb(255 216 74 / 0.7));
-  animation: run-screen-arc 3s ease-in-out infinite;
-}
-
-.run-screen__bolt--right {
-  transform: scaleX(-1);
-  animation-delay: 1.5s;
-}
-
-@keyframes run-screen-hum {
-  0%,
-  100% {
-    text-shadow:
-      0 0 0.5rem rgb(125 255 106 / 0.55),
-      0 0 2rem rgb(125 255 106 / 0.35),
-      0 0.3rem 0 var(--lab-alive-deep),
-      0 0.45rem 0.6rem rgb(0 0 0 / 0.7);
-  }
-  50% {
-    text-shadow:
-      0 0 0.7rem rgb(125 255 106 / 0.75),
-      0 0 3rem rgb(125 255 106 / 0.5),
-      0 0.3rem 0 var(--lab-alive-deep),
-      0 0.45rem 0.6rem rgb(0 0 0 / 0.7);
-  }
-}
-
-@keyframes run-screen-arc {
-  0%,
-  100% {
-    opacity: 0.85;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.run-screen__tagline {
-  margin: 0;
-  max-width: 40rem;
-  color: var(--lab-text);
-  font-size: clamp(1rem, 2.2vw, 1.2rem);
-}
-
-/* The three steps: one centred column on phones, three equal columns across
-   the content column from 640 px, each step centred in its column. */
-.run-screen__how {
-  display: grid;
-  grid-template-columns: minmax(0, max-content);
-  justify-content: center;
-  gap: 0.5rem var(--lab-space-inner);
-  justify-self: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--lab-muted);
-  font-size: 0.92rem;
-  text-align: left;
-}
-
-@media (min-width: 640px) {
-  .run-screen__how {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    justify-content: stretch;
-  }
-
-  .run-screen__how li {
-    justify-content: center;
-  }
-}
-
-.run-screen__how li {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-
-.run-screen__how-step {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  border: 1px solid var(--lab-stitch);
-  color: var(--lab-stitch);
-  font-family: var(--lab-font-type);
-  font-size: 0.8rem;
-}
-
-/* --- Status, alerts, publish, repairs ---------------------------------- */
-
-.run-screen__status-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.run-screen__status {
-  margin: 0;
-  font-weight: 700;
-}
-
-.run-screen__meet {
-  min-height: 2.75rem;
-  padding: 0.4rem 1.1rem;
-  border-radius: 999px;
-  border: 2px solid var(--lab-stitch);
-  background: transparent;
-  color: var(--lab-stitch);
-  font-family: var(--lab-font-type);
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.run-screen__meet:hover {
-  background: rgb(231 215 181 / 0.1);
-}
-
-[data-run-status="alive"] .run-screen__meet {
-  border-color: var(--lab-alive);
-  color: var(--lab-alive);
-}
+/* --- Alerts, publish, repairs ------------------------------------------ */
 
 .run-screen__alert {
   margin: 0;
   padding: 0.6rem 0.9rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--lab-danger);
-  background: rgb(255 154 134 / 0.08);
+  border: var(--lab-frame) solid var(--lab-danger);
+  background: rgb(255 176 84 / 0.08);
   color: var(--lab-danger);
+  box-shadow: var(--lab-shadow);
 }
 
 .run-screen__publish {
@@ -233,59 +43,35 @@
 }
 
 .run-screen__repairs li {
-  padding: 0.25rem 0.8rem;
-  border-radius: 999px;
-  border: 1px dashed var(--lab-bolt);
-  background: rgb(255 216 74 / 0.06);
+  padding: 0.35rem 0.8rem;
+  border: 2px dashed var(--lab-bolt);
+  background: rgb(255 182 39 / 0.06);
   color: var(--lab-bolt);
   font-family: var(--lab-font-type);
   font-size: 0.85rem;
 }
 
-/* --- The chamber: verdict and specimen tank ---------------------------- */
+/* --- The chamber: the specimen tank around the Locked_Frame ------------
+
+   Mounted once, never moved. Shown in the flow on LEVEL 3 and on a living
+   creature's result screen. Everywhere else it stays laid out at full size,
+   fixed at the top left of the viewport behind the page, transparent and
+   unclickable (and inert and aria-hidden in the markup), so the frame
+   keeps running and its one Port stays transferred. Never display: none. */
 
 .chamber {
   display: grid;
-  gap: var(--lab-space-inner) var(--lab-space-section);
-  scroll-margin-top: 1rem;
-}
-
-@media (min-width: 1024px) {
-  .chamber {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: start;
-  }
-}
-
-.chamber__verdict {
-  display: grid;
   gap: var(--lab-space-inner);
-  align-content: start;
 }
 
-.chamber-waiting {
-  display: grid;
-  gap: 0.4rem;
-  padding: 1.25rem;
-  border-radius: var(--lab-radius);
-  border: 1px dashed var(--lab-line-bright);
-  background: rgb(0 0 0 / 0.2);
-}
-
-.chamber-waiting__title {
-  margin: 0;
-  font: 400 1.7rem / 1.1 var(--lab-font-display);
-  letter-spacing: 0.04em;
-  color: var(--lab-stitch);
-}
-
-.chamber-waiting[data-waiting="active"] .chamber-waiting__title {
-  color: var(--lab-bolt);
-}
-
-.chamber-waiting__text {
-  margin: 0;
-  color: var(--lab-muted);
+.chamber[data-shown="false"] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: min(100vw, 60rem);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .run-screen__creature {
@@ -297,43 +83,45 @@
   margin: 0;
 }
 
-/* The tank: glass, rivets and a green glow once something lives in it. */
+/* The tank: a framed screen inside the screen, green once something lives in it. */
 .run-screen__tank {
   position: relative;
-  border-radius: 1.1rem;
-  border: 3px solid var(--lab-line-bright);
+  border: 4px solid var(--lab-line-bright);
   background: var(--lab-panel-deep);
   box-shadow:
     inset 0 0 2rem rgb(0 0 0 / 0.6),
+    0 0 0 3px var(--lab-ink),
     var(--lab-shadow);
   overflow: hidden;
 }
 
+/* Rivets in the frame's top corners. */
 .run-screen__tank::before,
 .run-screen__tank::after {
   content: "";
   position: absolute;
-  top: 0.5rem;
+  top: 0.4rem;
   z-index: 1;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #c9d3ce, #4b5650);
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--lab-stone-light);
+  box-shadow: 1px 1px 0 var(--lab-ink);
   pointer-events: none;
 }
 
 .run-screen__tank::before {
-  left: 0.5rem;
+  left: 0.4rem;
 }
 
 .run-screen__tank::after {
-  right: 0.5rem;
+  right: 0.4rem;
 }
 
 .chamber[data-chamber="alive"] .run-screen__tank {
   border-color: var(--lab-alive);
   box-shadow:
     inset 0 0 2rem rgb(0 0 0 / 0.4),
+    0 0 0 3px var(--lab-ink),
     0 0 2.5rem rgb(125 255 106 / 0.35),
     var(--lab-shadow);
 }
@@ -350,6 +138,12 @@
   border: 0;
 }
 
+/* LEVEL 3 shows the creature large. */
+[data-level="jolt"] .run-screen__creature iframe,
+[data-level="result"] .run-screen__creature iframe {
+  min-height: clamp(26rem, 62vh, 40rem);
+}
+
 /* Over the tank while nothing lives in it. Pointer events pass through. */
 .run-screen__tank-empty {
   position: absolute;
@@ -363,9 +157,10 @@
     repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 6px),
     var(--lab-panel-deep);
   color: var(--lab-muted);
-  font: 400 1.5rem / 1.2 var(--lab-font-display);
+  font: 400 0.85rem / 1.8 var(--lab-font-arcade);
   letter-spacing: 0.05em;
   text-align: center;
+  text-transform: uppercase;
   pointer-events: none;
 }
 
@@ -385,8 +180,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .run-screen__wordmark,
-  .run-screen__bolt,
   .run-screen__tank-empty {
     animation: none !important;
   }

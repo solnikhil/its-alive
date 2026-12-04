@@ -1,15 +1,31 @@
-// The run screen (task 23.1; R31.7, R32.3). Phase 3 put the Deck (task 25)
-// where the two Catalog selects were and replaces the plain panels with the
-// Panels (task 26); the Locked_Frame embed stays.
+// The run screen (task 23.1; R31.7, R32.3), since 4 Dec 2026 the Monster
+// Lab Arcade: one level at a time, each replacing the last (../arcade/).
 //
-// The Deck's two picks and its Start button start a Run: the session
-// (session.ts) posts the two ids to /api/run and drives the Run_Controller
-// through generate, parse, run, check and repair. The Panels
-// (../panels/panels.tsx) show the REQUIREMENTS, DESIGN and CODE sections as
-// they stream, written with textContent only (R32.3), and each input's
-// source as it arrives. The final state,
-// the Tombstone (Stage, failed check, full error text, R22.9) and the
-// publish outcome are shown outside the frame, as text.
+// - The HUD, always on top: the wordmark, the scoreboard, the sound
+//   switches, the level indicator and the run-status line.
+// - The title screen: the pitch, the how-to and PRESS START.
+// - LEVEL 1, the Morgue: the Deck (task 25). Its two picks and its Start
+//   button start a Run: the session (session.ts) posts the two ids to
+//   /api/run and drives the Run_Controller through generate, parse, run,
+//   check and repair.
+// - LEVEL 2, the operating table: the inputs' sources with their credits,
+//   the Panels (task 26) showing REQUIREMENTS, DESIGN and CODE as they
+//   stream, written with textContent only (R32.3), the Attempt and the
+//   REVIVEs.
+// - LEVEL 3, the jolt: the HP bar over the creature in the Locked_Frame.
+// - The result: STAGE CLEAR with the ALIVE badge and the creature still
+//   playable, or GAME OVER with the Tombstone (Stage, failed check, full
+//   error text, R22.9); the publish outcome; PLAY AGAIN.
+//
+// The screen follows the Run (levels.ts runLevel) and never steers it; the
+// visitor may go back to any level the Run has shown through the level
+// indicator. Moving to a level moves focus to its heading.
+//
+// The Locked_Frame embed is mounted once for the whole page session, after
+// the levels, and never moves in the DOM: the frame posts "ready" once and
+// the host transfers one Port (frame-host.ts). On levels that do not show
+// the creature the chamber stays laid out at full size behind the page,
+// transparent, inert and hidden from assistive tech (run-screen.css).
 //
 // The screen's own logic lives in session.ts and the pure helpers below,
 // which are unit-tested in Node; this file only draws a snapshot.
@@ -17,17 +33,25 @@
 // Test hooks: the elements the end-to-end spec and the gate script read carry
 // data-testid attributes, and the status element carries the controller's
 // status, Stage and Attempt as data attributes. Each repair item carries its
-// Attempt, kind and failed check; the Tombstone carries its error type.
+// Attempt, kind and failed check; the Tombstone carries its error type. The
+// main element carries the level on screen as data-level.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { CreditsFooter } from "../credits/credits-footer.tsx";
-import { Deck } from "../deck/deck.tsx";
+import { DECK_HINT, DECK_TITLE, Deck } from "../deck/deck.tsx";
 import { InputSources, Panels } from "../panels/panels.tsx";
-import { useReducedMotion } from "../reduced-motion.ts";
 import { AliveBadge, Celebration } from "../verdict/alive-moment.tsx";
 import { BurialScene } from "../verdict/burial-scene.tsx";
 import { failedName, levelLabel, readScoreboard, recordVerdict, reviveLabel, type ScoreStorage, type Scoreboard as ScoreboardCounts } from "../game/game.ts";
+import { HealthBar } from "../game/health-bar.tsx";
 import { Scoreboard } from "../game/scoreboard.tsx";
+import { LevelIndicator } from "../arcade/level-indicator.tsx";
+import { LevelScreen } from "../arcade/level-screen.tsx";
+import { FIRST_VISITS, RESULT_DELAY_MS, resultTitle, runLevel, type LevelId } from "../arcade/levels.ts";
+import { SoundControls } from "../arcade/sound-controls.tsx";
+import type { AudioHost, SoundEngine, SoundStorage } from "../arcade/sound.ts";
+import { TitleScreen } from "../arcade/title-screen.tsx";
+import { useSound } from "../arcade/use-sound.ts";
 import { LabBench } from "./lab-bench.tsx";
 import type { ControllerState, RunPair } from "./controller.ts";
 import { INITIAL_STATE } from "./controller.ts";
@@ -37,6 +61,7 @@ import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
 import type { ServerFetch } from "./api.ts";
 import type { RepairView, RunSession, SessionClock, SessionSnapshot } from "./session.ts";
 import { createRunSession } from "./session.ts";
+import "../arcade/arcade.css";
 import "./run-screen.css";
 
 // ---------------------------------------------------------------------------
@@ -84,6 +109,28 @@ export function describePublish(state: ControllerState, publishText: string | nu
   }
 }
 
+/** The arcade prompt under a level's heading, from where the Run is. */
+export function levelPrompt(level: LevelId, state: ControllerState): string | null {
+  switch (level) {
+    case "title":
+      return null;
+    case "morgue":
+      return "Insert two specimens";
+    case "table":
+      return state.status === "active" ? (state.stage === "repair" ? "Revive!" : "Stitching…") : "Lab notes";
+    case "jolt":
+      return state.status === "active" ? "Jolt!" : state.status === "alive" ? "Full health" : state.status === "buried" ? "Flatline" : null;
+    case "result":
+      return state.status === "alive" ? "IT'S ALIVE!" : state.status === "buried" ? "Insert coin to try again" : null;
+  }
+}
+
+/** Plays the verdict: one blip per passed check, then the ALIVE fanfare or GAME OVER. */
+export function playVerdict(sound: Pick<SoundEngine, "playChecks">, state: ControllerState): void {
+  if (state.status === "alive") sound.playChecks(6, "alive");
+  else if (state.status === "buried") sound.playChecks(state.check === null ? 0 : state.check.number - 1, "gameover");
+}
+
 // ---------------------------------------------------------------------------
 // The screen
 
@@ -95,6 +142,8 @@ export interface RunScreenEnvironment {
   readonly clock: SessionClock;
   /** Where the header's scoreboard keeps its counts (localStorage in the browser); none keeps them in memory only. */
   readonly scores?: ScoreStorage | null;
+  /** Web Audio and where the sound choice is kept; none means a silent screen. */
+  readonly sound?: { readonly host: AudioHost | null; readonly storage: SoundStorage | null } | null;
 }
 
 export interface RunScreenProps {
@@ -119,11 +168,15 @@ function useSnapshot(session: RunSession | null): SessionSnapshot {
   return useSyncExternalStore(subscribe, read, read);
 }
 
+type Headings = Partial<Record<LevelId, HTMLHeadingElement | null>>;
+
 export function RunScreen({ environment }: RunScreenProps): ReactElement {
   const iframe = useRef<HTMLIFrameElement | null>(null);
   const [host, setHost] = useState<FrameHost | null>(null);
   const [session, setSession] = useState<RunSession | null>(null);
   const snapshot = useSnapshot(session);
+  const sound = useSound(environment.sound?.host ?? null, environment.sound?.storage ?? null);
+  const { engine } = sound;
 
   useEffect(() => {
     // The host listens before the frame can announce itself (frame-host.ts).
@@ -136,17 +189,81 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
 
   useEffect(() => () => session?.dispose(), [session]);
 
+  // --- Levels -------------------------------------------------------------
+
+  const [level, setLevel] = useState<LevelId>("title");
+  const [visited, setVisited] = useState<ReadonlySet<LevelId>>(FIRST_VISITS);
+  const headings = useRef<Headings>({});
+  const shown = useRef<LevelId>("title");
+  const resultTimer = useRef<unknown>(null);
+  const { clock } = environment;
+
+  const go = useCallback((next: LevelId) => {
+    setLevel(next);
+    setVisited((before) => (before.has(next) ? before : new Set([...before, next])));
+  }, []);
+
+  const clearResultTimer = useCallback(() => {
+    if (resultTimer.current !== null) clock.clearTimer(resultTimer.current);
+    resultTimer.current = null;
+  }, [clock]);
+
+  useEffect(() => clearResultTimer, [clearResultTimer]);
+
+  // A new level on screen: back to the top, focus on its heading.
+  useEffect(() => {
+    if (shown.current === level) return;
+    shown.current = level;
+    if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
+    headings.current[level]?.focus({ preventScroll: true });
+  }, [level]);
+
+  const headingRef = useCallback(
+    (id: LevelId) => (element: HTMLHeadingElement | null) => {
+      headings.current[id] = element;
+    },
+    [],
+  );
+
+  // --- Starting a Run -----------------------------------------------------
+
   const running = snapshot.controller.status === "active";
   const start = useCallback(
     (pair: RunPair) => {
       if (host === null || running || pair.a === pair.b) return;
+      engine.play("start");
       void host.connected.then(() => {
         const next = createRunSession({ fetch: environment.fetch, frame: host, media: environment.media, clock: environment.clock });
+        clearResultTimer();
+        setVisited(FIRST_VISITS);
+        // The screen follows the Run's level, and the sound its repairs and verdict.
+        let at: LevelId | null = null;
+        let repairs = 0;
+        next.subscribe(() => {
+          const now = next.snapshot();
+          if (now.repairs.length > repairs) {
+            repairs = now.repairs.length;
+            engine.play("revive");
+          }
+          const level = runLevel(now.controller);
+          if (level === at) return;
+          at = level;
+          if (level === "result") {
+            playVerdict(engine, now.controller);
+            clearResultTimer();
+            resultTimer.current = environment.clock.setTimer(() => {
+              resultTimer.current = null;
+              go("result");
+            }, RESULT_DELAY_MS);
+          } else if (level !== null) {
+            go(level);
+          }
+        });
         setSession(next);
         next.start(pair);
       });
     },
-    [environment, host, running],
+    [environment, host, running, engine, clearResultTimer, go],
   );
 
   const state = snapshot.controller;
@@ -162,71 +279,30 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
     counted.current = session;
     setBoard(recordVerdict(scores, verdict));
   }, [session, verdict, scores]);
-  const reduced = useReducedMotion();
-  const chamber = useRef<HTMLElement | null>(null);
 
-  // The screen never scrolls by itself. A Run that lives offers a button
-  // that brings the chamber into view, so the visitor chooses when to look.
-  const meetCreature = useCallback(() => {
-    const target = chamber.current;
-    if (target !== null && typeof target.scrollIntoView === "function") target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }, [reduced]);
+  const onDeckMove = useCallback(
+    (move: "pick" | "skip" | "put-back") => {
+      engine.play(move === "pick" ? "pick" : "skip");
+    },
+    [engine],
+  );
+
+  // The creature is on show on LEVEL 3 and, once it lives, on the result screen.
+  const tankShown = level === "jolt" || (level === "result" && state.status === "alive");
 
   return (
-    <main className="run-screen" data-run-status={state.status}>
-      <header className="run-screen__header">
-        <div className="run-screen__hud">
-          <p className="run-screen__kicker lab-tag">The Frankenstein API lab</p>
+    <main className="run-screen arcade" data-run-status={state.status} data-level={level}>
+      <header className="hud">
+        <div className="hud__bar">
+          <h1 className="hud__brand">IT&apos;S ALIVE!</h1>
           <Scoreboard board={board} />
+          <SoundControls settings={sound.settings} onToggleSound={sound.toggleSound} onToggleMusic={sound.toggleMusic} />
         </div>
-        <h1 className="run-screen__title">
-          <span className="run-screen__bolt run-screen__bolt--left" aria-hidden="true" />
-          <span className="run-screen__wordmark">IT&apos;S ALIVE!</span>
-          <span className="run-screen__bolt run-screen__bolt--right" aria-hidden="true" />
-        </h1>
-        <p className="run-screen__tagline">Match two free APIs. The lab stitches a creature from their live data and checks whether it lives.</p>
-        <ol className="run-screen__how" aria-label="How it works">
-          <li>
-            <span className="run-screen__how-step" aria-hidden="true">
-              1
-            </span>
-            Pick two API cards from the Morgue
-          </li>
-          <li>
-            <span className="run-screen__how-step" aria-hidden="true">
-              2
-            </span>
-            A model stitches a creature from their live data
-          </li>
-          <li>
-            <span className="run-screen__how-step" aria-hidden="true">
-              3
-            </span>
-            Six checks: ALIVE, or buried in the Graveyard
-          </li>
-        </ol>
+        <LevelIndicator level={level} visited={visited} onGo={go} />
+        <p className="hud__status run-screen__status" data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
+          {describeStatus(state)}
+        </p>
       </header>
-
-      <Deck onStart={start} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start" : "Start another"} />
-
-      <LabBench state={state}>
-        <div className="run-screen__status-row">
-          <p className="run-screen__status" data-testid="run-status" data-status={state.status} data-stage={"stage" in state ? state.stage : ""} data-attempt={"attempt" in state ? String(state.attempt) : ""} role="status">
-            {describeStatus(state)}
-          </p>
-          {state.status === "alive" || state.status === "buried" ? (
-            <button type="button" className="run-screen__meet" onClick={meetCreature}>
-              {state.status === "alive" ? "Meet the creature" : "Visit the grave"}
-            </button>
-          ) : null}
-        </div>
-      </LabBench>
-
-      <InputSources pair={state.status === "idle" ? null : state.pair} inputs={snapshot.inputs} />
-
-      <Panels panels={snapshot.panels} />
-
-      {snapshot.repairs.length > 0 ? <RepairList repairs={snapshot.repairs} /> : null}
 
       {snapshot.frame.status === "unavailable" ? (
         <p className="run-screen__alert" role="alert" data-testid="frame-unavailable">
@@ -234,23 +310,82 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         </p>
       ) : null}
 
-      {state.status === "alive" ? <Celebration key={state.runId} clock={environment.clock} /> : null}
+      <div className="screens">
+        <TitleScreen
+          current={level === "title"}
+          headingRef={headingRef("title")}
+          onStart={() => {
+            engine.play("coin");
+            go("morgue");
+          }}
+        />
 
-      <section ref={chamber} className="chamber" data-chamber={state.status} aria-label="The chamber">
-        <div className="chamber__verdict">
-          {state.status === "alive" ? <AliveBadge attempt={state.attempt} /> : null}
-          {state.status === "buried" ? <BurialScene state={state} /> : null}
-          {state.status === "idle" || state.status === "active" ? <ChamberWaiting status={state.status} /> : null}
+        <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state)} intro={<p>{DECK_HINT}</p>}>
+          <Deck onStart={start} onMove={onDeckMove} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start" : "Start another"} />
+        </LevelScreen>
 
-          {publish === null ? null : (
-            <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
-              {publish}
-            </p>
-          )}
+        <LevelScreen
+          id="table"
+          current={level === "table"}
+          headingRef={headingRef("table")}
+          prompt={levelPrompt("table", state)}
+          intro={<p>The model writes the creature in three parts, REQUIREMENTS, DESIGN and CODE, and each panel fills as it streams. A failed attempt earns a REVIVE: up to two repairs.</p>}
+        >
+          <LabBench state={state} />
+          <InputSources pair={state.status === "idle" ? null : state.pair} inputs={snapshot.inputs} />
+          <Panels panels={snapshot.panels} />
+          {snapshot.repairs.length > 0 ? <RepairList repairs={snapshot.repairs} /> : null}
+        </LevelScreen>
 
-          {snapshot.player?.status === "failed" ? <p className="run-screen__alert" role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
-        </div>
+        <LevelScreen
+          id="jolt"
+          current={level === "jolt"}
+          headingRef={headingRef("jolt")}
+          prompt={levelPrompt("jolt", state)}
+          intro={<p>The creature wakes in the locked frame below, with no network. Six checks decide whether it lives, and each one it passes fills a bar of HP. When the checks are done, the verdict lands.</p>}
+        >
+          <HealthBar state={state} />
+        </LevelScreen>
 
+        <LevelScreen id="result" current={level === "result"} headingRef={headingRef("result")} title={resultTitle(state)} prompt={levelPrompt("result", state)} tone={verdict}>
+          <div className="result">
+            {state.status === "alive" ? <AliveBadge attempt={state.attempt} /> : null}
+            {state.status === "buried" ? <BurialScene state={state} /> : null}
+            {publish === null ? null : (
+              <p className="run-screen__publish" data-testid="publish-status" data-publish={"publish" in state ? state.publish : ""}>
+                {publish}
+              </p>
+            )}
+            {snapshot.player?.status === "failed" ? <p className="run-screen__alert" role="alert">{`The creature stopped: ${snapshot.player.errorText}`}</p> : null}
+            {state.status === "alive" ? <p className="result__play">Your creature lives in the tank below. Press its buttons to play with it.</p> : null}
+            <div className="result__actions">
+              <button
+                type="button"
+                className="arcade-button arcade-button--go"
+                data-testid="play-again"
+                onClick={() => {
+                  engine.play("coin");
+                  go("morgue");
+                }}
+              >
+                Play again
+              </button>
+              <button
+                type="button"
+                className="arcade-button"
+                data-testid="read-notes"
+                onClick={() => {
+                  go("table");
+                }}
+              >
+                Read the lab notes
+              </button>
+            </div>
+          </div>
+        </LevelScreen>
+      </div>
+
+      <section className="chamber" data-chamber={state.status} data-shown={tankShown ? "true" : "false"} aria-label="The chamber" aria-hidden={tankShown ? undefined : true} inert={!tankShown}>
         <section className="run-screen__creature" aria-label="The creature">
           <p className="run-screen__creature-label lab-tag" aria-hidden="true">
             Specimen tank · locked, no network
@@ -266,22 +401,10 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
         </section>
       </section>
 
+      {state.status === "alive" ? <Celebration key={state.runId} clock={environment.clock} /> : null}
+
       <CreditsFooter />
     </main>
-  );
-}
-
-/** What the verdict side of the chamber says before there is a verdict. */
-function ChamberWaiting({ status }: { readonly status: "idle" | "active" }): ReactElement {
-  return (
-    <div className="chamber-waiting" data-waiting={status}>
-      <p className="chamber-waiting__title">{status === "idle" ? "No creature yet" : "Hold your breath…"}</p>
-      <p className="chamber-waiting__text">
-        {status === "idle"
-          ? "Put two cards on the slab and press Start. A creature that passes all six checks is declared ALIVE; one that fails is buried with its cause of death."
-          : "The lab is stitching. When the checks are done, the verdict lands here."}
-      </p>
-    </div>
   );
 }
 

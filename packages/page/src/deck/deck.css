@@ -14,26 +14,7 @@
   gap: var(--lab-space-inner);
 }
 
-/* Left-aligned, like every section heading on the run screen. */
-.deck__header {
-  display: grid;
-  gap: 0.25rem;
-  justify-items: start;
-  text-align: left;
-}
-
-.deck__title {
-  margin: 0;
-  font: 400 clamp(1.6rem, 3.5vw, 2.1rem) / 1 var(--lab-font-display);
-  letter-spacing: 0.05em;
-  color: var(--lab-stitch);
-}
-
-.deck__hint {
-  margin: 0;
-  max-width: 48rem;
-  color: var(--lab-muted);
-}
+/* The Deck's heading and hint are LEVEL 1's header (../arcade/arcade.css). */
 
 /* The deck and the slab: stacked, deck first, below 1,024 px (two equal
    columns there would squeeze the card to under 200 px); from 1,024 px two

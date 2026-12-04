@@ -57,7 +57,13 @@ export interface DeckProps {
   readonly startLabel: string;
   /** For tests: the deck's starting state. */
   readonly initial?: DeckState;
+  /** Told of every pick, skip and put-back the visitor makes (the arcade's sound effects). */
+  readonly onMove?: (move: Move | "put-back") => void;
 }
+
+/** The Deck's heading and hint: the run screen draws them as LEVEL 1's header (../arcade/level-screen.tsx). */
+export const DECK_TITLE = "The Morgue";
+export const DECK_HINT = "Swipe right or press Pick to put a card on the slab. Swipe left or press Skip to see the next one.";
 
 const SLOT_NAMES = ["A", "B"] as const;
 
@@ -76,9 +82,9 @@ function specimenNumber(position: number): string {
   return `${String(position + 1).padStart(2, "0")} / ${String(DECK_CARDS.length)}`;
 }
 
-type Move = "pick" | "skip";
+export type Move = "pick" | "skip";
 
-export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DECK }: DeckProps): ReactElement {
+export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DECK, onMove }: DeckProps): ReactElement {
   const [state, dispatch] = useReducer(reduceDeck, initial);
   const reduced = useReducedMotion();
   const [leaving, setLeaving] = useState<Leaving | null>(null);
@@ -92,11 +98,12 @@ export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DEC
       const before = topCard(state);
       const after = topCard(reduceDeck(state, { type }));
       dispatch({ type });
+      onMove?.(type);
       if (after.id === before.id) return;
       setDeals((n) => n + 1);
       if (!reduced) setLeaving((last) => ({ card: before, direction: type, fromX, n: (last?.n ?? 0) + 1 }));
     },
-    [state, reduced],
+    [state, reduced, onMove],
   );
 
   // The flying copy leaves on its own animationend; this is the backstop for engines that send none.
@@ -112,10 +119,6 @@ export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DEC
 
   return (
     <section className="deck" aria-label="The Deck">
-      <header className="deck__header">
-        <h2 className="deck__title">The Morgue</h2>
-        <p className="deck__hint">Swipe right or press Pick to put a card on the slab. Swipe left or press Skip to see the next one.</p>
-      </header>
       <div className="deck__bench">
         <div className="deck__table">
           <button type="button" className="deck__button deck__button--skip" data-testid="deck-skip" aria-keyshortcuts="ArrowLeft" onClick={() => { move("skip"); }}>
@@ -169,6 +172,7 @@ export function Deck({ onStart, startDisabled, startLabel, initial = INITIAL_DEC
               }}
               onPutBack={() => {
                 dispatch({ type: "put-back" });
+                onMove?.("put-back");
               }}
             />
           )}

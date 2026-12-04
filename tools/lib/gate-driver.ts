@@ -3,10 +3,11 @@
 // end-to-end spec (tests/e2e/run-screen.spec.ts) uses the same code against
 // the local build, so the gate reads the screen exactly as the spec checks it.
 //
-// It does what a visitor does: opens the Page, brings card A then card B to
+// It does what a visitor does: opens the Page, presses PRESS START on the
+// title screen to reach LEVEL 1 (the Morgue), brings card A then card B to
 // the top of the Deck with Skip and picks each with Pick, presses Start and
-// waits for the Run to end (ALIVE or a
-// Tombstone, and the publish to settle) or for the screen to say the
+// waits for the Run to end (ALIVE or a Tombstone, the result screen on
+// show, and the publish settled) or for the screen to say the
 // Locked_Frame cannot run. It then reads the screen's test hooks
 // (packages/page/src/run/run-screen.tsx) into a RawScreenState, which
 // tools/lib/gate.ts types. Every POST /api/generate the page sends is
@@ -39,14 +40,25 @@ interface ScreenDocument {
   querySelectorAll(selectors: string): ArrayLike<ScreenElement>;
 }
 
-/** Whether the screen shows an end: the frame cannot run, or a final state whose publish has settled. Runs in the page. */
+/** Whether the screen shows an end: the frame cannot run, or a final state on the result screen whose publish has settled. Runs in the page. */
 function screenEnded(): boolean {
   const doc = (globalThis as unknown as { readonly document: ScreenDocument }).document;
   const byTestId = (id: string): ScreenElement | null => doc.querySelector(`[data-testid="${id}"]`);
   if (byTestId("frame-unavailable") !== null) return true;
   const status = byTestId("run-status")?.getAttribute("data-status");
   if (status !== "alive" && status !== "buried") return false;
+  // The verdict lands on LEVEL 3 first; the result screen follows (packages/page/src/arcade/levels.ts RESULT_DELAY_MS).
+  if (doc.querySelector("main")?.getAttribute("data-level") !== "result") return false;
   return byTestId("publish-status")?.getAttribute("data-publish") !== "sending";
+}
+
+/** The arcade's levels (packages/page/src/arcade/levels.ts LevelId). */
+export type ScreenLevel = "title" | "morgue" | "table" | "jolt" | "result";
+
+/** Goes to a level the Run has shown through the level indicator, and waits until it is on screen. */
+export async function showLevel(page: Page, level: ScreenLevel): Promise<void> {
+  await page.locator(`[data-testid="level-tab"][data-level="${level}"]`).click();
+  await page.locator(`main[data-level="${level}"]`).waitFor();
 }
 
 /** Reads the screen's test hooks. Runs in the page. */
@@ -98,6 +110,9 @@ export async function runPairOnScreen(page: Page, pageUrl: string, pair: DrivePa
   page.on("request", count);
   try {
     await page.goto(pageUrl);
+    // The title screen first; PRESS START opens LEVEL 1, the Morgue.
+    await page.getByTestId("press-start").click();
+    await page.locator('main[data-level="morgue"]').waitFor();
     await pickCard(page, pair.a);
     await pickCard(page, pair.b);
     // Start appears with two picks and is enabled once the frame host exists; click waits for that.
