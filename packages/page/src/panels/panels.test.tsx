@@ -177,13 +177,16 @@ describe("input sources (R32.5)", () => {
     rerender(<InputSources pair={pair} inputs={[a, b]} />);
     expect(items().map((item) => item.getAttribute("data-source"))).toEqual(["fossil", "failed"]);
     expect(items()[0]?.textContent).toBe(`A: USGS Earthquakes ${describeSource(a)} ${a.creditLine.text}`);
+    // The full timestamp stays on the <time> element.
+    expect(items()[0]?.querySelector("time")?.getAttribute("datetime")).toBe(a.at);
+    expect(items()[0]?.querySelector("time")?.getAttribute("title")).toBe(a.at);
     expect(items()[1]?.textContent).toContain("dead: SSL certificate problem: certificate has expired");
   });
 
   it("describes live, fossil and failed sources in the lab's words", () => {
-    expect(describeSource(input("A", "usgs-earthquakes", "live"))).toBe("live, fetched 2026-12-01T10:00:00.000Z");
-    expect(describeSource(input("A", "usgs-earthquakes", "fossil"))).toBe("fossil, saved 2026-12-01T10:00:00.000Z");
-    expect(describeSource(input("A", "usgs-earthquakes", "fossil", "timed out after 4 s"))).toBe("fossil, saved 2026-12-01T10:00:00.000Z (the live API failed: timed out after 4 s)");
+    expect(describeSource(input("A", "usgs-earthquakes", "live"))).toBe("live, fetched 10:00 UTC");
+    expect(describeSource(input("A", "usgs-earthquakes", "fossil"))).toBe("fossil, saved 1 Dec 2026, 10:00 UTC");
+    expect(describeSource(input("A", "usgs-earthquakes", "fossil", "timed out after 4 s"))).toBe("fossil, saved 1 Dec 2026, 10:00 UTC (the live API failed: timed out after 4 s)");
     expect(describeSource(input("B", "spacex", "failed", "no response"))).toBe("dead: no response");
   });
 

@@ -8,9 +8,9 @@
 //   button start a Run: the session (session.ts) posts the two ids to
 //   /api/run and drives the Run_Controller through generate, parse, run,
 //   check and repair.
-// - LEVEL 2, the operating table: the inputs' sources with their credits,
-//   the Panels (task 26) showing REQUIREMENTS, DESIGN and CODE as they
-//   stream, written with textContent only (R32.3), the Attempt and the
+// - LEVEL 2, the operating table: the Attempt, the Panels (task 26) showing
+//   REQUIREMENTS, DESIGN and CODE as they stream, written with textContent
+//   only (R32.3), then the inputs' sources with their credits, and the
 //   REVIVEs.
 // - LEVEL 3, the jolt: the HP bar over the creature in the Locked_Frame.
 // - The result: STAGE CLEAR with the ALIVE badge and the creature still
@@ -343,8 +343,9 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           intro={<p>The model writes the creature in three parts, REQUIREMENTS, DESIGN and CODE, and each panel fills as it streams. A failed attempt earns a REVIVE: up to two repairs.</p>}
         >
           <LabBench state={state} />
-          <InputSources pair={state.status === "idle" ? null : state.pair} inputs={snapshot.inputs} />
+          {/* The streaming text first: it is what this level is about; the inputs' sources and credits follow. */}
           <Panels panels={snapshot.panels} />
+          <InputSources pair={state.status === "idle" ? null : state.pair} inputs={snapshot.inputs} />
           {snapshot.repairs.length > 0 ? <RepairList repairs={snapshot.repairs} /> : null}
         </LevelScreen>
 

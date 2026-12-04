@@ -87,16 +87,60 @@ export interface InputSourcesProps {
   readonly inputs: readonly InputView[];
 }
 
-/** The words for one input's source. */
-export function describeSource(input: InputView): string {
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/**
+ * A fetch time for people: "09:30 UTC" for a live fetch (it happened just
+ * now), "1 Dec 2026, 09:30 UTC" for a Fossil, whose date matters. A value
+ * that is not a timestamp is shown as it came. The full timestamp stays on
+ * the <time> element's dateTime and title.
+ */
+export function formatFetchTime(iso: string, withDate: boolean): string {
+  const time = new Date(iso);
+  if (Number.isNaN(time.getTime())) return iso;
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  const clock = `${pad(time.getUTCHours())}:${pad(time.getUTCMinutes())} UTC`;
+  if (!withDate) return clock;
+  return `${String(time.getUTCDate())} ${MONTHS[time.getUTCMonth()] ?? ""} ${String(time.getUTCFullYear())}, ${clock}`;
+}
+
+interface SourceWords {
+  readonly before: string;
+  /** The fetch time, drawn as a <time> element. */
+  readonly time: { readonly iso: string; readonly text: string } | null;
+  readonly after: string;
+}
+
+function sourceWords(input: InputView): SourceWords {
   switch (input.source) {
     case "live":
-      return `live, fetched ${input.at}`;
+      return { before: "live, fetched ", time: { iso: input.at, text: formatFetchTime(input.at, false) }, after: "" };
     case "fossil":
-      return `fossil, saved ${input.at}${input.errorText === null ? "" : ` (the live API failed: ${input.errorText})`}`;
+      return { before: "fossil, saved ", time: { iso: input.at, text: formatFetchTime(input.at, true) }, after: input.errorText === null ? "" : ` (the live API failed: ${input.errorText})` };
     case "failed":
-      return `dead: ${input.errorText ?? "no answer"}`;
+      return { before: `dead: ${input.errorText ?? "no answer"}`, time: null, after: "" };
   }
+}
+
+/** The words for one input's source. */
+export function describeSource(input: InputView): string {
+  const words = sourceWords(input);
+  return `${words.before}${words.time?.text ?? ""}${words.after}`;
+}
+
+function SourceText({ input }: { readonly input: InputView }): ReactElement {
+  const words = sourceWords(input);
+  return (
+    <span className="inputs__source">
+      {words.before}
+      {words.time === null ? null : (
+        <time dateTime={words.time.iso} title={words.time.iso}>
+          {words.time.text}
+        </time>
+      )}
+      {words.after}
+    </span>
+  );
 }
 
 export function InputSources({ pair, inputs }: InputSourcesProps): ReactElement | null {
@@ -116,7 +160,7 @@ export function InputSources({ pair, inputs }: InputSourcesProps): ReactElement 
         }
         return (
           <li key={slot} className="inputs__item" data-slot={slot} data-source={input.source}>
-            <span className="inputs__name">{`${slot}: ${input.name}`}</span> <span className="inputs__source">{describeSource(input)}</span>
+            <span className="inputs__name">{`${slot}: ${input.name}`}</span> <SourceText input={input} />
             <CreditText credit={input.creditLine} />
           </li>
         );
