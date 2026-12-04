@@ -26,6 +26,8 @@ import { InputSources, Panels } from "../panels/panels.tsx";
 import { useReducedMotion } from "../reduced-motion.ts";
 import { AliveBadge, Celebration } from "../verdict/alive-moment.tsx";
 import { BurialScene } from "../verdict/burial-scene.tsx";
+import { failedName, levelLabel, readScoreboard, recordVerdict, reviveLabel, type ScoreStorage, type Scoreboard as ScoreboardCounts } from "../game/game.ts";
+import { Scoreboard } from "../game/scoreboard.tsx";
 import { LabBench } from "./lab-bench.tsx";
 import type { ControllerState, RunPair } from "./controller.ts";
 import { INITIAL_STATE } from "./controller.ts";
@@ -91,6 +93,8 @@ export interface RunScreenEnvironment {
   readonly fetch: ServerFetch;
   readonly media: MediaDependencies<DecodedImage>;
   readonly clock: SessionClock;
+  /** Where the header's scoreboard keeps its counts (localStorage in the browser); none keeps them in memory only. */
+  readonly scores?: ScoreStorage | null;
 }
 
 export interface RunScreenProps {
@@ -147,6 +151,17 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
 
   const state = snapshot.controller;
   const publish = describePublish(state, snapshot.publishText);
+
+  // The scoreboard counts each session's verdict once, when it lands.
+  const scores = environment.scores ?? null;
+  const [board, setBoard] = useState<ScoreboardCounts>(() => readScoreboard(scores));
+  const counted = useRef<RunSession | null>(null);
+  const verdict = state.status === "alive" || state.status === "buried" ? state.status : null;
+  useEffect(() => {
+    if (session === null || verdict === null || counted.current === session) return;
+    counted.current = session;
+    setBoard(recordVerdict(scores, verdict));
+  }, [session, verdict, scores]);
   const reduced = useReducedMotion();
   const chamber = useRef<HTMLElement | null>(null);
 
@@ -160,7 +175,10 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
   return (
     <main className="run-screen" data-run-status={state.status}>
       <header className="run-screen__header">
-        <p className="run-screen__kicker lab-tag">The Frankenstein API lab</p>
+        <div className="run-screen__hud">
+          <p className="run-screen__kicker lab-tag">The Frankenstein API lab</p>
+          <Scoreboard board={board} />
+        </div>
         <h1 className="run-screen__title">
           <span className="run-screen__bolt run-screen__bolt--left" aria-hidden="true" />
           <span className="run-screen__wordmark">IT&apos;S ALIVE!</span>
@@ -272,8 +290,10 @@ export function RepairList({ repairs }: { readonly repairs: readonly RepairView[
   return (
     <ol className="run-screen__repairs" data-testid="repairs" aria-label="Repairs">
       {repairs.map((repair) => (
-        <li key={repair.attempt} data-testid="repair" data-attempt={String(repair.attempt)} data-kind={repair.kind} data-check={repair.check === null ? "" : String(repair.check)}>
-          {repair.label}
+        <li key={repair.attempt} className="game-revive" data-testid="repair" data-attempt={String(repair.attempt)} data-kind={repair.kind} data-check={repair.check === null ? "" : String(repair.check)}>
+          <span className="game-revive__tag">{reviveLabel(repair)}</span>
+          <span className="game-revive__failed">{`failed: ${failedName(repair)}`}</span>
+          <span className="game-revive__level">{`→ ${levelLabel(repair.attempt)}`}</span>
         </li>
       ))}
     </ol>

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./lab.css";
 import { browserFrameHostEnvironment, createFrameHost } from "./run/frame-host.ts";
 import { browserMediaDependencies } from "./run/frame-host-media.ts";
+import { browserScoreStorage } from "./game/game.ts";
 import type { RunScreenEnvironment } from "./run/run-screen.tsx";
 import { RunScreen } from "./run/run-screen.tsx";
 
@@ -18,6 +19,7 @@ const environment: RunScreenEnvironment = {
   createHost: (iframe) => createFrameHost(browserFrameHostEnvironment(window, iframe)),
   fetch: (path, init) => window.fetch(path, init),
   media: browserMediaDependencies(window),
+  scores: browserScoreStorage(),
   clock: {
     now: () => window.performance.now(),
     setTimer: (callback, ms) => window.setTimeout(callback, ms),

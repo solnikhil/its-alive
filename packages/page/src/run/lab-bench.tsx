@@ -2,14 +2,18 @@
 // The two picked cards lie on the table joined by a seam that is stitched
 // while the Run is under way, glows when the creature lives and tears when
 // it is buried. Under it, the five steps of a Run light up in turn
-// (benchSteps). The run-status line the gate driver reads is passed in as
-// a child and keeps its test id and data attributes.
+// (benchSteps), and the six-segment health bar shows the ALIVE checks
+// (../game/health-bar.tsx); the Attempt reads "LEVEL n OF 3". The
+// run-status line the gate driver reads is passed in as a child and keeps
+// its test id and data attributes.
 //
 // Motion (lab-bench.css): the needle runs along the seam and the current
 // step pulses while the Run is active; both are off under reduced motion.
 
 import type { ReactElement, ReactNode } from "react";
 import { getCatalogEntry, type CatalogEntryId, type Stage } from "@its-alive/shared";
+import { levelLabel } from "../game/game.ts";
+import { HealthBar } from "../game/health-bar.tsx";
 import type { ControllerState } from "./controller.ts";
 import "./lab-bench.css";
 
@@ -88,7 +92,11 @@ export function LabBench({ state, children }: LabBenchProps): ReactElement {
     <section className="bench" data-seam={seam} aria-label="The operating table">
       <div className="bench__header">
         <h2 className="bench__title">The operating table</h2>
-        {attempt === null ? null : <p className="bench__attempt lab-tag">{`Attempt ${String(attempt + 1)} of 3`}</p>}
+        {attempt === null ? null : (
+          <p className="bench__attempt game-level" data-testid="level" data-attempt={String(attempt)}>
+            {levelLabel(attempt)}
+          </p>
+        )}
       </div>
       <div className="bench__table" aria-hidden="true">
         <span className="bench__part bench__part--a">
@@ -118,6 +126,7 @@ export function LabBench({ state, children }: LabBenchProps): ReactElement {
           </li>
         ))}
       </ol>
+      <HealthBar state={state} />
       {children}
     </section>
   );

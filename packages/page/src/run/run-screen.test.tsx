@@ -46,6 +46,12 @@ describe("the first render", () => {
     expect(html).toContain('<iframe sandbox="allow-scripts" referrerPolicy="no-referrer" src="/frame" title="The lab&#x27;s locked frame"></iframe>');
     expect(html).toContain('data-status="idle"');
   });
+
+  it("shows an empty scoreboard and an idle health bar without any storage", () => {
+    expect(html).toContain('data-testid="scoreboard-alive">00<');
+    expect(html).toContain('data-testid="scoreboard-buried">00<');
+    expect(html).toContain('data-testid="health-bar" data-health="idle"');
+  });
 });
 
 describe("RepairList", () => {
@@ -60,8 +66,10 @@ describe("RepairList", () => {
     );
     expect(html).toBe(
       '<ol class="run-screen__repairs" data-testid="repairs" aria-label="Repairs">' +
-        '<li data-testid="repair" data-attempt="1" data-kind="format" data-check="">Repair 1: format</li>' +
-        '<li data-testid="repair" data-attempt="2" data-kind="check" data-check="4">Repair 2: button does something</li></ol>',
+        '<li class="game-revive" data-testid="repair" data-attempt="1" data-kind="format" data-check="">' +
+        '<span class="game-revive__tag">REVIVE 1</span><span class="game-revive__failed">failed: format</span><span class="game-revive__level">→ LEVEL 2 OF 3</span></li>' +
+        '<li class="game-revive" data-testid="repair" data-attempt="2" data-kind="check" data-check="4">' +
+        '<span class="game-revive__tag">REVIVE 2</span><span class="game-revive__failed">failed: button does something</span><span class="game-revive__level">→ LEVEL 3 OF 3</span></li></ol>',
     );
   });
 });

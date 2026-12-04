@@ -27,6 +27,15 @@
   text-align: center;
 }
 
+/* The kicker and the scoreboard: stacked and centred on phones, one row from 640 px. */
+.run-screen__hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1.25rem;
+}
+
 .run-screen__kicker {
   margin: 0;
   color: var(--lab-stitch);

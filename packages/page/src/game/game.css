@@ -1,0 +1,308 @@
+/* The arcade layer (game restyle, 4 Dec 2026): the health bar, the
+   scoreboard, the level pill, the REVIVE chips and the COMPATIBILITY meter.
+
+   Motion: the health segments fill once on ALIVE (0.4 s each, staggered, at
+   most 1.5 s in all), the flatlined segment drops once (0.6 s), and the
+   segments pulse while the checks run. Everything here stands still under
+   prefers-reduced-motion. No style attributes: the meter's fill comes from
+   --pair-score, set through the CSSOM in deck.tsx. */
+
+/* --- Health bar ------------------------------------------------------- */
+
+.health {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.health__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.health__label {
+  margin: 0;
+  color: var(--lab-alive);
+  font: 400 1.4rem / 1 var(--lab-font-display);
+  letter-spacing: 0.08em;
+}
+
+.health__text {
+  margin: 0;
+  color: var(--lab-muted);
+  font-family: var(--lab-font-type);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.health[data-health="full"] .health__text {
+  color: var(--lab-alive);
+}
+
+.health[data-health="flatline"] .health__label,
+.health[data-health="flatline"] .health__text {
+  color: var(--lab-danger);
+}
+
+.health__segments {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.3rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--lab-line-bright);
+  background: var(--lab-ink);
+  list-style: none;
+}
+
+.health__segment {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 1.9rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--lab-line);
+  background: rgb(255 255 255 / 0.03);
+  color: var(--lab-muted);
+  overflow: hidden;
+}
+
+.health__number {
+  position: relative;
+  z-index: 1;
+  font-family: var(--lab-font-type);
+  font-size: 0.8rem;
+}
+
+.health__segment[data-segment="charging"] {
+  border-color: var(--lab-bolt);
+  color: var(--lab-bolt);
+  animation: health-charge 1.2s ease-in-out infinite;
+}
+
+.health__segment[data-segment="charging"]:nth-child(2) { animation-delay: 0.1s; }
+.health__segment[data-segment="charging"]:nth-child(3) { animation-delay: 0.2s; }
+.health__segment[data-segment="charging"]:nth-child(4) { animation-delay: 0.3s; }
+.health__segment[data-segment="charging"]:nth-child(5) { animation-delay: 0.4s; }
+.health__segment[data-segment="charging"]:nth-child(6) { animation-delay: 0.5s; }
+
+.health__segment[data-segment="full"] {
+  border-color: var(--lab-alive);
+  background: linear-gradient(180deg, #b8ffad, var(--lab-alive) 50%, var(--lab-alive-deep));
+  color: var(--lab-ink);
+  box-shadow: 0 0 0.6rem rgb(125 255 106 / 0.45);
+}
+
+.health[data-health="full"] .health__segment {
+  animation: health-fill 0.4s ease-out both;
+}
+
+.health[data-health="full"] .health__segment:nth-child(2) { animation-delay: 0.2s; }
+.health[data-health="full"] .health__segment:nth-child(3) { animation-delay: 0.4s; }
+.health[data-health="full"] .health__segment:nth-child(4) { animation-delay: 0.6s; }
+.health[data-health="full"] .health__segment:nth-child(5) { animation-delay: 0.8s; }
+.health[data-health="full"] .health__segment:nth-child(6) { animation-delay: 1s; }
+
+.health__segment[data-segment="flatline"] {
+  border-color: var(--lab-danger);
+  background: rgb(255 154 134 / 0.22);
+  color: var(--lab-danger);
+  animation: health-drop 0.6s ease-out both;
+}
+
+/* The flat line: across the failed segment and every one after it. */
+.health__segment[data-segment="flatline"]::before,
+.health__segment[data-segment="dead"]::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--lab-danger);
+  box-shadow: 0 0 0.4rem rgb(255 154 134 / 0.8);
+}
+
+.health__segment[data-segment="dead"] {
+  border-color: rgb(255 154 134 / 0.3);
+  background: rgb(0 0 0 / 0.35);
+  color: rgb(163 188 173 / 0.6);
+}
+
+.health[data-health="flatline"] .health__segments {
+  border-color: var(--lab-danger);
+}
+
+@keyframes health-fill {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes health-charge {
+  0%,
+  100% {
+    background: rgb(255 216 74 / 0.05);
+  }
+  50% {
+    background: rgb(255 216 74 / 0.28);
+  }
+}
+
+@keyframes health-drop {
+  0% {
+    transform: translateY(-0.3rem);
+    background: rgb(255 154 134 / 0.7);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* --- Scoreboard -------------------------------------------------------- */
+
+.scoreboard {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.scoreboard__cell {
+  display: grid;
+  justify-items: center;
+  min-width: 5.5rem;
+  padding: 0.35rem 0.8rem 0.4rem;
+  border-radius: 0.5rem;
+  border: 2px solid currentColor;
+  background: var(--lab-ink);
+  box-shadow: inset 0 0 0.8rem rgb(0 0 0 / 0.8);
+}
+
+.scoreboard__cell--alive {
+  color: var(--lab-alive);
+}
+
+.scoreboard__cell--buried {
+  color: var(--lab-dead);
+}
+
+.scoreboard__name {
+  font-family: var(--lab-font-type);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.scoreboard__count {
+  margin: 0;
+  font: 700 1.6rem / 1 var(--lab-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 0.5rem currentColor;
+}
+
+/* --- Level pill and REVIVE chips --------------------------------------- */
+
+.game-level {
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: 0.35rem;
+  border: 2px solid var(--lab-bolt);
+  background: var(--lab-ink);
+  color: var(--lab-bolt);
+  font: 700 0.85rem / 1.2 var(--lab-font-mono);
+  letter-spacing: 0.14em;
+}
+
+.game-revive {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+}
+
+.game-revive__tag {
+  padding: 0 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--lab-bolt);
+  color: var(--lab-ink);
+  font: 700 0.8rem / 1.4 var(--lab-font-mono);
+  letter-spacing: 0.12em;
+}
+
+.game-revive__level {
+  font: 700 0.75rem / 1.4 var(--lab-font-mono);
+  letter-spacing: 0.1em;
+}
+
+/* --- COMPATIBILITY meter ---------------------------------------------- */
+
+.compat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+
+.compat__rank {
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 0.6rem;
+  border: 3px solid currentColor;
+  background: var(--lab-ink);
+  font: 400 2.4rem / 1 var(--lab-font-display);
+  text-shadow: 0 0 0.6rem currentColor;
+  transform: rotate(-6deg);
+}
+
+.compat[data-rank="S"] .compat__rank {
+  color: var(--lab-bolt);
+}
+
+.compat[data-rank="A"] .compat__rank {
+  color: var(--lab-alive);
+}
+
+.compat[data-rank="B"] .compat__rank {
+  color: var(--lab-ominous);
+}
+
+.compat[data-rank="C"] .compat__rank {
+  color: var(--lab-cute);
+}
+
+.compat[data-rank="D"] .compat__rank {
+  color: var(--lab-dead);
+}
+
+.compat__title {
+  margin: 0;
+  color: var(--lab-stitch);
+  font: 700 0.85rem / 1.2 var(--lab-font-mono);
+  letter-spacing: 0.2em;
+}
+
+/* Ten blocks, like an arcade power bar: the mask cuts the track and its fill alike. */
+.compat .pair__gauge {
+  height: 1rem;
+  border: 0;
+  border-radius: 0.2rem;
+  background: rgb(255 255 255 / 0.08);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
+  mask-image: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .health *,
+  .health *::before {
+    animation: none !important;
+  }
+}
