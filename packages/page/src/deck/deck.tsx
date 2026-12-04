@@ -32,7 +32,9 @@ import type { RunPair } from "../run/controller.ts";
 import { useReducedMotion } from "../reduced-motion.ts";
 import { DECK_CARDS, INITIAL_DECK, pairSummary, reduceDeck, topCard, type DeckState, type PairSummary } from "./deck-state.ts";
 import { classifySwipe } from "./swipe.ts";
+import { rankOf } from "../game/game.ts";
 import "./deck.css";
+import "../game/game.css";
 
 /** How long a card that leaves the top takes to fly off (deck.css `deck-fly-pick`, `deck-fly-skip`). */
 export const FLY_OFF_MS = 380;
@@ -261,6 +263,7 @@ function DeckCard({ card, position, picked, deal, dealt, move }: DeckCardProps):
       data-entry-id={card.id}
       data-dead={dead ? "true" : "false"}
       data-deal={dealt ? deal : undefined}
+      data-picked={pickedAs ?? undefined}
       tabIndex={0}
       aria-roledescription="card"
       aria-label={`${card.name}, card ${String(position + 1)} of ${String(DECK_CARDS.length)}${dead ? ", dead" : ""}. Right arrow picks, left arrow skips.`}
@@ -328,6 +331,7 @@ function FlyingCard({ leaving, onDone }: { leaving: Leaving; onDone: () => void 
 function PairPanel(props: { summary: PairSummary; startDisabled: boolean; startLabel: string; onStart: () => void; onPutBack: () => void }): ReactElement {
   const { summary } = props;
   const gauge = useRef<HTMLDivElement | null>(null);
+  const rank = rankOf(summary.score.score);
   useLayoutEffect(() => {
     gauge.current?.style.setProperty("--pair-score", String(Math.max(0, Math.min(100, summary.score.score)) / 100));
   }, [summary.score.score]);
@@ -338,12 +342,20 @@ function PairPanel(props: { summary: PairSummary; startDisabled: boolean; startL
         <span className="pair__plus"> + </span>
         <span className="pair__part">{summary.b.name}</span>
       </h3>
-      <div className="pair__meter">
-        <p className="pair__score" data-testid="pair-score" data-score={String(summary.score.score)}>
-          <span className="pair__score-label">Pair_Score </span>
-          <span className="pair__score-value">{String(summary.score.score)}</span>
-          <span className="pair__score-scale"> / 100</span>
+      <div className="pair__meter compat" data-testid="compat" data-rank={rank}>
+        <p className="compat__rank" data-testid="compat-rank" aria-label={`Rank ${rank}`}>
+          {rank}
         </p>
+        <div className="compat__readout">
+          <p className="compat__title" aria-hidden="true">
+            COMPATIBILITY
+          </p>
+          <p className="pair__score" data-testid="pair-score" data-score={String(summary.score.score)}>
+            <span className="pair__score-label">Pair_Score </span>
+            <span className="pair__score-value">{String(summary.score.score)}</span>
+            <span className="pair__score-scale"> / 100</span>
+          </p>
+        </div>
         <div ref={gauge} className="pair__gauge" aria-hidden="true">
           <span className="pair__gauge-fill" />
         </div>
