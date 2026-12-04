@@ -11,40 +11,44 @@
 
 .deck {
   display: grid;
-  gap: 1rem;
+  gap: var(--lab-space-inner);
 }
 
+/* Left-aligned, like every section heading on the run screen. */
 .deck__header {
   display: grid;
   gap: 0.25rem;
-  justify-items: center;
-  text-align: center;
+  justify-items: start;
+  text-align: left;
 }
 
 .deck__title {
   margin: 0;
-  font: 400 clamp(1.8rem, 4vw, 2.4rem) / 1 var(--lab-font-display);
-  letter-spacing: 0.06em;
+  font: 400 clamp(1.6rem, 3.5vw, 2.1rem) / 1 var(--lab-font-display);
+  letter-spacing: 0.05em;
   color: var(--lab-stitch);
 }
 
 .deck__hint {
   margin: 0;
-  max-width: 36rem;
+  max-width: 48rem;
   color: var(--lab-muted);
 }
 
+/* The deck and the slab: stacked, deck first, below 1,024 px (two equal
+   columns there would squeeze the card to under 200 px); from 1,024 px two
+   equal columns of one height, tops aligned. The deck sits at the top of its
+   column, centred across it; the slab fills its column. */
 .deck__bench {
   display: grid;
-  gap: 1.25rem;
-  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lab-space-inner) var(--lab-space-section);
 }
 
 @media (min-width: 1024px) {
   .deck__bench {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    align-items: start;
-    justify-items: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 }
 
@@ -54,6 +58,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 21rem) auto;
   align-items: center;
+  align-content: start;
   justify-content: center;
   gap: 1rem;
   width: 100%;
@@ -495,12 +500,13 @@
 
 /* --- The slab: picks, notice, pair ------------------------------------- */
 
+/* The picks, the notice, then the slab panel, which takes the rest of the
+   column's height. */
 .deck__slab {
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 0.75rem;
-  width: 100%;
-  max-width: 40rem;
-  justify-self: center;
+  min-width: 0;
 }
 
 .deck__picks {
@@ -577,6 +583,7 @@
 
 .slab-waiting {
   display: grid;
+  align-content: center;
   gap: 0.25rem;
   padding: 1.25rem;
   border-radius: var(--lab-radius);
@@ -598,6 +605,7 @@
 
 .pair {
   display: grid;
+  align-content: start;
   gap: 0.75rem;
   width: 100%;
   padding: 1.1rem 1.25rem 1.25rem;

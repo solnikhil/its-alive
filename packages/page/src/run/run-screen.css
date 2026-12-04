@@ -1,20 +1,23 @@
 /* The run screen's layout. Mobile first; from 1,024 px the chamber puts the
    verdict and the specimen tank side by side. The Locked_Frame embed is
    styled from its container only: the iframe keeps exactly the attributes
-   R15.2 allows. */
+   R15.2 allows.
+
+   One content column for the whole Page: at most --lab-page-max wide,
+   centred, with --lab-page-pad either side (lab.css). Every section is a
+   direct child of .run-screen, so they all share its left and right edges;
+   --lab-space-section separates them. Section headings (the Morgue, the
+   operating table, the credits) are left-aligned; only the hero is
+   centred. */
 
 .run-screen {
   display: grid;
-  gap: 1.5rem;
-  max-width: 80rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lab-space-section);
+  width: 100%;
+  max-width: calc(var(--lab-page-max) + 2 * var(--lab-page-pad));
   margin: 0 auto;
-  padding: 1.25rem 1rem 2.5rem;
-}
-
-@media (min-width: 640px) {
-  .run-screen {
-    padding: 1.75rem 1.5rem 3rem;
-  }
+  padding: 1.25rem var(--lab-page-pad) var(--lab-space-section);
 }
 
 /* --- The hero ---------------------------------------------------------- */
@@ -22,18 +25,28 @@
 .run-screen__header {
   display: grid;
   justify-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0 0.25rem;
+  gap: var(--lab-space-inner);
   text-align: center;
 }
 
-/* The kicker and the scoreboard: stacked and centred on phones, one row from 640 px. */
+/* The header bar: the kicker and the scoreboard, stacked and centred on
+   phones; from 640 px one bar across the column, kicker left, scoreboard
+   right. */
 .run-screen__hud {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.6rem 1.25rem;
+  gap: 0.6rem;
+  justify-self: stretch;
+  padding-bottom: var(--lab-space-inner);
+  border-bottom: 1px solid var(--lab-line);
+}
+
+@media (min-width: 640px) {
+  .run-screen__hud {
+    flex-direction: row;
+    justify-content: space-between;
+  }
 }
 
 .run-screen__kicker {
@@ -112,25 +125,42 @@
   font-size: clamp(1rem, 2.2vw, 1.2rem);
 }
 
+/* The three steps: one centred column on phones, three equal columns across
+   the content column from 640 px, each step centred in its column. */
 .run-screen__how {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
   justify-content: center;
-  gap: 0.5rem 1.25rem;
-  margin: 0.25rem 0 0;
+  gap: 0.5rem var(--lab-space-inner);
+  justify-self: stretch;
+  margin: 0;
   padding: 0;
   list-style: none;
   color: var(--lab-muted);
   font-size: 0.92rem;
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .run-screen__how {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+
+  .run-screen__how li {
+    justify-content: center;
+  }
 }
 
 .run-screen__how li {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.45rem;
 }
 
+
 .run-screen__how-step {
+  flex: none;
   display: grid;
   place-items: center;
   width: 1.5rem;
@@ -216,7 +246,7 @@
 
 .chamber {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--lab-space-inner) var(--lab-space-section);
   scroll-margin-top: 1rem;
 }
 
@@ -229,7 +259,7 @@
 
 .chamber__verdict {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--lab-space-inner);
   align-content: start;
 }
 

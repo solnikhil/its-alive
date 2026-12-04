@@ -4,8 +4,8 @@
 .credits {
   display: grid;
   gap: 0.75rem;
-  margin-top: 1rem;
-  padding: 1.25rem 0 0;
+  /* The run screen's section gap sits above the rule; the inner gap below it. */
+  padding: var(--lab-space-inner) 0 0;
   border-top: 2px dashed rgb(231 215 181 / 0.25);
 }
 

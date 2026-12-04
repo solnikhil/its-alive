@@ -4,7 +4,7 @@
 
 .bench {
   display: grid;
-  gap: 1rem;
+  gap: var(--lab-space-inner);
   padding: 1.1rem 1.25rem 1.25rem;
   border-radius: var(--lab-radius);
   border: 1px solid var(--lab-line);
@@ -24,7 +24,8 @@
 
 .bench__title {
   margin: 0;
-  font: 400 clamp(1.5rem, 3.5vw, 1.9rem) / 1 var(--lab-font-display);
+  /* The same heading size as the Morgue's (deck.css .deck__title). */
+  font: 400 clamp(1.6rem, 3.5vw, 2.1rem) / 1 var(--lab-font-display);
   letter-spacing: 0.05em;
   color: var(--lab-stitch);
 }
