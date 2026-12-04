@@ -4,21 +4,22 @@ A Kiroween 2026 entry in the Frankenstein category.
 
 A visitor picks two cards from a deck of free public APIs. A language model writes a tiny program, a "creature", that combines live data from both. Its REQUIREMENTS, DESIGN and CODE stream onto the screen as they are written. The creature then runs inside a locked, sandboxed frame, and the app checks it: a creature that passes is declared ALIVE, and one that fails is buried with a tombstone that shows its cause of death.
 
-The Page plays like a retro arcade game, the Monster Lab Arcade, one screen at a time:
+The Page is an arcade cabinet minigame that plays inside a monitor: a dark bezel with an IT'S ALIVE! badge and a power LED around a 16:9 screen with static scanlines, which fits the browser window with no page scroll (a portrait cabinet that scrolls on phones). The screen powers on from a bright line, switches channel between scenes, flashes for a verdict and loses its signal for GAME OVER. One scene at a time:
 
-- **Title screen:** the pitch, PRESS START and the three steps. The HUD across the top holds this browser's ALIVE and BURIED counts, the sound switches and a level indicator.
-- **Level 1, the Morgue:** swipe or press Pick and Skip through the deck. Two picks show the pair's COMPATIBILITY meter and rank, the reason and a worked example; Start experiment and Put both back sit right under the two picked slots.
-- **Level 2, the operating table:** the REQUIREMENTS, DESIGN and CODE panels filling as the model writes, then where each input came from (live or fossil, with its fetch time in UTC) with its credit link. A failed attempt earns a REVIVE, up to two repairs.
-- **Level 3, the jolt:** the creature wakes in the locked frame while a six-segment HP bar fills, one segment per passed check.
-- **Result:** STAGE CLEAR with the ALIVE certificate naming the pair that came alive and the creature still playable beside it (below it on narrow screens), or GAME OVER with a tombstone for the pair: how it died in the lab's words, which input or check failed, and the full error. PLAY AGAIN returns to Level 1, and the level indicator takes you back to a finished Run's lab notes.
+- **HUD:** SCORE and HI, the scene markers TITLE · 1 · 2 · 3 · RESULT (locked while a Run is under way), TRY n/3 · CONTINUES n, and the SFX, MUSIC and CREDITS buttons. CREDITS opens every API's credit line and link, this browser's ALIVE and BURIED counts and the current Run's credits.
+- **Attract screen:** a stitched slab between two Tesla coils, the logo, one line of pitch and PRESS START.
+- **Level 1, card select:** one card at a time on a specimen reel; swipe, press Skip and Pick, or use the arrow keys. Two sockets, A and B, fill as you pick; MATCH shows the pair's rank and score, PAIR NOTES the reason and a worked example. Dead APIs are CURSED cards. START EXPERIMENT and CLEAR sit under the sockets.
+- **Level 2, stitching:** one CRT with REQUIREMENTS, DESIGN and CODE tabs that follows the model's text as it streams (FOLLOW LIVE resumes it), beside a stitch meter with both inputs (LIVE, FOSSIL or FAILED) and the steps FETCH · WRITE · PARSE · JOLT · CHECK. A failed attempt uses a continue: REVIVE, up to two repairs. RUN LOG holds where each input came from, its credit, the revives and the filing outcome.
+- **Level 3, the jolt:** the creature wakes in a specimen tank, a second small monitor, while six check tiles light up one per passed check.
+- **Result:** STAGE CLEAR with a 6/6 seal, the pair, a CERTIFICATE of the six checks and the score tally beside the playable creature, or GAME OVER with one tombstone for the pair, the tally and CAUSE OF DEATH with the full error. The score is 100 per passed check, plus 400 for a clear, 300 for a first try and 10 x the pair's match score; the best Run is this browser's HI. PLAY AGAIN returns to Level 1, and the markers take you back to a finished Run's lab notes.
 
-Sound is synthesized in your browser with the Web Audio API (a chiptune loop and effects, no audio files). It starts off; the speaker in the HUD turns on the effects, the music loop has its own switch, and both choices are remembered in this browser. Under `prefers-reduced-motion` nothing blinks or moves.
+Sound is synthesized in your browser with the Web Audio API (a chiptune loop and effects, no audio files). It starts off; SFX turns on the effects, MUSIC the loop, and both choices are remembered in this browser. Under `prefers-reduced-motion` nothing blinks or moves: no power-on, no channel switch, and every scene shows its finished state at once.
 
 **Try it:** [https://its-alive.nikhilsolanki1403.workers.dev](https://its-alive.nikhilsolanki1403.workers.dev)
 
 ### Not built yet
 
-The shared Gallery and Graveyard were cut for the deadline and are future work. Every finished Run is still saved by the Server (ALIVE creatures as replayable Bundles, buried ones as Tombstones), but there is no page to browse them yet: `/api/gallery` and `/api/graveyard` answer `501 not-implemented`. The "Filed in the lab's records" badge after a Run means it was saved, not that it can be viewed. Reporting a creature (`/api/report`) is not built either.
+The shared Gallery and Graveyard were cut for the deadline and are future work. Every finished Run is still saved by the Server (ALIVE creatures as replayable Bundles, buried ones as Tombstones), but there is no page to browse them yet: `/api/gallery` and `/api/graveyard` answer `501 not-implemented`. The FILED mark on the result screen means the Run was saved, not that it can be viewed. Reporting a creature (`/api/report`) is not built either.
 
 ## How this was built
 
