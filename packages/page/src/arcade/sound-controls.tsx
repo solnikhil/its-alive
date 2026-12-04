@@ -1,6 +1,8 @@
 // The HUD's sound switches: the speaker (all sound, off until the visitor
 // turns it on) and the music loop. Each is a toggle button with
-// aria-pressed; the state also shows as ON / OFF.
+// aria-pressed; the state also shows as ON / OFF. Each has its name as its
+// aria-label, since below 640 px only the icon and ON / OFF show
+// (arcade.css).
 //
 // Test hooks: sound-toggle, music-toggle (aria-pressed).
 
@@ -17,14 +19,14 @@ export function SoundControls({ settings, onToggleSound, onToggleMusic }: SoundC
   const music = settings.on && settings.music;
   return (
     <div className="sound" role="group" aria-label="Sound">
-      <button type="button" className="sound__toggle" data-testid="sound-toggle" data-on={settings.on ? "true" : "false"} aria-pressed={settings.on} onClick={onToggleSound}>
+      <button type="button" className="sound__toggle" data-testid="sound-toggle" data-on={settings.on ? "true" : "false"} aria-pressed={settings.on} aria-label="Sound" onClick={onToggleSound}>
         <span className="sound__speaker" aria-hidden="true" />
         <span className="sound__name">Sound</span>
         <span className="sound__state" aria-hidden="true">
           {settings.on ? "On" : "Off"}
         </span>
       </button>
-      <button type="button" className="sound__toggle sound__toggle--music" data-testid="music-toggle" data-on={music ? "true" : "false"} aria-pressed={music} disabled={!settings.on} onClick={onToggleMusic}>
+      <button type="button" className="sound__toggle sound__toggle--music" data-testid="music-toggle" data-on={music ? "true" : "false"} aria-pressed={music} aria-label="Music" disabled={!settings.on} onClick={onToggleMusic}>
         <span className="sound__note" aria-hidden="true" />
         <span className="sound__name">Music</span>
         <span className="sound__state" aria-hidden="true">

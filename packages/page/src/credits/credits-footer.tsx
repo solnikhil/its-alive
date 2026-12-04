@@ -39,7 +39,7 @@ function CreditItem({ entry }: { readonly entry: CatalogEntry }): ReactElement {
 export function CreditsFooter(): ReactElement {
   return (
     <footer className="credits" data-testid="credits-footer" aria-label="Credits">
-      <h2 className="credits__title lab-tag">Body parts supplied by</h2>
+      <h2 className="credits__title lab-tag">APIs in the morgue</h2>
       <ul className="credits__list">
         {CATALOG.map((entry) => (
           <CreditItem key={entry.id} entry={entry} />

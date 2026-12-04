@@ -24,8 +24,9 @@
 }
 
 /* Scanlines, with a faint flicker (opacity only, so the compositor does it). */
+/* Soft enough that small letterforms survive a video's compression. */
 .arcade::before {
-  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.2) 2px 3px);
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.12) 2px 3px);
   animation: crt-flicker 6s steps(1, end) infinite;
 }
 
@@ -43,7 +44,7 @@
   }
   48%,
   52% {
-    opacity: 0.8;
+    opacity: 0.85;
   }
 }
 
@@ -159,8 +160,11 @@
   font: 400 1rem / 1.2 var(--lab-font-arcade);
 }
 
-/* The run-status line: a ticker at the foot of the HUD. */
+/* The run-status line: a ticker at the foot of the HUD, from 640 px. On a
+   phone the HUD keeps to two rows plus the tabs, and each level's heading
+   and prompt say where the Run is. */
 .hud__status {
+  display: none;
   margin: 0;
   padding-top: 0.4rem;
   border-top: 2px solid var(--lab-line);
@@ -171,6 +175,12 @@
 .hud__status::before {
   content: "> ";
   color: var(--lab-bolt);
+}
+
+@media (min-width: 640px) {
+  .hud__status {
+    display: block;
+  }
 }
 
 [data-run-status="active"] .hud__status {
@@ -204,6 +214,18 @@
   text-transform: uppercase;
   box-shadow: 3px 3px 0 #000;
   cursor: pointer;
+}
+
+/* Below 640 px the switches show their icon and ON / OFF; the names stay
+   as the buttons' accessible names (aria-label in sound-controls.tsx). */
+.sound__name {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .sound__name {
+    display: inline;
+  }
 }
 
 .sound__toggle[data-on="true"] {
@@ -375,13 +397,12 @@
   text-shadow: 3px 3px 0 var(--lab-alive-deep);
 }
 
-.level__title:focus {
-  outline: none;
-}
-
+/* A level's heading takes focus by script when its level comes on screen
+   (tabIndex -1, never in the tab order), so assistive tech reads it; no
+   outline is drawn for that, whatever moved the screen. */
+.level__title:focus,
 .level__title:focus-visible {
-  outline: 3px solid var(--lab-bolt);
-  outline-offset: 4px;
+  outline: none;
 }
 
 .level__prompt {
@@ -475,13 +496,9 @@
   text-transform: uppercase;
 }
 
-.title-screen__heading:focus {
-  outline: none;
-}
-
+.title-screen__heading:focus,
 .title-screen__heading:focus-visible {
-  outline: 3px solid var(--lab-bolt);
-  outline-offset: 4px;
+  outline: none;
 }
 
 .title-screen__pitch {

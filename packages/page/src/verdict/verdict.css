@@ -18,15 +18,22 @@
   align-items: center;
   justify-content: center;
   gap: clamp(0.75rem, 3vw, 2rem);
+  padding: 1rem;
+  overflow: hidden;
   pointer-events: none;
   background:
     radial-gradient(circle at center, rgb(125 255 106 / 0.28), transparent 55%),
     rgb(3 8 5 / 0.72);
 }
 
+/* On a narrow screen the words wrap (IT'S / ALIVE!) between the bolts
+   instead of running off the side. */
 .celebration__words {
   position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
+  text-align: center;
   font: 400 clamp(3.5rem, 14vw, 10rem) / 1 var(--lab-font-display);
   letter-spacing: 0.04em;
   color: var(--lab-alive);
@@ -38,6 +45,7 @@
 
 .celebration__bolt {
   position: relative;
+  flex: none;
   width: clamp(2rem, 6vw, 4rem);
   height: clamp(5rem, 15vw, 10rem);
   background: linear-gradient(180deg, #fffbe0, var(--lab-bolt));
