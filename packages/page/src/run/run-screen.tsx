@@ -79,6 +79,17 @@ export function morgueStatus(picks: number): string {
   return "Pick two cards: swipe right or press Pick, swipe left or press Skip.";
 }
 
+/** The Start button's words, the same in every state, so the HUD's "Press Start experiment" always names it. */
+export const START_LABEL = "Start experiment";
+
+/** LEVEL 1's intro once two cards are on the slab: the swipe tutorial is done with. */
+export const PAIR_READY_HINT = "Press Start experiment. Replace B swaps the second card.";
+
+/** LEVEL 1's intro, by how many cards are on the slab, beside the prompt (levelPrompt). */
+export function morgueIntro(state: ControllerState, picks: number): string {
+  return state.status !== "active" && picks >= 2 ? PAIR_READY_HINT : DECK_HINT;
+}
+
 /** One line describing where the Run is, in the lab's voice. */
 export function describeStatus(state: ControllerState): string {
   switch (state.status) {
@@ -436,8 +447,8 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           }}
         />
 
-        <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state, picks)} promptBlinks={!running} intro={<p>{DECK_HINT}</p>}>
-          <Deck onStart={start} onMove={onDeckMove} onPicksChange={setPicks} startDisabled={host === null || running} startLabel={state.status === "idle" ? "Start experiment" : "Start another experiment"} current={level === "morgue"} />
+        <LevelScreen id="morgue" current={level === "morgue"} headingRef={headingRef("morgue")} title={DECK_TITLE} prompt={levelPrompt("morgue", state, picks)} promptBlinks={!running} intro={<p>{morgueIntro(state, picks)}</p>}>
+          <Deck onStart={start} onMove={onDeckMove} onPicksChange={setPicks} startDisabled={host === null || running} startLabel={START_LABEL} current={level === "morgue"} />
         </LevelScreen>
 
         <LevelScreen

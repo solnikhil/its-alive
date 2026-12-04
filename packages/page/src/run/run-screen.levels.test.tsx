@@ -26,7 +26,8 @@ import { LabServer, type GenerateScript } from "../testing/lab-server.ts";
 import { SAMPLE_A, SAMPLE_B, SECOND_A, SECOND_B, fixture } from "../testing/run-facts.ts";
 import type { DecodedImage, MediaDependencies } from "./frame-host-media.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { PLAY_AGAIN_PROMPT, RunScreen, VERDICT_COMING } from "./run-screen.tsx";
+import { DECK_HINT } from "../deck/deck.tsx";
+import { PAIR_READY_HINT, PLAY_AGAIN_PROMPT, RunScreen, VERDICT_COMING } from "./run-screen.tsx";
 
 const RUN_SCREEN_CSS = readFileSync(join(import.meta.dirname, "run-screen.css"), "utf8");
 const ARCADE_CSS = readFileSync(join(import.meta.dirname, "../arcade/arcade.css"), "utf8");
@@ -166,6 +167,9 @@ describe("the title screen", () => {
     expect(within(screenOf("morgue")).getByText("Pair ready")).toBeTruthy();
     expect(screen.getByTestId("run-status").textContent).toBe("Pair ready. Press Start experiment.");
     expect(screen.getByRole("button", { name: "Start experiment" })).toBeTruthy();
+    // The swipe tutorial gives way to what to do with a full slab.
+    expect(within(screenOf("morgue")).getByText(PAIR_READY_HINT)).toBeTruthy();
+    expect(within(screenOf("morgue")).queryByText(DECK_HINT)).toBeNull();
   });
 });
 
@@ -239,7 +243,8 @@ describe("a Run through the levels", () => {
     await user.click(screen.getByTestId("play-again"));
     expect(shownLevel()).toBe("morgue");
     expect(document.activeElement).toBe(headingOf("morgue"));
-    expect(screen.getByRole("button", { name: "Start another experiment" })).toBeTruthy();
+    // The same words as before the first Run, so the HUD's "Press Start experiment" names the button on screen.
+    expect(screen.getByRole("button", { name: "Start experiment" })).toBeTruthy();
     // One embed for the whole session: the same element, still in the document.
     expect(document.querySelectorAll("iframe")).toHaveLength(1);
     expect(document.querySelector("iframe")).toBe(iframe);

@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
-import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, PREPARING_SPECIMEN, RepairList, RunScreen, VERDICT_COMING, describePublish, describeStatus, hudStatus, levelPrompt, morgueStatus, playCheckBlips, playVerdictCue, reviveOf, tankMessage } from "./run-screen.tsx";
+import { DECK_HINT } from "../deck/deck.tsx";
+import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, PREPARING_SPECIMEN, RepairList, RunScreen, START_LABEL, VERDICT_COMING, describePublish, describeStatus, hudStatus, levelPrompt, morgueIntro, morgueStatus, playCheckBlips, playVerdictCue, reviveOf, tankMessage } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -167,6 +168,15 @@ describe("the Morgue's prompt and HUD line", () => {
     expect(hudStatus("morgue", idle, false, 1)).toContain("Pick one more");
     expect(hudStatus("morgue", idle, false, 2)).toBe("Pair ready. Press Start experiment.");
     expect(morgueStatus(2)).toBe("Pair ready. Press Start experiment.");
+  });
+
+  it("swaps the swipe tutorial for what to do with a full slab, and names the button by its one label", () => {
+    const idle: ControllerState = { status: "idle" };
+    expect(morgueIntro(idle, 0)).toBe(DECK_HINT);
+    expect(morgueIntro(idle, 1)).toBe(DECK_HINT);
+    expect(morgueIntro(idle, 2)).toBe("Press Start experiment. Replace B swaps the second card.");
+    expect(START_LABEL).toBe("Start experiment");
+    expect(morgueStatus(2)).toContain(`Press ${START_LABEL}.`);
   });
 
   it("says a Run is under way instead of asking for specimens while one runs", () => {
