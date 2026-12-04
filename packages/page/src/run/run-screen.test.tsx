@@ -10,7 +10,7 @@ import { CATALOG } from "@its-alive/shared";
 import type { ControllerState } from "./controller.ts";
 import type { RunScreenEnvironment } from "./run-screen.tsx";
 import { DECK_HINT } from "../deck/deck.tsx";
-import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, PREPARING_SPECIMEN, RepairList, RunScreen, START_LABEL, VERDICT_COMING, describePublish, describeStatus, hudStatus, levelPrompt, morgueIntro, morgueStatus, playCheckBlips, playVerdictCue, reviveOf, tankMessage } from "./run-screen.tsx";
+import { PLAY_AGAIN_AFTER_BURIAL, PLAY_AGAIN_PROMPT, PREPARING_SPECIMEN, RepairList, RunScreen, START_LABEL, VERDICT_COMING, describePublish, describeStatus, hudStatus, levelPrompt, morgueIntro, morgueStatus, playCheckBlips, playVerdictCue, reviveOf, tableIntro, tankMessage } from "./run-screen.tsx";
 
 const NEVER: RunScreenEnvironment = {
   createHost: () => {
@@ -77,6 +77,18 @@ describe("tankMessage", () => {
   it("draws the overlay in the first render, outside the iframe", () => {
     const html = renderToStaticMarkup(createElement(RunScreen, { environment: NEVER }));
     expect(html).toContain('<p class="run-screen__tank-empty" data-testid="tank-message" aria-hidden="true">The tank is empty.</p>');
+  });
+});
+
+describe("tableIntro", () => {
+  it("says to watch the model while the Run is under way, and reads as lab notes in the past tense once it has ended", () => {
+    const active: ControllerState = { status: "active", stage: "generate", attempt: 0, runId: "r", ...clock };
+    const alive: ControllerState = { status: "alive", runId: "r", attempt: 1, endedAt: 9, expectedResult: [], publish: "published", ...clock };
+    const buried: ControllerState = { status: "buried", runId: "r", attempt: 0, endedAt: 9, stage: "fetch", check: null, errorType: "fetch-failed", errorText: "x", publish: "published", ...clock };
+    expect(tableIntro({ status: "idle" })).toBe("Watch the model write it. A failed attempt earns a REVIVE.");
+    expect(tableIntro(active)).toBe("Watch the model write it. A failed attempt earns a REVIVE.");
+    expect(tableIntro(alive)).toBe("What the model wrote. A failed attempt earned a REVIVE.");
+    expect(tableIntro(buried)).toBe("What the model wrote. A failed attempt earned a REVIVE.");
   });
 });
 

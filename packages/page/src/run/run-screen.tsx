@@ -90,6 +90,11 @@ export function morgueIntro(state: ControllerState, picks: number): string {
   return state.status !== "active" && picks >= 2 ? PAIR_READY_HINT : DECK_HINT;
 }
 
+/** LEVEL 2's intro: what to watch while the Run is under way, the lab notes in the past tense once it has ended. */
+export function tableIntro(state: ControllerState): string {
+  return state.status === "alive" || state.status === "buried" ? "What the model wrote. A failed attempt earned a REVIVE." : "Watch the model write it. A failed attempt earns a REVIVE.";
+}
+
 /** One line describing where the Run is, in the lab's voice. */
 export function describeStatus(state: ControllerState): string {
   switch (state.status) {
@@ -456,7 +461,7 @@ export function RunScreen({ environment }: RunScreenProps): ReactElement {
           current={level === "table"}
           headingRef={headingRef("table")}
           prompt={levelPrompt("table", state)}
-          intro={<p>Watch the model write it. A failed attempt earns a REVIVE.</p>}
+          intro={<p>{tableIntro(state)}</p>}
           action={verdictShown ? <BackToResult testId="back-to-result" label="Back to result" onGo={go} /> : null}
         >
           {/* The repair Attempt's label sits on the Attempt's row, so the panels start higher. */}

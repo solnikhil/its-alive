@@ -228,6 +228,7 @@ describe("a Run through the levels", () => {
     expect(shownLevel()).toBe("table");
     expect(document.activeElement).toBe(headingOf("table"));
     expect(screen.getByTestId("panel-code-text").textContent).toBe(fixture("good"));
+    expect(within(screenOf("table")).getByText("What the model wrote. A failed attempt earned a REVIVE.")).toBeTruthy();
     expect(document.querySelector(".chamber")?.getAttribute("data-shown")).toBe("false");
     await user.click(within(screenOf("table")).getByRole("button", { name: "Back to result" }));
     expect(shownLevel()).toBe("result");
